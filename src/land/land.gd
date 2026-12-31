@@ -150,10 +150,15 @@ func _show_prize() -> void:
 	box.reset_size()
 	box.position = Vector2((size.x - box.size.x) * 0.5, 100.0)
 	box.pivot_offset = box.size * 0.5
+	var fresh: bool = not (result["news"] as Array).is_empty()
+	if fresh:  # a new card shows its back first
+		words.modulate.a = 0.0
+		words.create_tween().tween_property(words, "modulate:a", 1.0, 0.25).set_delay(0.75)
+		picture.turn_over(0.45)
 	box.scale = Vector2.ONE * 0.2
 	var tween := box.create_tween()
 	tween.tween_property(box, "scale", Vector2.ONE, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tween.tween_interval(1.9)
+	tween.tween_interval(2.5 if fresh else 1.9)
 	tween.tween_property(box, "modulate:a", 0.0, 0.3)
 	tween.tween_callback(func() -> void:
 		box.queue_free()

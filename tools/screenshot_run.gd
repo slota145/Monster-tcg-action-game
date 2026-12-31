@@ -46,6 +46,7 @@ func _ready() -> void:
 		await _land(menu, args[2])
 	match args[2]:
 		"card_near": _card_sizes(menu)
+		"frames": _all_frames(menu)
 		"stall":
 			Trade.restock(Session.game, 3)
 			var window := StallWindow.new()
@@ -200,3 +201,21 @@ func _card_sizes(menu: Node) -> void:
 				view.position.x = x - 170.0
 			back.add_child(view)
 			x += height * 150.0 / 210.0 + 22.0
+
+
+## Every frame big and small, and the back.
+func _all_frames(menu: Node) -> void:
+	var back := ColorRect.new()
+	back.color = UiTheme.NIGHT
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu.add_child(back)
+	var ids: Array[StringName] = [&"iskrak", &"perlosz", &"glazomir", &"szkwalia", &"switka", &"zgliszcz", &"echo", &"mlot_dzwonnika"]
+	for small: int in 2:
+		for i: int in ids.size():
+			var view := CardView.new(Cards.get_card(ids[i]), 139.0 if small else 300.0)
+			view.level = 0 if small or view.card.type != Cards.Type.HERO else 2
+			view.face_down = i == 7
+			view.position = Vector2(20 + i * 110, 660) if small else Vector2(25 + (i % 4) * 235, 12 + (i / 4) * 316)
+			if small:
+				view.position = Vector2(970 + (i % 2) * 130, 20 + (i / 2) * 165)
+			back.add_child(view)

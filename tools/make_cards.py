@@ -1,6 +1,7 @@
 """Turns pictures from Gemini into the ones used by the game.
   art/ramki/<element>.jpg|png  ->  assets/cards/frames/<element>.png  (background and window cut out, put in place)
   art/karty/<card id>.jpg|png  ->  assets/cards/<card id>.jpg         (smaller)
+  art/znaki/rewers|plomyk|znaki.jpg  ->  assets/cards/parts/back, flame and sign_<element>.png
 Usage: python3 tools/make_cards.py   Layout: tools/make_frame_prompts.py; prompts: docs/RAMKI_PROMPTY.md."""
 import os, sys
 import numpy as np
@@ -69,6 +70,8 @@ def frame(source, target):
     colour, a = cut(picture)
     now = window(a)
     off = max(abs(n - w) for n, w in zip(now, WINDOW))
+    if off < 0.02:  # that small, it is an ornament over the edge and not a moved frame
+        now = WINDOW
     # premultiplied, so that no key colour comes back while making it smaller
     layers = np.dstack([colour * a[..., None], a * 255])
     w, h = picture.size
@@ -85,6 +88,41 @@ def frame(source, target):
     print(f"{os.path.basename(target)}: {w}x{h}, off the template by {off * 100:.1f}%" + ("  <- look at it, the layout is different" if off > 0.03 else ""))
 
 
+def fitted(colour, a, size):
+    """Cropped to what is visible, made smaller without bringing the key colour back."""
+    ys, xs = np.where(a > 0.5)
+    box = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
+    if size[0] == 0:
+        size = (round(size[1] * (box[2] - box[0]) / (box[3] - box[1])), size[1])
+    layers = np.dstack([colour * a[..., None], a * 255]).astype(np.float32)
+    done = [np.asarray(Image.fromarray(layers[..., i], "F").crop(box).resize(size, Image.BOX)) for i in range(4)]
+    alpha = np.clip(done[3], 0, 255)
+    return Image.fromarray(np.dstack([np.clip(d / np.maximum(alpha, 1) * 255, 0, 255) for d in done[:3]] + [alpha]).round().astype(np.uint8), "RGBA")
+
+
+def parts():
+    here, there = os.path.join(ROOT, "art", "znaki"), os.path.join(OUT, "parts")
+    save(fitted(*cut(Image.open(os.path.join(here, "rewers.jpg"))), (480, 672)), os.path.join(there, "back.png"))
+    save(fitted(*cut(Image.open(os.path.join(here, "plomyk.jpg"))), (0, 96)), os.path.join(there, "flame.png"))
+    sheet = np.asarray(Image.open(os.path.join(here, "znaki.jpg")).convert("L")).astype(float) / 255
+    h, w = sheet.shape
+    for i, name in enumerate(["ogien", "woda", "ziemia", "powietrze", "swiatlo", "ciemnosc"]):
+        a = sheet[h * (i // 3) // 2:h * (i // 3 + 1) // 2, w * (i % 3) // 3:w * (i % 3 + 1) // 3]
+        a = np.clip((a - 0.2) / 0.6, 0, 1)
+        if name == "swiatlo":  # the lantern alone: with its rays it would be too small to read
+            ch, cw = a.shape
+            alone = np.zeros_like(a)
+            box = np.s_[int(ch * 0.28):int(ch * 0.675), int(cw * 0.31):int(cw * 0.69)]
+            alone[box] = a[box]
+            a = alone
+        sign = fitted(np.full(a.shape + (3,), 255.0), a, (0, 200))
+        sign.thumbnail((116, 116), Image.LANCZOS)
+        whole = Image.new("RGBA", (128, 128), (255, 255, 255, 0))
+        whole.paste(sign, ((128 - sign.width) // 2, (128 - sign.height) // 2))
+        save(whole, os.path.join(there, f"sign_{name}.png"))
+
+
+parts()
 for name in sorted(os.listdir(os.path.join(ROOT, "art", "ramki"))):
     frame(os.path.join(ROOT, "art", "ramki", name), os.path.join(OUT, "frames", os.path.splitext(name)[0] + ".png"))
 for name in sorted(os.listdir(os.path.join(ROOT, "art", "karty"))):

@@ -172,6 +172,7 @@ func _show_end() -> void:
 		var view := CardView.new(Cards.get_card(id), 280.0)
 		views.append(view)
 		row.add_child(view)
+		view.turn_over(0.3 + 0.25 * (views.size() - 1))
 		view.pressed.connect(func() -> void:
 			_pick = gifts.find(id)
 			for one: CardView in views:

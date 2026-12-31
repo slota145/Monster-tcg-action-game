@@ -1,11 +1,10 @@
 class_name CardView
 extends Button
-## A card as an object to look at and tap. The shape is a lantern window: cut corners, a light behind the
-## picture, small flames for rarity. The picture is assets/cards/<id>.jpg (or .png) when it exists
+## A card as an object to look at and tap: a painted frame of its element, small flames for rarity. The picture is assets/cards/<id>.jpg (or .png) when it exists
 ## (prompts: docs/KARTY_PROMPTY.md); until then heroes show their model and skills their sign.
 
 const SHAPE := Vector2(150, 210)
-## Painted frames, assets/cards/frames/<name>.png (tools/make_cards.py); an element without one is drawn in code.
+## Painted frames, assets/cards/frames/<name>.png (tools/make_cards.py).
 const FRAMES: Dictionary[Elements.Kind, String] = {
 	Elements.Kind.NONE: "neutralna", Elements.Kind.FIRE: "ogien", Elements.Kind.WATER: "woda", Elements.Kind.EARTH: "ziemia",
 	Elements.Kind.AIR: "powietrze", Elements.Kind.LIGHT: "swiatlo", Elements.Kind.DARK: "ciemnosc",
@@ -15,7 +14,14 @@ const NEARER: Dictionary[StringName, Rect2] = {&"iskrak": Rect2(0.17, 0.0, 0.74,
 ## The picture of a frame is bigger than the card, because ornaments stick out.
 const FRAME_BOX := Rect2(-6.7, -3.94, 163.4, 217.88)
 
+const BACK := preload("res://assets/cards/parts/back.png")
+const FLAME := preload("res://assets/cards/parts/flame.png")
+
 var card: Cards.Card
+var face_down := false:
+	set(value):
+		face_down = value
+		queue_redraw()
 var chosen := false:
 	set(value):
 		chosen = value
@@ -38,6 +44,8 @@ var _art: Texture2D
 var _frame: Texture2D
 ## Of the second element.
 var _other_frame: Texture2D
+## Of the elements, in their order; kept here, because drawing does not keep a picture alive.
+var _signs: Array[Texture2D] = []
 
 
 func _init(shown: Cards.Card, height := 210.0) -> void:
@@ -58,6 +66,8 @@ func _ready() -> void:
 	if card:
 		_frame = frame(card.elements[0])
 		_other_frame = frame(card.elements[-1]) if card.elements.size() > 1 else null
+		for element: Elements.Kind in card.elements:
+			_signs.append(sign_of(element) if element != Elements.Kind.NONE else null)
 		_art = art(card.id)
 		if _art == null and card.type == Cards.Type.HERO:
 			_art = HeroPortrait.get_picture(card.id)
@@ -72,8 +82,21 @@ static func art(id: StringName) -> Texture2D:
 
 
 static func frame(element: Elements.Kind) -> Texture2D:
-	var path := "res://assets/cards/frames/%s.png" % FRAMES[element]
-	return load(path) if ResourceLoader.exists(path) else null
+	return load("res://assets/cards/frames/%s.png" % FRAMES[element])
+
+
+## Turns a card lying face down.
+func turn_over(wait := 0.0) -> void:
+	face_down = true
+	disabled = true
+	pivot_offset = custom_minimum_size * 0.5
+	var tween := create_tween()
+	tween.tween_interval(wait)
+	tween.tween_callback(UiSound.play.bind("throw"))
+	tween.tween_property(self, "scale:x", 0.0, 0.16).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+	tween.tween_callback(func() -> void: face_down = false)
+	tween.tween_property(self, "scale:x", 1.0, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tween.tween_callback(func() -> void: disabled = false)
 
 
 func _draw() -> void:
@@ -85,55 +108,22 @@ func _draw() -> void:
 		_edge(whole.grow(-3), 16.0, UiTheme.GOLD if chosen else UiTheme.LINE, 3.0)
 		_text(empty_text, Vector2(0, 112), 20, UiTheme.SOFT)
 		return
-	if _frame:
-		_draw_painted()
+	if face_down:
+		draw_texture_rect(BACK, whole, false)
 		return
-	var color := card.color()
-	var second := Elements.COLORS[card.elements[-1]]
-	if chosen:
-		_shape(whole.grow(4), 20.0, UiTheme.GOLD)
-	_shape(whole, 16.0, color.darkened(0.45), second.darkened(0.6))
-	var window := Rect2(9, 9, SHAPE.x - 18, 140)
-	_shape(window, 12.0, color.darkened(0.15), second.darkened(0.72))
-	var middle := window.get_center()
-	for i: int in 3:  # the light behind the picture
-		draw_circle(middle, 62.0 - i * 16.0, Color(second.lightened(0.3), 0.10))
-	if _art:
-		var from := _art.get_size()
-		var side := minf(from.x / window.size.x, from.y / window.size.y)
-		var part := Rect2((from - window.size * side) * 0.5, window.size * side)
-		draw_texture_rect_region(_art, window.grow(-2), part)
-	elif card.skill:
-		SkillSymbol.draw(self, card.skill, middle, 34.0, Color.WHITE)
-	elif card.type == Cards.Type.WEAPON:
-		_weapon(middle)
-	_edge(window, 12.0, color.lightened(0.15), 2.0)
-	_shape(Rect2(4, 146, SHAPE.x - 8, 44), 10.0, Color(UiTheme.NIGHT, 0.94))
-	var big := 20
-	while big > 12 and UiTheme.TITLE_FONT.get_string_size(card.title, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > SHAPE.x - 16:
-		big -= 1
-	_text(card.title, Vector2(0, 166), big, Color.WHITE, UiTheme.TITLE_FONT)
-	_text(Cards.TYPE_NAMES[card.type], Vector2(0, 183), 13, UiTheme.SOFT)
-	_marks(201.0)
-	_edge(whole.grow(-1), 16.0, UiTheme.GOLD if chosen else color, 3.0)
-	if dimmed:
-		_shape(whole, 16.0, Color(0.04, 0.03, 0.10, 0.68))
-
-
-func _draw_painted() -> void:
 	self_modulate = Color(0.36, 0.33, 0.46) if dimmed else Color.WHITE
 	if chosen:
 		_shape(Rect2(Vector2.ZERO, SHAPE).grow(5), 18.0, UiTheme.GOLD)
 	var window := Rect2(12, 12, 126, 131)
 	var second := Elements.COLORS[card.elements[-1]]
 	draw_rect(window, second.darkened(0.8))
+	for i: int in 4:  # a light behind a sign or a model
+		draw_circle(window.get_center(), 60.0 - i * 14.0, Color(second, 0.13))
 	if _art:
 		var piece := Rect2(part.position * _art.get_size(), part.size * _art.get_size()) if art(card.id) else Rect2(Vector2.ZERO, _art.get_size())
 		var side := minf(piece.size.x / window.size.x, piece.size.y / window.size.y)
 		draw_texture_rect_region(_art, window, Rect2(piece.position + Vector2((piece.size.x - window.size.x * side) * 0.5, 0), window.size * side))
-	else:
-		for i: int in 4:
-			draw_circle(window.get_center(), 60.0 - i * 14.0, Color(second, 0.13))
+	elif card.type != Cards.Type.HERO:
 		if card.skill:
 			SkillSymbol.draw(self, card.skill, window.get_center(), 34.0, Color.WHITE)
 		elif card.type == Cards.Type.WEAPON:
@@ -156,17 +146,13 @@ func _draw_painted() -> void:
 		big -= 1
 	_text(card.title, Vector2(0, 169), big, Color.WHITE, UiTheme.TITLE_FONT)
 	_text(Cards.TYPE_NAMES[card.type], Vector2(0, 183), 13, UiTheme.SOFT)
-	_marks(199.0)
-
-
-## Flames of rarity, signs of elements and the level.
-func _marks(low: float) -> void:
+	# flames of rarity, signs of elements and the level
 	var flames := card.rarity + 1
 	for i: int in flames:
-		_flame(Vector2(SHAPE.x * 0.5 + (i - (flames - 1) * 0.5) * 15.0, low), 5.5)
+		_flame(Vector2(SHAPE.x * 0.5 + (i - (flames - 1) * 0.5) * 15.0, 199.5), 6.2)
 	for i: int in card.elements.size():
 		if card.elements[i] != Elements.Kind.NONE:
-			_gem(Vector2(21 + i * 23, 21), card.elements[i])
+			_gem(Vector2(20 + i * 24, 21), card.elements[i], _signs[i])
 	if level:
 		var at := Vector2(SHAPE.x - 24, 24)
 		draw_circle(at, 15.5, UiTheme.NIGHT)
@@ -208,36 +194,18 @@ func _write(font: Font, at: Vector2, words: String, wide: float, big: int, color
 
 
 func _flame(at: Vector2, r: float) -> void:
-	draw_colored_polygon([at + Vector2(0, -r * 1.4), at + Vector2(r * 0.8, r * 0.2), at + Vector2(0, r), at + Vector2(-r * 0.8, r * 0.2)], UiTheme.GOLD)
+	draw_texture_rect(FLAME, Rect2(at.x - r * 1.0, at.y - r * 1.4, r * 2.0, r * 2.8), false)
 
 
-func _gem(at: Vector2, element: Elements.Kind) -> void:
-	draw_circle(at, 12.5, UiTheme.NIGHT)
-	draw_circle(at, 10.0, Elements.COLORS[element])
-	draw_element(self, at, 6.0, element)
+## A sign, so color is not the only difference between elements.
+func _gem(at: Vector2, element: Elements.Kind, sign_picture: Texture2D) -> void:
+	draw_circle(at, 13.5, UiTheme.NIGHT)
+	draw_arc(at, 12.7, 0, TAU, 24, Elements.COLORS[element], 1.6, true)
+	draw_texture_rect(sign_picture, Rect2(at - Vector2.ONE * 10.5, Vector2.ONE * 21.0), false, Elements.COLORS[element].lightened(0.15))
 
 
-## A small sign of an element, so color is not the only difference.
-static func draw_element(on: CanvasItem, at: Vector2, r: float, element: Elements.Kind) -> void:
-	var dark := Color(UiTheme.NIGHT, 0.9)
-	match element:
-		Elements.Kind.FIRE:
-			on.draw_colored_polygon([at + Vector2(0, -r), at + Vector2(r * 0.7, r * 0.8), at + Vector2(-r * 0.7, r * 0.8)], dark)
-		Elements.Kind.WATER:
-			on.draw_circle(at + Vector2(0, r * 0.25), r * 0.62, dark)
-			on.draw_colored_polygon([at + Vector2(0, -r), at + Vector2(r * 0.5, 0), at + Vector2(-r * 0.5, 0)], dark)
-		Elements.Kind.EARTH:
-			on.draw_rect(Rect2(at - Vector2.ONE * r * 0.65, Vector2.ONE * r * 1.3), dark)
-		Elements.Kind.AIR:
-			for i: int in 2:
-				on.draw_arc(at + Vector2(0, (i - 0.5) * r), r * 0.75, PI, TAU, 10, dark, 2.0, true)
-		Elements.Kind.LIGHT:
-			for i: int in 4:
-				var way := Vector2.UP.rotated(i * PI / 4.0) * r
-				on.draw_line(at - way, at + way, dark, 1.6, true)
-		Elements.Kind.DARK:
-			on.draw_circle(at, r * 0.85, dark)
-			on.draw_circle(at + Vector2(r * 0.4, -r * 0.2), r * 0.62, Elements.COLORS[element])
+static func sign_of(element: Elements.Kind) -> Texture2D:
+	return load("res://assets/cards/parts/sign_%s.png" % FRAMES[element])
 
 
 func _weapon(at: Vector2) -> void:
