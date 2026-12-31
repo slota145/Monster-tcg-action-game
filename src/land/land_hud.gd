@@ -187,7 +187,7 @@ func _draw_buttons() -> void:
 		var at := spot(button)
 		var r := radius(button)
 		var on: bool = [sim.light_on, false, sim.quiet][button]
-		var able: bool = [sim.oil > 0.0, sim.baits_left > 0, true][button]
+		var able: bool = [not sim.spent, sim.baits_left > 0, true][button]
 		var color: Color = [UiTheme.GOLD, Color("#ff9fb0"), Color("#9fb4ff")][button]
 		draw_circle(at, r, Color(color.darkened(0.25 if on else 0.62) if able else Color("#1c1a33"), 0.84))
 		draw_arc(at, r, 0, TAU, 48, Color.WHITE if on else color, 5.0 if on else 3.0, true)
@@ -195,8 +195,8 @@ func _draw_buttons() -> void:
 		var k := r * 0.42
 		match button:
 			LANTERN:
-				var part := sim.oil / LandSim.OIL
-				draw_arc(at, r - 7.0, -PI * 0.5, -PI * 0.5 + TAU * part, 48, UiTheme.GOLD if part > 0.25 else UiTheme.RED, 8.0, true)
+				var part := sim.energy / LandSim.ENERGY
+				draw_arc(at, r - 7.0, -PI * 0.5, -PI * 0.5 + TAU * part, 48, UiTheme.RED if sim.spent or part < LandSim.RELIGHT else UiTheme.GOLD, 8.0, true)
 				draw_arc(at + Vector2(0, -k * 0.75), k * 0.42, PI, TAU, 14, ink, 4.0, true)
 				draw_colored_polygon([at + Vector2(-k * 0.6, -k * 0.6), at + Vector2(k * 0.6, -k * 0.6), at + Vector2(k * 0.8, k * 0.9), at + Vector2(-k * 0.8, k * 0.9)], ink)
 				draw_colored_polygon([at + Vector2(0, -k * 0.35), at + Vector2(k * 0.32, k * 0.25), at + Vector2(0, k * 0.65), at + Vector2(-k * 0.32, k * 0.25)], Color("#ff8a2a"))

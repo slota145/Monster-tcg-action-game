@@ -75,7 +75,7 @@ func show_state(delta: float, part: float) -> void:
 	_spot.look_at(to_3d(spot + sim.beam * 7.0, 0.3))
 	_spot.light_energy = lerpf(_spot.light_energy, 14.0 if sim.light_on else 0.0, 1.0 - exp(-14.0 * delta))
 	_glow_light.position = to_3d(spot, 1.9)
-	_glow_light.light_energy = 2.2 + sin(_time * 9.0) * 0.12
+	_glow_light.light_energy = (0.5 if sim.spent else lerpf(1.0, 2.2, sim.energy / LandSim.ENERGY)) + sin(_time * 9.0) * 0.12
 	_cone_mark.visible = sim.light_on
 	_cone_mark.position = to_3d(spot, 0.07)
 	_cone_mark.rotation.y = -sim.beam.angle()
@@ -94,8 +94,8 @@ func show_state(delta: float, part: float) -> void:
 		var low := absf(off.x) < 1.9 and off.y > 0.2 and off.y < 4.4
 		tree.scale = tree.scale.lerp((Vector3(1.0, 0.3, 1.0) if low else Vector3.ONE) * float(tree.get_meta("size")), 1.0 - exp(-10.0 * delta))
 	for i: int in _lamps.size():
-		(_lamps[i][0] as MeshInstance3D).visible = sim.lamps[i].z > 0.0
-		(_lamps[i][1] as OmniLight3D).visible = sim.lamps[i].z > 0.0
+		(_lamps[i][0] as MeshInstance3D).visible = sim.lamps[i].z >= 1.0
+		(_lamps[i][1] as OmniLight3D).visible = sim.lamps[i].z >= 1.0
 	_flash.light_energy = maxf(0.0, _flash.light_energy - delta * 20.0)
 	_move_camera(delta)
 
@@ -156,7 +156,7 @@ func handle(event: Dictionary) -> void:
 		"stomp":
 			_ring(to_3d(event["at"], 0.15), Color("#d9a441"), 4.6, 0.45)
 			_chunks(to_3d(event["at"], 0.2), Color("#6d6690"), 30, 7.0, 0.8, 0.22)
-		"oil":
+		"lamp":
 			_pillar(to_3d(event["at"]), Color("#ffb449"), 0.7, 5.0, 0.8)
 			_flash_at(to_3d(event["at"], 2.0), Color("#ffb449"), 6.0)
 

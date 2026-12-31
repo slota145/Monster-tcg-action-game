@@ -33,7 +33,7 @@ func step() -> bool:
 				_target = c
 		_since = 0.0
 		_old.clear()
-		if _target == null or _sim.oil <= 0.0:
+		if _target == null:
 			return false
 	_old.append({"at": _target.at, "mood": _target.mood, "alert": _target.alert})
 	if _old.size() > roundi(LATE / LandSim.STEP):

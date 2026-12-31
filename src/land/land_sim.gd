@@ -8,12 +8,20 @@ const HALF := Vector2(33.0, 21.0)
 const BODY := 0.5
 const SPEED := 6.0
 const QUIET_SPEED := 2.7
-## The lantern: how far, how wide (radians to each side), how fast it turns, seconds of oil.
+## The lantern: how far, how wide (radians to each side), how fast it turns.
 const REACH := 8.5
 const WIDE := 0.34
 const TURN := 3.4
-const OIL := 34.0
-const LAMP_OIL := 14.0
+## Its magic: seconds of light when full. It comes back by itself, the faster the longer the lantern rests:
+## nothing for REST seconds, then WAKE seconds of light per second, growing by GROWTH every second.
+const ENERGY := 12.0
+const REST := 0.5
+const WAKE := 0.6
+const GROWTH := 0.92
+## A lantern used up to the end lights again from this part of full.
+const RELIGHT := 0.25
+## Seconds until an old lamp burns again.
+const LAMP_REST := 40.0
 const BAITS := 3
 const BAIT_THROW := 5.0
 const START := Vector2(0.0, 2.5)
@@ -87,7 +95,11 @@ var light_on := false
 ## Where the lantern should point; ZERO = at the nearest creature by itself.
 var aim := Vector2.ZERO
 var beam := Vector2.DOWN
-var oil := OIL
+var energy := ENERGY
+## Used up; no light until RELIGHT.
+var spent := false
+## Seconds since the lantern last shone.
+var rested := 0.0
 var baits_left := BAITS
 var noise := 0.0
 var push := Vector2.ZERO
@@ -97,7 +109,7 @@ var baits: Array[Bait] = []
 var rocks: Array[Vector3] = []
 var trees: Array[Vector3] = []
 var bushes: Array[Vector3] = []
-## Old lamps that fill the lantern once: x, y; z = 1 when still full.
+## Old lamps that fill the lantern at once: x, y; z = 1 when burning, less when gathering light again.
 var lamps: Array[Vector3] = []
 var time := 0.0
 var events: Array[Dictionary] = []
@@ -185,10 +197,13 @@ func _step_keeper() -> void:
 	if in_bush():
 		noise *= 0.5
 	for i: int in lamps.size():
-		if lamps[i].z > 0.0 and at.distance_to(Vector2(lamps[i].x, lamps[i].y)) < 2.0 and oil < OIL - 1.0:
+		if lamps[i].z < 1.0:
+			lamps[i].z = minf(1.0, lamps[i].z + STEP / LAMP_REST)
+		elif at.distance_to(Vector2(lamps[i].x, lamps[i].y)) < 2.0 and energy < ENERGY - 1.0:
 			lamps[i].z = 0.0
-			oil = minf(OIL, oil + LAMP_OIL)
-			_tell("oil", {"at": Vector2(lamps[i].x, lamps[i].y)})
+			energy = ENERGY
+			spent = false
+			_tell("lamp", {"at": Vector2(lamps[i].x, lamps[i].y)})
 	var wanted := aim
 	if wanted == Vector2.ZERO:
 		if not light_on or _target == null or not _target.here() or _target.at.distance_to(at) > REACH + 3.0:
@@ -196,10 +211,18 @@ func _step_keeper() -> void:
 		wanted = _target.at - at if _target else facing
 	beam = Vector2.from_angle(rotate_toward(beam.angle(), wanted.angle(), TURN * STEP))
 	if light_on:
-		oil = maxf(0.0, oil - STEP)
-		if oil <= 0.0:
+		rested = 0.0
+		energy = maxf(0.0, energy - STEP)
+		if energy <= 0.0:
 			light_on = false
+			spent = true
 			_tell("dark", {})
+	else:
+		rested += STEP
+		if rested > REST:
+			energy = minf(ENERGY, energy + (WAKE + GROWTH * (rested - REST)) * STEP)
+		if energy >= ENERGY * RELIGHT:
+			spent = false
 
 
 func in_bush() -> bool:
@@ -233,7 +256,7 @@ func nearest(within: float) -> Creature:
 
 
 func light(on: bool) -> void:
-	light_on = on and oil > 0.0
+	light_on = on and not spent
 
 
 ## Throws bait where the keeper looks, or towards the nearest creature.
@@ -436,7 +459,6 @@ func _glazomir(c: Creature) -> void:
 		elif at.distance_to(c.at) < 4.2 and c.dazzled <= 0.0 and c.left < 5.0:
 			c.dazzled = 2.0
 			push = (at - c.at).normalized() * 22.0
-			oil = maxf(1.0, oil - 4.0)
 			_tell("stomp", {"at": c.at})
 		c.dazzled = maxf(0.0, c.dazzled - STEP)
 	elif _wary(c, _hears(c, 1.2) * 5.0 + (0.12 if c.lit else 0.0)):

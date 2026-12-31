@@ -80,7 +80,7 @@ func _process(delta: float) -> void:
 		UiSound.play("step")
 	_home_button.visible = sim.at.distance_to(LandSim.LADDER) < 4.5 and (sim.time > 6.0 or not trip.caught.is_empty())
 	_show_prize()
-	if not _farewell and _prize == null and _prizes.is_empty() and (trip.empty() or (sim.oil <= 0.0 and sim.lamps.all(func(l: Vector3) -> bool: return l.z <= 0.0))):
+	if not _farewell and _prize == null and _prizes.is_empty() and trip.empty():
 		_farewell = true
 		ask_home()
 
@@ -94,7 +94,7 @@ func _steer() -> void:
 				way += key[1]
 	sim.move = way.limit_length(1.0)
 	var shine := hud.shining or _mouse_light
-	if shine and not sim.light_on and sim.oil > 0.0:
+	if shine and not sim.light_on and not sim.spent:
 		UiSound.play("light")
 	sim.light(shine)
 	sim.aim = hud.aim if not _mouse_light else view.ground_at(get_viewport().get_mouse_position()) - sim.at
@@ -113,8 +113,8 @@ func _news() -> void:
 			"alarm": UiSound.play("alarm")
 			"giggle": UiSound.play("alarm")
 			"stomp": UiSound.play("burst")
-			"oil": UiSound.play("shield")
-			"dark": UiSound.play("lose")
+			"lamp": UiSound.play("shield")
+			"dark": UiSound.play("tap")
 			"bait": UiSound.play("throw")
 			"eats": UiSound.play("tap")
 			"challenge": _challenge()
@@ -172,7 +172,7 @@ func _welcome() -> void:
 	for words: String in ["Świeć latarnią na istotę, aż złoty pierścień się zapełni. Wtedy jej karta jest Twoja.",
 			"Każda istota wymaga innego podejścia. Podpowiedź zobaczysz u góry, gdy podejdziesz bliżej.",
 			"Jasny krąg wokół Ciebie to hałas. Przycisk „Cicho” go zmniejsza.",
-			"Olej się wypala. Stare latarnie w dolinie napełnią Twoją, każda tylko raz.",
+			"Latarnia jest magiczna: gdy odpoczywa, jej światło wraca, im dłużej, tym szybciej. Stare latarnie w dolinie ładują ją od razu.",
 			"Strzałki przy krawędzi ekranu wskazują echa. Na targ wraca się po drabinie przy stopie olbrzyma."]:
 		var line := UiTheme.label(words, 23)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -237,8 +237,6 @@ func ask_home() -> void:
 		window.body.add_child(UiTheme.label("Tym razem nic. Echa jeszcze się z Ciebie śmieją.", 23, UiTheme.SOFT))
 	for result: Dictionary in trip.caught:
 		window.body.add_child(UiTheme.label("%s: %s" % [Cards.get_card(result["id"]).title, prize_words(result)], 24))
-	if sim.oil <= 0.0:
-		window.body.add_child(UiTheme.label("Latarnia zgasła, olej się skończył.", 21, UiTheme.SOFT))
 	var b := UiTheme.button("Wracam na targ", true)
 	b.pressed.connect(go_home)
 	window.body.add_child(b)

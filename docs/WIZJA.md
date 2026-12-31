@@ -69,7 +69,9 @@ Targ -> wyprawa do krainy -> skan -> nowa lub mocniejsza karta -> pojedynek
 - Pierwszy skan daje kartę i zestaw bohatera. Kolejne dają poziomy: 2, 3, 4 i 5 po 3, 6, 10 i 15 skanach.
   Poziom to +2% zdrowia i +1,25% mocy oraz jeden płomyk krążący wokół bohatera (na 5. także złoty krąg).
   Rywale poziomów nie mają.
-- Światło zużywa olej, więc nie da się świecić bez końca. Dwie stare latarnie w dolinie uzupełniają go raz.
+- Latarnia jest magiczna: pełna daje 12 s światła, a zgaszona ładuje się sama, coraz szybciej (od zera do pełna ok. 5 s).
+  Wyczerpana do zera zapala się znów od 1/4. Dwie stare latarnie ładują ją od razu i po 40 s palą się ponownie.
+  Oleju nie ma (decyzja autorska: frustrował). Wyprawę kończy gracz albo brak istot do złapania.
 - Sposoby: Iskrak bawi się w berka, Szkwalia słucha i lubi przynętę, Głazomir śpi, Perłosz boi się długiego
   światła, Świtka leci do latarni, Zgliszcz żąda pojedynku.
 - Na wyprawie są 4 istoty, najwyżej 2 nowe.

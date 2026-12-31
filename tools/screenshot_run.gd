@@ -133,13 +133,15 @@ func _land(land: Node, shot: String) -> void:
 	var hud: LandHud = land.get("hud")
 	hud.touch = true
 	land.set_process(false)
-	var id := {"land_start": &"", "land_caught": &"switka", "land_duel": &"zgliszcz"}.get(shot, StringName(shot.trim_prefix("land_"))) as StringName
+	var id := {"land_start": &"", "land_caught": &"switka", "land_duel": &"zgliszcz", "land_dark": &"iskrak"}.get(shot, StringName(shot.trim_prefix("land_"))) as StringName
 	if id:
 		var c := sim.creatures[Heroes.IDS.find(id)]
 		c.willing = shot == "land_zgliszcz"
 		sim.at = c.at + (Vector2(-3, 2) if shot == "land_duel" else Vector2(-5.0, 3.0))
 		sim.beam = (c.at - sim.at).normalized()
 		sim.light(shot != "land_duel")
+		if shot == "land_dark":
+			sim.energy = 0.05
 		c.progress = 0.97 if shot == "land_caught" else 0.3
 		if shot == "land_caught":
 			c.mood = LandSim.Mood.CALM

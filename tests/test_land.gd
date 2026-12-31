@@ -71,14 +71,40 @@ func _keeper() -> void:
 	check(sim.noise == 0.0, "standing makes no noise")
 	sim.light(true)
 	_go(sim, 10.0)
-	check(absf(sim.oil - (LandSim.OIL - 10.0)) < 0.1, "light burns oil")
+	check(absf(sim.energy - (LandSim.ENERGY - 10.0)) < 0.1, "light uses energy")
+	_go(sim, 3.0)
+	check(not sim.light_on and sim.spent and _heard(sim, "dark"), "an empty lantern goes out")
+	sim.light(true)
+	check(not sim.light_on, "and does not light at once")
+	sim.energy = 0.0
+	sim.rested = 0.0
+	var dark := _wait(sim, func() -> bool: return not sim.spent)
+	check(dark > 1.5 and dark < 3.5, "an empty lantern lights again after %.1f s" % dark)
+	sim.light(true)
+	check(sim.light_on, "then it shines")
+	sim.light(false)
+	sim.energy = 0.0
+	sim.rested = 0.0
+	_go(sim, 1.5)
+	var first := sim.energy
+	_go(sim, 1.5)
+	check(sim.energy - first > first * 1.5, "the longer it rests, the faster it fills")
+	var full := 3.0 + _wait(sim, func() -> bool: return sim.energy >= LandSim.ENERGY)
+	check(full > 4.0 and full < 6.0, "from empty to full in %.1f s" % full)
+	for need: float in LandSim.NEEDS.values():
+		check(need * 1.5 < LandSim.ENERGY, "one charge is enough for a scan of %.1f s and a mistake" % need)
+	sim.energy = 0.0
+	sim.spent = true
 	sim.at = Vector2(sim.lamps[0].x + 1.0, sim.lamps[0].y)
 	_go(sim, 0.1)
-	check(sim.oil > LandSim.OIL - 1.0 and sim.lamps[0].z == 0.0, "an old lamp fills the lantern once")
-	sim.oil = 0.5
-	_go(sim, 1.0)
-	sim.light(true)
-	check(not sim.light_on and _heard(sim, "dark"), "no oil, no light")
+	check(sim.energy == LandSim.ENERGY and not sim.spent and sim.lamps[0].z < 1.0, "an old lamp fills the lantern at once")
+	sim.energy = 1.0
+	sim.rested = 0.0
+	_go(sim, 0.2)
+	check(sim.energy < 2.0, "then it is dark itself")
+	sim.at = Vector2(0, 8)
+	_go(sim, LandSim.LAMP_REST)
+	check(sim.lamps[0].z == 1.0, "and burns again later")
 	sim.move = Vector2(-1, -1)
 	_go(sim, 30.0)
 	check(sim.at.x >= -LandSim.HALF.x and sim.at.y >= -LandSim.HALF.y, "nobody leaves the land")
@@ -249,7 +275,7 @@ func _trips() -> void:
 func _people() -> void:
 	var met := {}
 	var got := {}
-	var oil := 0.0
+	var dark := 0.0
 	var minutes := 0.0
 	var count := 40
 	for i: int in count:
@@ -260,7 +286,7 @@ func _people() -> void:
 		while sim.time < 420.0 and player.step():
 			sim.step()
 			sim.events.clear()
-		oil += sim.oil / count
+			dark += LandSim.STEP / count if sim.spent else 0.0
 		minutes += sim.time / 60.0 / count
 		for c: LandSim.Creature in sim.creatures:
 			var what := &"wisp" if c.wisp else c.card
@@ -269,4 +295,14 @@ func _people() -> void:
 	for what: StringName in met:
 		var share: float = got[what] / float(met[what])
 		check(share >= 0.5, "%s: a new player catches %d%% (%d)" % [what, roundi(share * 100), met[what]])
-	check(minutes > 1.0 and minutes < 6.0, "a trip takes %.1f min, %d s of oil left" % [minutes, roundi(oil)])
+	# measured 0.95-1.02 min with other seeds, since the lantern fills by itself
+	check(minutes > 0.75 and minutes < 6.0, "a trip takes %.2f min" % minutes)
+	check(dark < minutes * 60.0 * 0.1, "%.1f s of a trip with an empty lantern" % dark)
+
+
+## Steps until it is true; seconds that took (at most 60).
+func _wait(sim: LandSim, done: Callable) -> float:
+	var start := sim.time
+	while not done.call() and sim.time - start < 60.0:
+		sim.step()
+	return sim.time - start
