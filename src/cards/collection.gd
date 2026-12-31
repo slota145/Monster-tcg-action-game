@@ -1,10 +1,14 @@
 class_name Collection
 extends RefCounted
 ## The cards of one saved game: what is owned, the team of three and the set of every hero.
-## In the save: "cards" = ids, "team" = 3 hero ids, "sets" = {hero: {"skills": [3], "ultimate": id, "weapon": id or ""}}.
+## In the save: "cards" = ids, "team" = 3 hero ids, "sets" = {hero: {"skills": [3], "ultimate": id, "weapon": id or ""}},
+## "scans" = {hero: how many times scanned}; more scans = a higher level.
 
 const STARTERS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia"]
 const TEAM := 3
+const TOP_LEVEL := 5
+## Scans needed for levels 1-5.
+const SCANS: Array[int] = [1, 3, 6, 10, 15]
 
 
 ## Fills in what is missing or no longer allowed (old saves, cards taken out of the game).
@@ -26,9 +30,13 @@ static func prepare(game: Dictionary) -> void:
 	game["team"] = team
 	if not game.get("sets") is Dictionary:
 		game["sets"] = {}
+	if not game.get("scans") is Dictionary:
+		game["scans"] = {}
 	for id: StringName in owned:
 		if Cards.get_card(id).type == Cards.Type.HERO:
 			_repair(game, id)
+			var scans: Variant = game["scans"].get(String(id))
+			game["scans"][String(id)] = clampi(int(scans), 1, SCANS[-1]) if scans is int or scans is float else 1
 
 
 static func owns(game: Dictionary, id: StringName) -> bool:
@@ -99,7 +107,7 @@ static func set_hero(game: Dictionary, place: int, hero: StringName) -> bool:
 
 static func hero(game: Dictionary, id: StringName) -> Heroes.Hero:
 	var all := slots(game, id)
-	return Heroes.with_cards(id, all.slice(0, 4), all[4])
+	return Heroes.with_cards(id, all.slice(0, 4), all[4], level(game, id))
 
 
 ## Adds a card; a hero brings their own set along. Returns everything new.
@@ -112,21 +120,51 @@ static func add(game: Dictionary, id: StringName) -> Array[StringName]:
 	game["cards"] = owned.map(func(one: StringName) -> String: return String(one))
 	if Cards.get_card(id).type == Cards.Type.HERO:
 		_repair(game, id)
+		game["scans"][String(id)] = game["scans"].get(String(id), 1)
 	return owned.slice(before)
 
 
-## Up to three different cards to choose from after a victory: useful ones first of all.
-static func rewards(game: Dictionary, dice: RandomNumberGenerator) -> Array[StringName]:
+## 0 = not owned.
+static func level(game: Dictionary, id: StringName) -> int:
+	return level_of(int(game["scans"].get(String(id), 0)))
+
+
+static func level_of(scans: int) -> int:
+	return SCANS.filter(func(needed: int) -> bool: return scans >= needed).size()
+
+
+## Scans still needed for the next level; 0 at the top.
+static func to_next(game: Dictionary, id: StringName) -> int:
+	var now := level(game, id)
+	return SCANS[now] - int(game["scans"].get(String(id), 0)) if now < TOP_LEVEL else 0
+
+
+## A card caught with the lantern: a new one is added, a hero already owned grows.
+static func scan(game: Dictionary, id: StringName) -> Dictionary:
+	if not owns(game, id):
+		return {"id": id, "news": add(game, id), "level": 1, "risen": false}
+	var before := level(game, id)
+	if before:
+		game["scans"][String(id)] = mini(SCANS[-1], int(game["scans"][String(id)]) + 1)
+	return {"id": id, "news": [] as Array[StringName], "level": level(game, id), "risen": level(game, id) > before}
+
+
+## Cards of these types not owned yet that a hero in the collection can use; when there are none, any of them.
+static func missing(game: Dictionary, types: Array) -> Array[StringName]:
 	var useful: Array[StringName] = []
+	var rest: Array[StringName] = []
 	for id: StringName in Cards.all():
 		var card := Cards.get_card(id)
-		if owns(game, id):
+		if owns(game, id) or card.type not in types:
 			continue
-		var wanted := card.type == Cards.Type.HERO
-		for hero: StringName in Heroes.IDS:
-			wanted = wanted or (owns(game, hero) and Cards.fits(card, hero))
-		if wanted:
-			useful.append(id)
+		var fit := Heroes.IDS.any(func(hero_id: StringName) -> bool: return owns(game, hero_id) and Cards.fits(card, hero_id))
+		(useful if fit else rest).append(id)
+	return useful if not useful.is_empty() else rest
+
+
+## Up to three different cards to choose from after a victory. Heroes are not among them: they have to be scanned.
+static func rewards(game: Dictionary, dice: RandomNumberGenerator) -> Array[StringName]:
+	var useful := missing(game, [Cards.Type.SKILL, Cards.Type.ULTIMATE, Cards.Type.WEAPON])
 	var out: Array[StringName] = []
 	while out.size() < 3 and not useful.is_empty():
 		var weights := PackedFloat32Array()

@@ -7,6 +7,9 @@ const SOUNDS: Dictionary[String, AudioStream] = {
 	"swing": preload("res://assets/audio/swing.wav"), "hit": preload("res://assets/audio/hit.wav"),
 	"burst": preload("res://assets/audio/burst.wav"), "boom": preload("res://assets/audio/boom.wav"),
 	"shield": preload("res://assets/audio/shield.wav"), "ultimate": preload("res://assets/audio/ultimate.wav"),
+	"light": preload("res://assets/audio/light.wav"), "alarm": preload("res://assets/audio/alarm.wav"),
+	"throw": preload("res://assets/audio/throw.wav"), "step": preload("res://assets/audio/step.wav"),
+	"caught": preload("res://assets/audio/caught.wav"),
 	"win": preload("res://assets/audio/win.wav"), "lose": preload("res://assets/audio/lose.wav"),
 }
 const VOICES := 10
@@ -29,5 +32,5 @@ static func play(sound: String) -> void:
 	var voice := _players[_next]
 	_next = (_next + 1) % VOICES
 	voice.stream = SOUNDS[sound]
-	voice.pitch_scale = 1.0 if sound in ["tap", "win", "lose", "ultimate"] else randf_range(0.9, 1.12)
+	voice.pitch_scale = 1.0 if sound in ["tap", "win", "lose", "ultimate", "caught"] else randf_range(0.9, 1.12)
 	voice.play()

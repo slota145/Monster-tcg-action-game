@@ -66,7 +66,13 @@ Targ -> wyprawa do krainy -> skan -> nowa lub mocniejsza karta -> pojedynek
 
 - Gracz podkrada się, wabi albo uspokaja istotę, a potem utrzymuje na niej światło latarni.
   Każdy gatunek wymaga innego podejścia.
-- Pierwszy skan daje kartę. Kolejne dają poziomy (1-5) i odblokowują wersję wyglądu.
+- Pierwszy skan daje kartę i zestaw bohatera. Kolejne dają poziomy: 2, 3, 4 i 5 po 3, 6, 10 i 15 skanach.
+  Poziom to +2% zdrowia i +1,25% mocy oraz jeden płomyk krążący wokół bohatera (na 5. także złoty krąg).
+  Rywale poziomów nie mają.
+- Światło zużywa olej, więc nie da się świecić bez końca. Dwie stare latarnie w dolinie uzupełniają go raz.
+- Sposoby: Iskrak bawi się w berka, Szkwalia słucha i lubi przynętę, Głazomir śpi, Perłosz boi się długiego
+  światła, Świtka leci do latarni, Zgliszcz żąda pojedynku.
+- Na wyprawie są 4 istoty, najwyżej 2 nowe.
 - Rozumne istoty mogą zażądać przysługi lub pojedynku, zanim zgodzą się na skan.
 
 ## Pierwsza grywalna wersja (propozycja)
@@ -80,7 +86,7 @@ około 20 umiejętności, 2 supermoce, 3 bronie i 4 rywali.
 2. Prototyp 1v1 na prostych bryłach (**zrobione**, autor sprawdził na swoim urządzeniu).
 3. Jedna supermoc w docelowej jakości, jako test widowiskowości i wydajności.
 4. Karty, składanie zestawu i mecz do 2 wygranych (**gotowe do sprawdzenia**; obrazki: `docs/KARTY_PROMPTY.md`).
-   Na razie karty daje zwycięstwo w meczu; po etapie 5 bohaterów będzie się zdobywać skanowaniem.
-5. Kraina i skanowanie.
+   Mecz daje umiejętności, supermoce i bronie. Bohaterów zdobywa się tylko skanowaniem.
+5. Kraina i skanowanie (**gotowe do sprawdzenia**: Dolina Szeptów, 6 istot, 2 echa umiejętności na wyprawę).
 6. Targ, rywale i reszta zawartości pierwszej wersji.
 7. 2v2, potem 3v3. Następnie kolejne krainy i fabuła.

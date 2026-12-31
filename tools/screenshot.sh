@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Screenshots on Linux without a monitor, two at a time.
 # Usage: tools/screenshot.sh [folder] [WxH] [shot ...]
-# Shots: menu_first menu new_game saves settings market arena cards versus reward fight_1 fight_2 fight_picture fight_sun fight_boom fight_spikes fight_wave fight_rain fight_dark (default: all)
+# Shots: menu_first menu new_game saves settings market arena cards versus reward levels land_welcome land_start land_iskrak land_szkwalia land_glazomir land_perlosz land_switka land_zgliszcz land_caught land_duel fight_1 fight_2 fight_picture fight_sun fight_boom fight_spikes fight_wave fight_rain fight_dark (default: all)
 set -euo pipefail
 project="$(cd "$(dirname "$0")/.." && pwd)"
 out="$(realpath -m "${1:-$project/build/screenshots}")"
 size="${2:-1280x720}"
 shots=("${@:3}")
-(( ${#shots[@]} )) || shots=(menu_first menu new_game saves settings market arena cards versus reward fight_1 fight_2 fight_picture fight_sun fight_boom fight_spikes fight_wave fight_rain fight_dark)
+(( ${#shots[@]} )) || shots=(menu_first menu new_game saves settings market arena cards versus reward levels land_welcome land_start land_iskrak land_szkwalia land_glazomir land_perlosz land_switka land_zgliszcz land_caught land_duel fight_1 fight_2 fight_picture fight_sun fight_boom fight_spikes fight_wave fight_rain fight_dark)
 mkdir -p "$out"
 [[ -f /opt/lavapipe/lvp_icd.json ]] && export VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json
 export project out size

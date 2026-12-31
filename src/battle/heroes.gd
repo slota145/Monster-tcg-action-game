@@ -16,6 +16,8 @@ class Hero:
 	var basic: Skill
 	## The set a hero comes with: 3 skills and an ultimate.
 	var own: Array[StringName]
+	## Grows with scans (Collection.level).
+	var level := 1
 	## Ready for a fight: 0 = basic attack, 1-3 = skills, 4 = ultimate.
 	var skills: Array[Skill] = []
 
@@ -25,6 +27,10 @@ class Hero:
 	func elements_text() -> String:
 		return " + ".join(elements.map(func(e: Elements.Kind) -> String: return Elements.NAMES[e]))
 
+
+## Each level above the first adds this part of health and of the power of skills.
+const LEVEL_HEALTH := 0.02
+const LEVEL_POWER := 0.0125
 
 const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz"]
 
@@ -44,7 +50,7 @@ static func get_hero(id: StringName) -> Hero:
 
 
 ## The hero with cards chosen by a player: 3 skills, an ultimate and a weapon (or &"").
-static func with_cards(id: StringName, cards: Array[StringName], weapon: StringName) -> Hero:
+static func with_cards(id: StringName, cards: Array[StringName], weapon: StringName, level := 1) -> Hero:
 	var from := get_hero(id)
 	var hero := Hero.new()
 	for value: String in ["id", "title", "about", "elements", "health", "speed", "likes", "basic", "own"]:
@@ -52,6 +58,13 @@ static func with_cards(id: StringName, cards: Array[StringName], weapon: StringN
 	hero.skills = [Cards.arm(from.basic, Cards.get_card(weapon))]
 	for card: StringName in cards:
 		hero.skills.append(Cards.get_card(card).skill)
+	hero.level = level
+	if level > 1:
+		hero.health *= 1.0 + LEVEL_HEALTH * (level - 1)
+		for i: int in hero.skills.size():
+			hero.skills[i] = hero.skills[i].copy()
+			hero.skills[i].damage *= 1.0 + LEVEL_POWER * (level - 1)
+			hero.skills[i].heal *= 1.0 + LEVEL_POWER * (level - 1)
 	return hero
 
 

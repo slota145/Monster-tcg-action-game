@@ -13,7 +13,7 @@ func _ready() -> void:
 	if args[2] not in ["menu_first", "new_game"]:
 		for player: String in ["Zdzisia", "Kapitan Mewa"]:
 			Session.start_new(player)
-		if args[2] not in ["market", "arena", "cards", "versus", "reward"]:
+		if args[2] not in ["market", "arena", "cards", "versus", "reward", "levels"] and not args[2].begins_with("land"):
 			Session.game = {}
 	var fight := args[2].begins_with("fight")
 	if args[2] in ["versus", "reward"]:
@@ -22,20 +22,30 @@ func _ready() -> void:
 		DuelMatch.current.record(0, 1, 0)
 		if args[2] == "reward":
 			DuelMatch.current.record(1, 2, 0)
+	if args[2] == "levels":
+		for i: int in 15:
+			Collection.scan(Session.game, &"iskrak")
+		for i: int in 2:
+			Collection.scan(Session.game, &"glazomir")
+	if args[2].begins_with("land"):
+		_trip(args[2])
 	if args[2] == "cards":
 		for id: StringName in [&"zgliszcz", &"switka", &"perlosz", &"krag_ognia", &"mlot_dzwonnika", &"echo", &"lyk_z_targu"]:
 			Collection.add(Session.game, id)
 		Collection.set_hero(Session.game, 0, &"zgliszcz")
 		Collection.set_hero(Session.game, 1, &"perlosz")
 		Collection.set_hero(Session.game, 2, &"switka")
-	var places := {"market": Session.MARKET, "arena": Session.MARKET, "cards": Session.CARDS, "versus": Session.VERSUS, "reward": Session.VERSUS}
-	get_tree().change_scene_to_file(Session.BATTLE if fight else places.get(args[2], Session.MENU))
+	var places := {"market": Session.MARKET, "arena": Session.MARKET, "cards": Session.CARDS, "versus": Session.VERSUS, "reward": Session.VERSUS, "levels": Session.CARDS}
+	get_tree().change_scene_to_file(Session.BATTLE if fight else Session.LAND if args[2].begins_with("land") else places.get(args[2], Session.MENU))
 	for i: int in 3:
 		await get_tree().process_frame
 	var menu := get_tree().current_scene
 	if fight:
 		await _fight(menu, args[2])
+	if args[2].begins_with("land") and args[2] != "land_welcome":
+		await _land(menu, args[2])
 	match args[2]:
+		"levels": menu.call("choose", 0, -1)
 		"versus": menu.call("choose", 1)
 		"arena": menu.call("open", ArenaWindow.new())
 		"new_game": menu.call("open", NewGameWindow.new())
@@ -107,3 +117,43 @@ func _fight(battle: Node, shot: String) -> void:
 		for i: int in 14:
 			view.show_state(0.04, 1.0)
 			await get_tree().process_frame
+
+
+## land_welcome, land_start, land_<hero>: beside that hero with the light on, land_caught, land_duel.
+func _trip(shot: String) -> void:
+	if shot != "land_welcome":
+		Session.game["trips"] = 1
+	Expedition.current = Expedition.new(Session.game, 3)
+	Expedition.current.sim = LandSim.new(Heroes.IDS, [&"echo", &"gejzer"], 6)
+
+
+func _land(land: Node, shot: String) -> void:
+	var sim: LandSim = land.get("sim")
+	var view: LandView = land.get("view")
+	var hud: LandHud = land.get("hud")
+	hud.touch = true
+	land.set_process(false)
+	var id := {"land_start": &"", "land_caught": &"switka", "land_duel": &"zgliszcz"}.get(shot, StringName(shot.trim_prefix("land_"))) as StringName
+	if id:
+		var c := sim.creatures[Heroes.IDS.find(id)]
+		c.willing = shot == "land_zgliszcz"
+		sim.at = c.at + (Vector2(-3, 2) if shot == "land_duel" else Vector2(-5.0, 3.0))
+		sim.beam = (c.at - sim.at).normalized()
+		sim.light(shot != "land_duel")
+		c.progress = 0.97 if shot == "land_caught" else 0.3
+		if shot == "land_caught":
+			c.mood = LandSim.Mood.CALM
+	else:
+		sim.move = Vector2(0.6, 0.8)
+	view.call("_move_camera", 1.0)
+	# frames nobody sees are not drawn (needs --fixed-fps; would not work with GPU particles)
+	RenderingServer.render_loop_enabled = false
+	for i: int in 40:
+		if i == 35:
+			RenderingServer.render_loop_enabled = true
+		if land.get("_window") == null:
+			sim.step()
+			land.call("_news")
+			view.show_state(LandSim.STEP, 1.0)
+			land.call("_show_prize")
+		await get_tree().process_frame

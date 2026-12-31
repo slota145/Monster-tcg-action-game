@@ -1,0 +1,413 @@
+class_name LandView
+extends EffectsView
+## Shows a LandSim: the Valley of Whispers at night, its creatures, the keeper and the light of the lantern.
+
+const THINGS := preload("res://assets/models/land.glb")
+const TILT := deg_to_rad(55.0)
+const NEAR := 17.0
+const EDGE := 14.0
+## Color of the ground around every home.
+const GROUNDS: Dictionary[StringName, Color] = {
+	&"iskrak": Color("#6b4048"), &"szkwalia": Color("#3f8078"), &"glazomir": Color("#67607a"),
+	&"perlosz": Color("#3c6a86"), &"switka": Color("#6f6a86"), &"zgliszcz": Color("#372f44"),
+}
+const GROUND := Color("#35605f")
+
+var sim: LandSim
+var keeper: HeroBody
+var bodies: Dictionary[int, Node3D] = {}
+var _things: Dictionary[String, Mesh] = {}
+var _poses: Dictionary[int, BattleSim.Fighter] = {}
+var _signs: Dictionary[int, MeshInstance3D] = {}
+var _me := BattleSim.Fighter.new()
+var _spot := SpotLight3D.new()
+var _glow_light := OmniLight3D.new()
+var _cone_mark: MeshInstance3D
+var _noise_mark: MeshInstance3D
+var _baits: Dictionary[LandSim.Bait, Node3D] = {}
+var _trees: Array[MeshInstance3D] = []
+var _lamps: Array[Array] = []
+var _look_at := Vector3.ZERO
+var _time := 0.0
+
+
+func _init(land: LandSim) -> void:
+	sim = land
+
+
+func _ready() -> void:
+	_dice.seed = 8
+	var model := THINGS.instantiate()
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		_things[String(node.name)] = (node as MeshInstance3D).mesh
+	model.free()
+	_light()
+	_ground()
+	_plants()
+	for c: LandSim.Creature in sim.creatures:
+		if c.here():
+			_creature(c)
+	_keeper()
+	add_child(_flash)
+	_flash.light_energy = 0.0
+	_flash.omni_range = 12.0
+	add_child(camera)
+	camera.fov = 42.0
+	camera.current = true
+	_look_at = to_3d(sim.at)
+	Settings.events.graphics_changed.connect(_apply_quality)
+	_apply_quality()
+	_move_camera(1.0)
+
+
+func _apply_quality() -> void:
+	super()
+	_spot.shadow_enabled = Settings.quality == Settings.Quality.HIGH
+
+
+func show_state(delta: float, part: float) -> void:
+	_time += delta
+	var spot := sim.before.lerp(sim.at, part)
+	keeper.position = to_3d(spot)
+	_me.facing = sim.beam if sim.light_on else sim.facing
+	keeper.animate(delta, _me, (sim.at - sim.before) / LandSim.STEP)
+	_spot.position = to_3d(spot + sim.beam * 0.5, 1.7)
+	_spot.look_at(to_3d(spot + sim.beam * 7.0, 0.3))
+	_spot.light_energy = lerpf(_spot.light_energy, 14.0 if sim.light_on else 0.0, 1.0 - exp(-14.0 * delta))
+	_glow_light.position = to_3d(spot, 1.9)
+	_glow_light.light_energy = 2.2 + sin(_time * 9.0) * 0.12
+	_cone_mark.visible = sim.light_on
+	_cone_mark.position = to_3d(spot, 0.07)
+	_cone_mark.rotation.y = -sim.beam.angle()
+	var loud := maxf(sim.noise, 0.01)
+	_noise_mark.visible = sim.noise > 0.0
+	_noise_mark.position = to_3d(spot, 0.06)
+	_noise_mark.scale = _noise_mark.scale.lerp(Vector3.ONE * loud, 1.0 - exp(-9.0 * delta))
+	for c: LandSim.Creature in sim.creatures:
+		if bodies.has(c.id) and c.here():
+			_show_creature(c, delta, part)
+		elif bodies.has(c.id) and c.mood == LandSim.Mood.GONE:
+			_vanish(c)
+	_show_baits(delta)
+	for tree: MeshInstance3D in _trees:  # a tree in front of the keeper bows
+		var off := Vector2(tree.position.x, tree.position.z) - spot
+		var low := absf(off.x) < 1.9 and off.y > 0.2 and off.y < 4.4
+		tree.scale = tree.scale.lerp((Vector3(1.0, 0.3, 1.0) if low else Vector3.ONE) * float(tree.get_meta("size")), 1.0 - exp(-10.0 * delta))
+	for i: int in _lamps.size():
+		(_lamps[i][0] as MeshInstance3D).visible = sim.lamps[i].z > 0.0
+		(_lamps[i][1] as OmniLight3D).visible = sim.lamps[i].z > 0.0
+	_flash.light_energy = maxf(0.0, _flash.light_energy - delta * 20.0)
+	_move_camera(delta)
+
+
+func _show_creature(c: LandSim.Creature, delta: float, part: float) -> void:
+	var node := bodies[c.id]
+	var high := 0.0
+	if c.wisp:
+		high = 1.2 + sin(_time * 2.0 + c.id) * 0.25
+	elif c.card == &"switka":
+		high = 0.5 + sin(_time * 2.6) * 0.2
+	node.position = to_3d(c.before.lerp(c.at, part), high)
+	if node is HeroBody:
+		var pose := _poses[c.id]
+		pose.facing = c.facing
+		pose.shield = 1.0 if c.mood == LandSim.Mood.HIDE or c.mood == LandSim.Mood.AWAKE else 0.0
+		(node as HeroBody).animate(delta, pose, (c.at - c.before) / LandSim.STEP)
+		var small := Vector3.ONE
+		if c.mood == LandSim.Mood.HIDE:
+			small = Vector3(1.0, 0.6, 1.0)
+		elif c.card == &"glazomir" and c.mood == LandSim.Mood.CALM:
+			small = Vector3(1.05, 0.78 + sin(_time * 1.6) * 0.03, 1.05)
+		elif c.mood == LandSim.Mood.EAT:
+			small = Vector3(1.0, 0.9 + sin(_time * 14.0) * 0.05, 1.0)
+		node.scale = node.scale.lerp(small, 1.0 - exp(-10.0 * delta))
+	var sign_mark := _signs[c.id]
+	sign_mark.position = to_3d(c.at, 0.05)
+	var look := sign_mark.material_override as ShaderMaterial
+	look.set_shader_parameter("fill", c.progress)
+	look.set_shader_parameter("strength", 1.3 if c.lit else 0.65 + sin(_time * 2.0 + c.id) * 0.15)
+
+
+func _show_baits(delta: float) -> void:
+	for bait: LandSim.Bait in sim.baits:
+		if not _baits.has(bait):
+			var node := MeshInstance3D.new()
+			node.mesh = HeroBody._ball(0.2, 7)
+			node.material_override = _glow(Color("#ff9fb0"), 1.6)
+			node.position = to_3d(sim.at, 1.4)
+			add_child(node)
+			_baits[bait] = node
+			create_tween().tween_property(node, "position", to_3d(bait.at, 0.2), 0.3)
+	for bait: LandSim.Bait in _baits.keys():
+		_baits[bait].rotation.y += delta * 2.0
+		if bait not in sim.baits:
+			_baits[bait].queue_free()
+			_baits.erase(bait)
+
+
+func handle(event: Dictionary) -> void:
+	match event["what"]:
+		"scanned":
+			_caught(sim.creatures[event["who"]])
+		"alarm":
+			_chunks(to_3d(event["at"], 0.4), Color("#d8d0ff"), 14, 4.0, 0.5, 0.1)
+		"giggle":
+			_chunks(to_3d(event["at"], 1.0), Color("#ff9a40"), 16, 4.0, 0.5, 0.1)
+		"stomp":
+			_ring(to_3d(event["at"], 0.15), Color("#d9a441"), 4.6, 0.45)
+			_chunks(to_3d(event["at"], 0.2), Color("#6d6690"), 30, 7.0, 0.8, 0.22)
+		"oil":
+			_pillar(to_3d(event["at"]), Color("#ffb449"), 0.7, 5.0, 0.8)
+			_flash_at(to_3d(event["at"], 2.0), Color("#ffb449"), 6.0)
+
+
+## The echo flies into the lantern.
+func _caught(c: LandSim.Creature) -> void:
+	var color := Cards.get_card(c.card).color()
+	var spot := to_3d(c.at)
+	_pillar(spot, color, 1.0, 9.0, 1.1)
+	_pillar(spot, Color("#ffe2a0"), 0.6, 11.0, 0.8)
+	_ring(spot + Vector3.UP * 0.2, color, 3.2, 0.5)
+	_chunks(spot + Vector3.UP, color, 50, 7.0, 1.1, 0.14)
+	_flash_at(spot + Vector3.UP * 2.0, color, 9.0)
+	_signs[c.id].queue_free()
+	var node := bodies[c.id]
+	bodies.erase(c.id)
+	var tween := create_tween().set_parallel()
+	tween.tween_property(node, "position", to_3d(sim.at, 1.6), 0.6).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK)
+	tween.tween_property(node, "scale", Vector3.ONE * 0.03, 0.6).set_ease(Tween.EASE_IN)
+	tween.chain().tween_callback(node.queue_free)
+
+
+func _vanish(c: LandSim.Creature) -> void:
+	_chunks(to_3d(c.at, 1.0), Color("#7a5cc0"), 40, 4.0, 1.2, 0.14)
+	_signs[c.id].queue_free()
+	bodies[c.id].queue_free()
+	bodies.erase(c.id)
+
+
+## The spot of the land under a point of the screen.
+func ground_at(point: Vector2) -> Vector2:
+	var from := camera.project_ray_origin(point)
+	var way := camera.project_ray_normal(point)
+	if way.y > -0.01:
+		return sim.at
+	var hit := from + way * (-from.y / way.y)
+	return Vector2(hit.x, hit.z)
+
+
+func _move_camera(delta: float) -> void:
+	var size := get_viewport().get_visible_rect().size
+	var away := NEAR * maxf(1.0, 1.6 / (size.x / maxf(size.y, 1.0)))
+	var middle := to_3d(sim.at + (sim.beam * 2.0 if sim.light_on else sim.facing * 0.8))
+	_look_at = _look_at.lerp(middle, 1.0 - exp(-4.0 * delta) if delta < 1.0 else 1.0)
+	camera.position = _look_at + Vector3(0, sin(TILT), cos(TILT)) * away
+	camera.look_at(_look_at)
+
+
+# --- building
+
+func _light() -> void:
+	_environment.background_mode = Environment.BG_COLOR
+	_environment.background_color = Color("#17132f")
+	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_environment.ambient_light_color = Color("#8088d8")
+	_environment.ambient_light_energy = 0.55
+	_environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_environment.glow_intensity = 0.7
+	_environment.fog_enabled = true
+	_environment.fog_light_color = Color("#241c46")
+	_environment.fog_density = 0.012
+	var world := WorldEnvironment.new()
+	world.environment = _environment
+	add_child(world)
+	_sun.light_color = Color("#a9bdff")
+	_sun.light_energy = 0.62
+	_sun.directional_shadow_max_distance = 48.0
+	add_child(_sun)
+	_sun.look_at_from_position(Vector3(-10, 17, 5), Vector3.ZERO)
+
+
+func _color_at(spot: Vector2) -> Color:
+	var color := GROUND
+	for id: StringName in LandSim.PLACES:
+		color = color.lerp(GROUNDS[id], smoothstep(11.0, 5.0, spot.distance_to(LandSim.PLACES[id])))
+	color = color.lerp(Color("#8a7390"), smoothstep(5.5, 3.5, spot.distance_to(LandSim.START)) * 0.6)
+	return color
+
+
+## Flat where one can walk, hills around, a cliff on the side of the camera.
+func _height(spot: Vector2) -> float:
+	var out := Vector2(maxf(0.0, absf(spot.x) - LandSim.HALF.x), maxf(0.0, -spot.y - LandSim.HALF.y))
+	var hill := out.length()
+	var rough := sin(spot.x * 0.9 + spot.y * 1.7) * cos(spot.y * 0.8 - spot.x * 0.4)
+	var low := maxf(0.0, spot.y - LandSim.HALF.y - 1.0)
+	var pond := smoothstep(LandSim.POND.z, LandSim.POND.z - 2.0, spot.distance_to(Vector2(LandSim.POND.x, LandSim.POND.y)))
+	return hill * 0.75 + (rough * hill * 0.22 if hill > 0.0 else -absf(rough) * 0.10) - low * 1.6 - pond * 0.35
+
+
+func _ground() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var size := 1.75
+	var wide := int((LandSim.HALF.x + EDGE) * 2.0 / size)
+	var deep := int((LandSim.HALF.y + EDGE) * 2.0 / size)
+	for i: int in wide:
+		for j: int in deep:
+			var c: Array[Vector3] = []
+			for o: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var spot := Vector2((i + o.x) * size - LandSim.HALF.x - EDGE, (j + o.y) * size - LandSim.HALF.y - EDGE)
+				c.append(Vector3(spot.x, _height(spot), spot.y))
+			var color := _color_at(Vector2(c[0].x, c[0].z))
+			for t: Array in [[0, 1, 2], [0, 2, 3]]:
+				var shade := color * _dice.randf_range(0.86, 1.1)
+				for k: int in t:
+					st.set_color(shade)
+					st.add_vertex(c[k])
+	st.generate_normals()
+	var look := StandardMaterial3D.new()
+	look.vertex_color_use_as_albedo = true
+	look.vertex_color_is_srgb = true
+	look.roughness = 1.0
+	st.set_material(look)
+	var ground := MeshInstance3D.new()
+	ground.mesh = st.commit()
+	add_child(ground)
+	var water := MeshInstance3D.new()
+	water.mesh = HeroBody._cone(LandSim.POND.z - 0.4, LandSim.POND.z - 0.4, 0.02, 24)
+	var wet := StandardMaterial3D.new()
+	wet.albedo_color = Color("#3f9fd0b0")
+	wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wet.roughness = 0.15
+	wet.metallic_specular = 0.9
+	wet.emission_enabled = true
+	wet.emission = Color("#123a60")
+	water.material_override = wet
+	water.position = Vector3(LandSim.POND.x, -0.06, LandSim.POND.y)
+	add_child(water)
+
+
+func _thing(what: String, at: Vector2, size: float, turn := 0.0) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = _things[what]
+	node.position = to_3d(at, -0.05)
+	node.scale = Vector3.ONE * size
+	node.rotation.y = turn
+	node.set_meta("size", size)
+	add_child(node)
+	return node
+
+
+func _plants() -> void:
+	for i: int in sim.rocks.size():
+		var rock := sim.rocks[i]
+		if i == 0:
+			_thing("foot", Vector2(rock.x, rock.y), 1.0)
+		else:
+			_thing("rock_b" if i % 3 == 0 else "rock_a", Vector2(rock.x, rock.y), rock.z * 0.95, i * 1.9)
+	for tree: Vector3 in sim.trees:
+		var at := Vector2(tree.x, tree.y)
+		var burnt := minf(at.distance_to(LandSim.PLACES[&"zgliszcz"]), at.distance_to(LandSim.PLACES[&"iskrak"])) < 10.0
+		_trees.append(_thing("burnt" if burnt else ("plum" if _dice.randf() < 0.4 else "pine"), at, _dice.randf_range(0.85, 1.15), _dice.randf() * TAU))
+	for i: int in sim.lamps.size():
+		var at := Vector2(sim.lamps[i].x, sim.lamps[i].y)
+		_thing("lamp", at, 1.0)
+		var shine := _thing("lamp_light", at, 1.0)
+		var light := OmniLight3D.new()
+		light.light_color = Color("#ffa550")
+		light.light_energy = 3.0
+		light.omni_range = 7.0
+		light.position = to_3d(at, 2.6) + Vector3(0.8, 0, 0)
+		add_child(light)
+		_lamps.append([shine, light])
+	# small things, many at once
+	var spots: Dictionary[String, Array] = {"grass": [], "flower": [], "mushroom": [], "reed": [], "pine": []}
+	for bush: Vector3 in sim.bushes:
+		for i: int in 26:
+			var off := Vector2.from_angle(i * 2.4) * sqrt(i / 26.0) * bush.z
+			spots["grass"].append([Vector2(bush.x, bush.y) + off, 2.1])
+	for i: int in 900:
+		var at := Vector2(_dice.randf_range(-1, 1), _dice.randf_range(-1, 1)) * LandSim.HALF
+		var in_pond := at.distance_to(Vector2(LandSim.POND.x, LandSim.POND.y)) - LandSim.POND.z
+		if in_pond < 0.0 or at.distance_to(LandSim.PLACES[&"zgliszcz"]) < 7.0:
+			continue
+		if in_pond < 1.2:
+			spots["reed"].append([at, 0.8])
+		elif at.distance_to(LandSim.PLACES[&"switka"]) < 7.0 and i % 4 == 0:
+			spots["mushroom"].append([at, _dice.randf_range(0.7, 1.7)])
+		elif at.distance_to(LandSim.PLACES[&"szkwalia"]) < 7.0 and i % 2 == 0:
+			spots["flower"].append([at, 1.3])
+		else:
+			spots["grass"].append([at, _dice.randf_range(0.7, 1.2)])
+	for i: int in 24:
+		spots["reed"].append([Vector2(LandSim.POND.x, LandSim.POND.y) + Vector2.from_angle(i * 0.262 + _dice.randf() * 0.15) * (LandSim.POND.z - 0.3), 0.9])
+	for i: int in 150:  # the forest on the hills around
+		var at := Vector2(_dice.randf_range(-1, 1) * (LandSim.HALF.x + EDGE - 1.0), _dice.randf_range(-1, 1) * (LandSim.HALF.y + EDGE - 1.0))
+		if (absf(at.x) > LandSim.HALF.x + 1.5 and at.y < LandSim.HALF.y) or at.y < -LandSim.HALF.y - 1.5:
+			spots["pine"].append([at, _dice.randf_range(0.9, 1.7)])
+	for what: String in spots:
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.mesh = _things[what]
+		many.instance_count = spots[what].size()
+		for i: int in spots[what].size():
+			var at: Vector2 = spots[what][i][0]
+			var turn := Basis(Vector3.UP, _dice.randf() * TAU).scaled(Vector3.ONE * float(spots[what][i][1]))
+			many.set_instance_transform(i, Transform3D(turn, Vector3(at.x, _height(at) - 0.02, at.y)))
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = many
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+
+
+func _creature(c: LandSim.Creature) -> void:
+	var color := Cards.get_card(c.card).color()
+	if c.wisp:
+		var ball := MeshInstance3D.new()
+		ball.mesh = HeroBody._ball(0.24, 8)
+		ball.material_override = _glow(color, 2.6)
+		var light := OmniLight3D.new()
+		light.light_color = color
+		light.light_energy = 2.0
+		light.omni_range = 4.5
+		ball.add_child(light)
+		add_child(ball)
+		_trail(ball, color, 0.0, 0.35)
+		bodies[c.id] = ball
+	else:
+		var body := HeroBody.new(Heroes.get_hero(c.card))
+		add_child(body)
+		bodies[c.id] = body
+		var pose := BattleSim.Fighter.new()
+		pose.health = 1.0
+		_poses[c.id] = pose
+	_signs[c.id] = _mark(0.8 if c.wisp else 1.25, color, 0)
+	add_child(_signs[c.id])
+
+
+func _keeper() -> void:
+	var hero := Heroes.Hero.new()
+	hero.id = &"latarnik"
+	hero.speed = LandSim.SPEED
+	keeper = HeroBody.new(hero)
+	_me.health = 1.0
+	add_child(keeper)
+	_spot.light_color = Color("#ffd28a")
+	_spot.spot_range = 14.0
+	_spot.spot_attenuation = 0.35
+	_spot.spot_angle_attenuation = 0.6
+	_spot.spot_angle = rad_to_deg(LandSim.WIDE) + 5.0
+	_spot.light_energy = 0.0
+	add_child(_spot)
+	_glow_light.light_color = Color("#ffb060")
+	_glow_light.omni_range = 5.5
+	add_child(_glow_light)
+	_cone_mark = _mark(LandSim.REACH, Color("#ffd98a"), 1)
+	var look := _cone_mark.material_override as ShaderMaterial
+	look.set_shader_parameter("half_angle", LandSim.WIDE)
+	look.set_shader_parameter("strength", 0.3)
+	add_child(_cone_mark)
+	_noise_mark = _mark(1.0, Color("#cfd4ff"), 0)
+	(_noise_mark.material_override as ShaderMaterial).set_shader_parameter("strength", 0.17)
+	add_child(_noise_mark)

@@ -1,0 +1,520 @@
+class_name LandSim
+extends RefCounted
+## The rules of an expedition, without any picture: a keeper with a lantern, creatures that each need another
+## approach, and wisps (echoes of skills). Fixed steps, like BattleSim. Light on a creature fills its scan.
+
+const STEP := 1.0 / 60.0
+const HALF := Vector2(33.0, 21.0)
+const BODY := 0.5
+const SPEED := 6.0
+const QUIET_SPEED := 2.7
+## The lantern: how far, how wide (radians to each side), how fast it turns, seconds of oil.
+const REACH := 8.5
+const WIDE := 0.34
+const TURN := 3.4
+const OIL := 34.0
+const LAMP_OIL := 14.0
+const BAITS := 3
+const BAIT_THROW := 5.0
+const START := Vector2(0.0, 2.5)
+const LADDER := Vector2(0.0, 0.0)
+const POND := Vector3(19.0, 11.0, 6.0)
+
+enum Mood { CALM, FLEE, EAT, HIDE, AWAKE, SCANNED, GONE }
+
+const PLACES: Dictionary[StringName, Vector2] = {
+	&"iskrak": Vector2(-20, -12), &"szkwalia": Vector2(1, -14), &"glazomir": Vector2(22, -11),
+	&"perlosz": Vector2(19, 11), &"switka": Vector2(-3, 14), &"zgliszcz": Vector2(-25, 9),
+}
+## Seconds of light a scan takes.
+const NEEDS: Dictionary[StringName, float] = {
+	&"iskrak": 5.0, &"szkwalia": 5.6, &"glazomir": 6.5, &"perlosz": 5.5, &"switka": 5.0, &"zgliszcz": 3.0,
+}
+const HINTS: Dictionary[StringName, String] = {
+	&"iskrak": "Lubi się bawić w berka: goni tego, kto ucieka. Odejdź od niego, a potem stań i zaświeć.",
+	&"szkwalia": "Ma świetny słuch. Rzuć przynętę i podejdź po cichu, gdy je.",
+	&"glazomir": "Śpi. Podejdź po cichu; obudzony zamienia się w głaz i tupie.",
+	&"perlosz": "Długie światło go płoszy. Świeć krótko, z daleka, i czekaj, aż wyjrzy.",
+	&"switka": "Leci do zapalonej latarni. Nie ruszaj się i prowadź za nią światło.",
+	&"zgliszcz": "Strażnik. Pozwoli się zeskanować tylko temu, kto go pokona.",
+}
+const WISP_NEEDS := 2.6
+
+
+class Creature:
+	extends RefCounted
+	var id := 0
+	## A hero, or a skill card for a wisp.
+	var card: StringName
+	var wisp := false
+	var home: Vector2
+	var at: Vector2
+	var before: Vector2
+	var facing := Vector2.LEFT
+	var mood := Mood.CALM
+	var left := 0.0
+	var goal: Vector2
+	var pace := 0.0
+	var alert := 0.0
+	var progress := 0.0
+	var lit := false
+	## Seconds in the light without a rest (Perłosz, Iskrak).
+	var dazzled := 0.0
+	## Zgliszcz: beaten / already asked for a duel.
+	var willing := false
+	var asked := false
+	## Iskrak on the run: too fast for the light.
+	var running := false
+	var turn := 0.0
+
+	func here() -> bool:
+		return mood != Mood.SCANNED and mood != Mood.GONE
+
+
+class Bait:
+	extends RefCounted
+	var at: Vector2
+	var left := 14.0
+
+
+var at := START
+var before := START
+var facing := Vector2.DOWN
+## Wanted direction, length up to 1.
+var move := Vector2.ZERO
+var quiet := false
+var light_on := false
+## Where the lantern should point; ZERO = at the nearest creature by itself.
+var aim := Vector2.ZERO
+var beam := Vector2.DOWN
+var oil := OIL
+var baits_left := BAITS
+var noise := 0.0
+var push := Vector2.ZERO
+var creatures: Array[Creature] = []
+var baits: Array[Bait] = []
+## x, y = middle, z = radius
+var rocks: Array[Vector3] = []
+var trees: Array[Vector3] = []
+var bushes: Array[Vector3] = []
+## Old lamps that fill the lantern once: x, y; z = 1 when still full.
+var lamps: Array[Vector3] = []
+var time := 0.0
+var events: Array[Dictionary] = []
+## What the lantern follows by itself; kept as long as it shines.
+var _target: Creature
+var _dice := RandomNumberGenerator.new()
+
+
+## `heroes` and `wisps` = cards that can be met this time.
+func _init(heroes: Array[StringName], wisps: Array[StringName], random_seed := 0) -> void:
+	_dice.seed = random_seed if random_seed else randi()
+	_build()
+	for id: StringName in heroes:
+		_creature(id, PLACES[id])
+	for id: StringName in wisps:
+		_creature(id, _free_spot(9.0)).wisp = true
+
+
+func _build() -> void:
+	# the land is always the same, only its guests change
+	rocks = [Vector3(0, -3.6, 2.4), Vector3(18.5, -15.5, 1.7), Vector3(26.5, -13.5, 2.0), Vector3(25.5, -6.5, 1.3), Vector3(17.0, -7.5, 1.2),
+		Vector3(11.5, -3.0, 1.4), Vector3(-10.5, -5.5, 1.3), Vector3(-13.0, 4.5, 1.5), Vector3(8.5, 6.5, 1.1), Vector3(-7.5, -16.0, 1.5),
+		Vector3(9.5, -17.5, 1.4), Vector3(27.5, 3.0, 1.6), Vector3(-29.0, -3.0, 1.8), Vector3(5.0, 18.0, 1.2)]
+	bushes = [Vector3(-4.5, -9.5, 1.7), Vector3(6.5, -10.5, 1.7), Vector3(16.5, -11.5, 1.4), Vector3(12.0, 12.5, 1.7), Vector3(-14.5, -9.0, 1.6),
+		Vector3(-9.5, 12.0, 1.6), Vector3(-19.5, 11.5, 1.6), Vector3(24.0, 4.0, 1.5)]
+	lamps = [Vector3(-12.5, 0.0, 1), Vector3(13.0, 3.0, 1)]
+	var fixed := RandomNumberGenerator.new()
+	fixed.seed = 4
+	for i: int in 400:
+		if trees.size() >= 46:
+			break
+		var spot := Vector2(fixed.randf_range(-1, 1), fixed.randf_range(-1, 1)) * (HALF - Vector2.ONE)
+		var ok := spot.distance_to(START) > 6.0 and spot.distance_to(Vector2(POND.x, POND.y)) > POND.z + 1.5
+		for home: Vector2 in PLACES.values():
+			ok = ok and spot.distance_to(home) > 5.5
+		for list: Array[Vector3] in [rocks, bushes, lamps, trees]:
+			for o: Vector3 in list:
+				ok = ok and spot.distance_to(Vector2(o.x, o.y)) > o.z + 2.2
+		if ok:
+			trees.append(Vector3(spot.x, spot.y, 0.45))
+
+
+func _creature(id: StringName, home: Vector2) -> Creature:
+	var c := Creature.new()
+	c.id = creatures.size()
+	c.card = id
+	c.home = home
+	c.at = home
+	c.before = home
+	c.goal = home
+	c.turn = _dice.randf() * TAU
+	creatures.append(c)
+	return c
+
+
+func take_events() -> Array[Dictionary]:
+	var out := events
+	events = []
+	return out
+
+
+func step() -> void:
+	time += STEP
+	_step_keeper()
+	for bait: Bait in baits:
+		bait.left -= STEP
+	baits = baits.filter(func(b: Bait) -> bool: return b.left > 0.0)
+	for c: Creature in creatures:
+		if c.here():
+			_step_creature(c)
+
+
+func _step_keeper() -> void:
+	before = at
+	var pace := minf(move.length(), 1.0) * SPEED
+	if quiet:
+		pace = minf(pace, QUIET_SPEED)
+	if pace > 0.2:
+		facing = move.normalized()
+	at = keep_in(at + (move.normalized() * pace + push) * STEP, BODY, true)
+	push = push.move_toward(Vector2.ZERO, 40.0 * STEP)
+	noise = 0.0 if pace < 0.2 else (1.4 if pace <= QUIET_SPEED + 0.05 else lerpf(3.0, 8.0, inverse_lerp(QUIET_SPEED, SPEED, pace)))
+	if at.distance_to(Vector2(POND.x, POND.y)) < POND.z:
+		noise *= 1.5
+	if in_bush():
+		noise *= 0.5
+	for i: int in lamps.size():
+		if lamps[i].z > 0.0 and at.distance_to(Vector2(lamps[i].x, lamps[i].y)) < 2.0 and oil < OIL - 1.0:
+			lamps[i].z = 0.0
+			oil = minf(OIL, oil + LAMP_OIL)
+			_tell("oil", {"at": Vector2(lamps[i].x, lamps[i].y)})
+	var wanted := aim
+	if wanted == Vector2.ZERO:
+		if not light_on or _target == null or not _target.here() or _target.at.distance_to(at) > REACH + 3.0:
+			_target = _choose()
+		wanted = _target.at - at if _target else facing
+	beam = Vector2.from_angle(rotate_toward(beam.angle(), wanted.angle(), TURN * STEP))
+	if light_on:
+		oil = maxf(0.0, oil - STEP)
+		if oil <= 0.0:
+			light_on = false
+			_tell("dark", {})
+
+
+func in_bush() -> bool:
+	for bush: Vector3 in bushes:
+		if at.distance_to(Vector2(bush.x, bush.y)) < bush.z:
+			return true
+	return false
+
+
+## The nearest one, rather in front of the keeper than behind, rather a hero than a wisp.
+func _choose() -> Creature:
+	var best: Creature = null
+	var least := INF
+	for c: Creature in creatures:
+		var to := c.at - at
+		if c.here() and to.length() < REACH + 3.0:
+			var worth := to.length() + absf(facing.angle_to(to)) * 1.5 + (2.0 if c.wisp else 0.0)
+			if worth < least:
+				least = worth
+				best = c
+	return best
+
+
+func nearest(within: float) -> Creature:
+	var best: Creature = null
+	for c: Creature in creatures:
+		if c.here() and c.at.distance_to(at) < within:
+			within = c.at.distance_to(at)
+			best = c
+	return best
+
+
+func light(on: bool) -> void:
+	light_on = on and oil > 0.0
+
+
+## Throws bait where the keeper looks, or towards the nearest creature.
+func throw_bait(way := Vector2.ZERO) -> bool:
+	if baits_left <= 0:
+		return false
+	if way == Vector2.ZERO:
+		var near := nearest(18.0)
+		way = near.at - at if near else facing
+	baits_left -= 1
+	var bait := Bait.new()
+	bait.at = keep_in(at + way.limit_length(1.0).normalized() * BAIT_THROW, 0.6, false)
+	baits.append(bait)
+	_tell("bait", {"at": bait.at})
+	return true
+
+
+func is_lit(c: Creature) -> bool:
+	var to := c.at - at
+	var far := to.length()
+	if not light_on or far > REACH:
+		return false
+	if absf(beam.angle_to(to)) > WIDE + asin(clampf(0.6 / maxf(far, 0.6), 0.0, 1.0)):
+		return false
+	for rock: Vector3 in rocks:
+		if Geometry2D.get_closest_point_to_segment(Vector2(rock.x, rock.y), at, c.at).distance_to(Vector2(rock.x, rock.y)) < rock.z * 0.8:
+			return false
+	return true
+
+
+## Can light do anything to it now?
+func open(c: Creature) -> bool:
+	if c.wisp:
+		return true
+	if c.card == &"zgliszcz":
+		return c.willing
+	return not c.running and c.mood != Mood.HIDE and c.mood != Mood.AWAKE
+
+
+func keep_in(spot: Vector2, body: float, bodies: bool) -> Vector2:
+	for list: Array[Vector3] in [rocks, trees]:
+		for o: Vector3 in list:
+			var off := spot - Vector2(o.x, o.y)
+			if off.length() < o.z + body:
+				spot = Vector2(o.x, o.y) + (off.normalized() if off.length() > 0.01 else Vector2.RIGHT) * (o.z + body)
+	if bodies:
+		for c: Creature in creatures:
+			var off := spot - c.at
+			if c.here() and not c.wisp and off.length() < body + 0.7 and off.length() > 0.01:
+				spot = c.at + off.normalized() * (body + 0.7)
+	return spot.clamp(-HALF, HALF)
+
+
+func _step_creature(c: Creature) -> void:
+	c.before = c.at
+	c.lit = is_lit(c)
+	c.left = maxf(0.0, c.left - STEP)
+	c.pace = 1.4
+	if c.mood == Mood.FLEE:
+		c.pace = 9.5
+		if c.left <= 0.0 or c.at.distance_to(c.goal) < 0.5:
+			c.mood = Mood.CALM
+			c.alert = 0.0
+			c.goal = c.at
+			c.left = 2.5
+	elif c.wisp:
+		_wisp(c)
+	else:
+		match c.card:
+			&"iskrak": _iskrak(c)
+			&"szkwalia": _szkwalia(c)
+			&"glazomir": _glazomir(c)
+			&"perlosz": _perlosz(c)
+			&"switka": _switka(c)
+			&"zgliszcz": _zgliszcz(c)
+	var to := c.goal - c.at
+	if to.length() > 0.1 and c.pace > 0.0:
+		var flies := c.wisp or c.card == &"switka"
+		var next := c.at + to.limit_length(c.pace * STEP)
+		c.at = next.clamp(-HALF, HALF) if flies else keep_in(next, 0.6, false)
+		c.facing = to.normalized()
+	elif c.lit or c.mood == Mood.AWAKE or c.asked:
+		c.facing = (at - c.at).normalized()
+	if c.lit and open(c) and c.mood != Mood.FLEE:
+		c.progress += STEP / (WISP_NEEDS if c.wisp else NEEDS[c.card])
+		if c.progress >= 1.0:
+			c.progress = 1.0
+			c.mood = Mood.SCANNED
+			_tell("scanned", {"who": c.id, "card": c.card, "at": c.at})
+	elif c.card != &"perlosz":
+		c.progress = maxf(0.0, c.progress - 0.05 * STEP)
+
+
+## Loudness that reaches it: 0 = nothing, 1 = right beside it.
+func _hears(c: Creature, ears: float) -> float:
+	var far := c.at.distance_to(at)
+	return clampf(1.0 - far / (noise * ears), 0.0, 1.0) if noise > 0.0 and far < noise * ears else 0.0
+
+
+func _wary(c: Creature, danger: float) -> bool:
+	c.alert = clampf(c.alert + danger * STEP if danger > 0.0 else c.alert - 0.35 * STEP, 0.0, 1.0)
+	return c.alert >= 1.0
+
+
+func _run_away(c: Creature, far := 11.0) -> void:
+	c.mood = Mood.FLEE
+	c.left = 2.5
+	c.progress *= 0.6
+	var way := (c.at - at).normalized().rotated(_dice.randf_range(-0.6, 0.6))
+	if absf((c.at + way * far).x) > HALF.x or absf((c.at + way * far).y) > HALF.y:
+		way = (c.home - c.at).normalized().rotated(_dice.randf_range(-0.5, 0.5)) if c.at.distance_to(c.home) > 3.0 else way.rotated(PI * 0.5)
+	c.goal = (c.at + way * far).clamp(-HALF + Vector2.ONE, HALF - Vector2.ONE)
+	_tell("alarm", {"who": c.id, "at": c.at})
+
+
+func _stroll(c: Creature, around: float) -> void:
+	if c.left <= 0.0:
+		c.left = _dice.randf_range(2.0, 4.5)
+		c.goal = keep_in(c.home + Vector2.from_angle(_dice.randf() * TAU) * _dice.randf() * around, 0.7, false)
+
+
+func _wisp(c: Creature) -> void:
+	c.turn += STEP * 0.6
+	c.pace = 1.6
+	c.goal = c.home + Vector2(cos(c.turn), sin(c.turn * 1.7)) * 2.5
+	if c.lit:  # shy: drifts away from the light
+		c.pace = 3.4
+		c.goal = (c.at + (c.at - at).normalized() * 3.0).clamp(-HALF, HALF)
+		c.home = c.at
+
+
+## Plays tag: runs from who comes, follows who leaves, is curious about who stands.
+func _iskrak(c: Creature) -> void:
+	var to := at - c.at
+	var far := to.length()
+	var coming := -to.normalized().dot((at - before) / STEP)
+	c.dazzled = c.dazzled + STEP if c.lit else maxf(0.0, c.dazzled - STEP)
+	c.running = false
+	if c.dazzled > 2.2:
+		c.dazzled = 0.0
+		c.alert = 1.0
+		c.goal = keep_in(c.at - to.normalized().rotated(_dice.randf_range(-0.9, 0.9)) * 6.0, 0.7, false)
+		c.left = 1.2
+		c.pace = 8.0
+		_tell("giggle", {"at": c.at})
+	elif c.left > 0.0 and c.at.distance_to(c.goal) > 0.5 and c.alert > 0.0:
+		c.pace = 8.0
+		c.running = true
+	elif coming > 1.0 and far < 9.0:
+		c.goal = c.at - to.normalized() * 3.0
+		c.pace = 7.5
+		c.running = true
+		c.alert = 0.0
+	elif coming < -1.0 and far < 18.0:
+		c.goal = at - to.normalized() * 3.0
+		c.pace = 7.0 if far > 3.5 else 0.0
+	elif far < 18.0:  # curious: comes closer by himself, slowly
+		c.goal = at - to.normalized() * 5.5 if far > 6.0 else c.at
+		c.pace = 1.8
+	else:
+		_stroll(c, 4.0)
+
+
+## Sharp ears and a hungry belly.
+func _szkwalia(c: Creature) -> void:
+	var far := c.at.distance_to(at)
+	if c.mood == Mood.EAT:
+		c.pace = 0.0
+		if _wary(c, _hears(c, 0.8) * 2.5 + (1.5 if far < 1.6 else 0.0)):
+			_run_away(c)
+		elif c.left <= 0.0:
+			c.mood = Mood.CALM
+		return
+	if _wary(c, _hears(c, 1.5) * 4.0 + (0.6 if c.lit else 0.0) + (2.0 if far < 4.0 else 0.0)):
+		_run_away(c)
+		return
+	for bait: Bait in baits:
+		if bait.at.distance_to(c.at) < 15.0:
+			c.goal = bait.at
+			c.pace = 3.6
+			if bait.at.distance_to(c.at) < 0.9:
+				c.mood = Mood.EAT
+				c.left = 7.0
+				c.goal = c.at
+				bait.left = 0.0
+				_tell("eats", {"who": c.id, "at": c.at})
+			return
+	_stroll(c, 4.0)
+
+
+## Sleeps until somebody is loud; then a stone, and a stomp for who stands too close.
+func _glazomir(c: Creature) -> void:
+	c.pace = 0.0
+	if c.mood == Mood.AWAKE:
+		if _hears(c, 1.2) > 0.0:
+			c.left = maxf(c.left, 3.0)
+		if c.left <= 0.0:
+			c.mood = Mood.CALM
+			c.alert = 0.0
+		elif at.distance_to(c.at) < 4.2 and c.dazzled <= 0.0 and c.left < 5.0:
+			c.dazzled = 2.0
+			push = (at - c.at).normalized() * 22.0
+			oil = maxf(1.0, oil - 4.0)
+			_tell("stomp", {"at": c.at})
+		c.dazzled = maxf(0.0, c.dazzled - STEP)
+	elif _wary(c, _hears(c, 1.2) * 5.0 + (0.12 if c.lit else 0.0)):
+		c.mood = Mood.AWAKE
+		c.left = 5.6
+		c.dazzled = 0.0
+		c.progress *= 0.6
+		_tell("alarm", {"who": c.id, "at": c.at})
+
+
+## Shuts the shell after too much light or when somebody is close; remembers every flash.
+func _perlosz(c: Creature) -> void:
+	if c.mood == Mood.HIDE:
+		c.pace = 0.0
+		if c.left <= 0.0:
+			c.mood = Mood.CALM
+			c.dazzled = 0.0
+		return
+	c.dazzled = c.dazzled + STEP if c.lit else maxf(0.0, c.dazzled - 1.6 * STEP)
+	c.alert = clampf(c.dazzled / 1.5, 0.0, 1.0)
+	if c.alert >= 1.0 or at.distance_to(c.at) < 3.2 or _hears(c, 1.0) > 0.25:
+		c.mood = Mood.HIDE
+		c.left = 3.0
+		c.goal = c.at
+		_tell("alarm", {"who": c.id, "at": c.at})
+	elif c.lit:
+		c.goal = c.at
+	else:
+		_stroll(c, 3.0)
+
+
+## Circles a burning lantern, never quite evenly; bumps scare her.
+func _switka(c: Creature) -> void:
+	var far := c.at.distance_to(at)
+	if far < 1.5:
+		_run_away(c, 8.0)
+	elif light_on and far < 17.0:
+		if c.left <= 0.0:
+			c.left = _dice.randf_range(0.5, 1.4)
+			c.willing = not c.willing if _dice.randf() < 0.6 else c.willing
+		c.turn = (c.at - at).angle() + (0.5 if c.willing else -0.5)
+		c.goal = at + Vector2.from_angle(c.turn) * (4.6 + sin(time * 2.3) * 1.2)
+		c.pace = 6.2
+	else:
+		c.pace = 1.8
+		_stroll(c, 4.0)
+
+
+## Waits for a worthy one.
+func _zgliszcz(c: Creature) -> void:
+	c.pace = 0.0
+	var far := c.at.distance_to(at)
+	if not c.willing and far < 4.0 and not c.asked:
+		c.asked = true
+		_tell("challenge", {"who": c.id})
+	elif far > 6.5:
+		c.asked = false
+
+
+func duel_result(won: bool) -> void:
+	for c: Creature in creatures:
+		if c.card == &"zgliszcz" and c.here():
+			c.willing = won
+			if not won:
+				c.mood = Mood.GONE
+
+
+func _free_spot(from_start: float) -> Vector2:
+	for i: int in 60:
+		var spot := Vector2(_dice.randf_range(-1, 1), _dice.randf_range(-1, 1)) * (HALF - Vector2(4, 4))
+		var ok := spot.distance_to(START) > from_start
+		for c: Creature in creatures:
+			ok = ok and spot.distance_to(c.home) > 7.0
+		if ok:
+			return spot
+	return Vector2(10, 9)
+
+
+func _tell(what: String, data: Dictionary) -> void:
+	data["what"] = what
+	events.append(data)

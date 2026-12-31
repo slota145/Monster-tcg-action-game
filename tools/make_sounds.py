@@ -140,3 +140,37 @@ for b, c in enumerate(CHORDS):
 mix *= 0.6 / np.abs(mix).max()
 write_music("battle.ogg", mix)
 print("done")
+
+# The land: last, so everything above stays the same.
+rng = np.random.default_rng(5)
+effect("light", sweep(300, 520, 0.35, 12) + 0.4 * sweep(600, 1040, 0.35, 12), 7, 0.25, 0.02)
+effect("alarm", np.concatenate([sweep(700, 1250, 0.09, 20), sweep(800, 1500, 0.16, 16)]), 5, 0.3)
+effect("throw", noise(length(0.3), 4) * np.sin(np.pi * np.linspace(0, 1, length(0.3))), 5, 0.3, 0.05)
+effect("step", noise(length(0.12), 10), 30, 0.12)
+x = np.zeros(length(2.4))
+for i, tone in enumerate((69, 74, 78, 81, 86)):
+    t = np.arange(length(2.4) - length(i * 0.09)) / R
+    x[length(i * 0.09):] += bell(tone)[: len(t)]
+effect("caught", x, 0.6, 0.5)
+
+# Night in the valley: slow pads, few bells, a low flute-like voice and crickets.
+BEAT = 0.8
+CHORDS = [(45, 57, 60, 64, 71), (41, 57, 60, 65, 72), (48, 55, 64, 67, 74), (43, 55, 59, 62, 69), (45, 57, 60, 64, 76), (38, 57, 60, 65, 74), (41, 53, 57, 64, 72), (40, 56, 59, 64, 71)]
+N = int(R * BEAT * 8 * len(CHORDS)); mix = np.zeros((2, N))
+for b, c in enumerate(CHORDS):
+    s0 = b * 8 * BEAT
+    for i, n in enumerate(c[:4]):
+        put(pad(n, 8 * BEAT), s0, (-0.5, 0.5, -0.2, 0.3)[i], 0.045)
+    for k, i in ((0, 1), (1.5, 3), (3, 2), (5, 4), (6.5, 3)):
+        if rng.random() < 0.75:
+            put(pluck(c[i] + 12, 2.6), s0 + k * BEAT, 0.4 * (-1) ** i, 0.09)
+    put(bell(c[4] + 12), s0 + (2 + b % 3) * BEAT, -0.3, 0.045)
+    if b % 2:
+        t = np.arange(length(3.0)) / R; f = hz(c[4])
+        put(np.sin(2 * np.pi * f * t + 0.9 * np.sin(2 * np.pi * 5 * t)) * np.sin(np.pi * t / 3.0) ** 2, s0 + 4 * BEAT, 0.2, 0.05)
+for i in range(int(N / R / 1.7)):
+    t = np.arange(length(0.5)) / R; f = rng.uniform(3900, 4700)
+    put(np.sin(2 * np.pi * f * t) * (np.sin(2 * np.pi * 21 * t) > 0) * np.sin(np.pi * t / 0.5), i * 1.7 + rng.uniform(0, 0.8), rng.uniform(-0.9, 0.9), rng.uniform(0.004, 0.012))
+for d, g in ((0.37, 0.3), (0.61, 0.22), (0.97, 0.15)):
+    mix += g * np.roll(mix[::-1], int(d * R), axis=1)
+write_music("valley_night.ogg", mix * 0.55 / np.abs(mix).max())

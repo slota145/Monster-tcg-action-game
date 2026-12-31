@@ -1,5 +1,5 @@
 class_name BattleView
-extends Node3D
+extends EffectsView
 ## Shows a BattleSim: the arena, heroes, shots and effects, and the camera above. Never changes the fight.
 
 const TILT := deg_to_rad(56.0)
@@ -9,7 +9,6 @@ const PICTURE_SECONDS := 1.35
 var sim: BattleSim
 ## The fighter of the player: the camera and bushes work for them.
 var me: BattleSim.Fighter
-var camera := Camera3D.new()
 var bodies: Array[HeroBody] = []
 ## Real seconds of the picture of an ultimate that are left; the fight waits.
 var picture := 0.0
@@ -19,14 +18,10 @@ var _look_at := Vector3.ZERO
 var _shots: Dictionary[int, Node3D] = {}
 var _zones: Dictionary[int, MeshInstance3D] = {}
 var _rocks: Dictionary[int, Node3D] = {}
-var _sun := DirectionalLight3D.new()
-var _environment := Environment.new()
-var _flash := OmniLight3D.new()
 var _aim := MeshInstance3D.new()
 var _me_ring := MeshInstance3D.new()
 var _bushes: Array[Node3D] = []
 var _time := 0.0
-var _dice := RandomNumberGenerator.new()
 
 
 func _init(battle: BattleSim, player: BattleSim.Fighter) -> void:
@@ -62,10 +57,6 @@ func _ready() -> void:
 	Settings.events.graphics_changed.connect(_apply_quality)
 	_apply_quality()
 	_move_camera(1.0)
-
-
-static func to_3d(at: Vector2, up := 0.0) -> Vector3:
-	return Vector3(at.x, up, at.y)
 
 
 ## The spot of the arena under a point of the screen.
@@ -443,135 +434,7 @@ func _move_camera(delta: float) -> void:
 	camera.position += Vector3(sin(_time * 61.0), sin(_time * 73.0 + 1.0), sin(_time * 67.0 + 2.0)) * power
 
 
-# --- effects
-
-func _glow(color: Color, energy: float) -> StandardMaterial3D:
-	var look := StandardMaterial3D.new()
-	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	look.albedo_color = Color(color.r * energy, color.g * energy, color.b * energy)
-	return look
-
-
-func _mark_look(color: Color, shape: int) -> ShaderMaterial:
-	var look := ShaderMaterial.new()
-	look.shader = preload("res://src/battle/mark.gdshader")
-	look.set_shader_parameter("color", color)
-	look.set_shader_parameter("shape", shape)
-	look.set_shader_parameter("strength", 1.0)
-	return look
-
-
-func _mark(radius: float, color: Color, shape: int) -> MeshInstance3D:
-	var mark := MeshInstance3D.new()
-	var quad := PlaneMesh.new()
-	quad.size = Vector2.ONE * radius * 2.0
-	mark.mesh = quad
-	mark.material_override = _mark_look(color, shape)
-	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mark
-
-
-func _fade_mark(mark: MeshInstance3D, seconds: float) -> void:
-	var tween := create_tween()
-	tween.tween_property(mark.material_override, "shader_parameter/strength", 0.0, seconds).from(1.6)
-	tween.tween_callback(mark.queue_free)
-
-
-func _ring(at: Vector3, color: Color, radius: float, seconds: float) -> void:
-	var ring := _mark(1.0, color, 0)
-	ring.position = at
-	ring.scale = Vector3.ONE * 0.2
-	add_child(ring)
-	create_tween().tween_property(ring, "scale", Vector3.ONE * radius, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	_fade_mark(ring, seconds)
-
-
-func _swelling(mesh: Mesh, at: Vector3, color: Color, from: Vector3, to: Vector3, seconds: float) -> void:
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	var look := _glow(color, 1.8)
-	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	look.albedo_color.a = 0.75
-	node.material_override = look
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.position = at
-	node.scale = from
-	add_child(node)
-	var tween := create_tween().set_parallel()
-	tween.tween_property(node, "scale", to, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	tween.tween_property(look, "albedo_color:a", 0.0, seconds)
-	tween.chain().tween_callback(node.queue_free)
-
-
-func _dome(at: Vector3, color: Color, radius: float) -> void:
-	_swelling(HeroBody._ball(1.0, 12), at, color, Vector3.ONE * radius * 0.3, Vector3.ONE * radius, 0.45)
-	_swelling(HeroBody._ball(1.0, 9), at, Color("#fff4d0"), Vector3.ONE * radius * 0.2, Vector3.ONE * radius * 0.6, 0.3)
-
-
-func _pillar(at: Vector3, color: Color, radius: float, tall: float, seconds: float) -> void:
-	_swelling(HeroBody._cone(1.0, 1.0, 1.0, 10), at + Vector3.UP * tall * 0.5, color, Vector3(radius, tall, radius), Vector3(radius * 0.1, tall * 1.2, radius * 0.1), seconds)
-
-
-func _flash_at(at: Vector3, color: Color, energy: float) -> void:
-	_flash.position = at
-	_flash.light_color = color
-	_flash.light_energy = energy
-
-
-func _particles(color: Color, amount: int, size: float) -> CPUParticles3D:
-	var bits := CPUParticles3D.new()
-	bits.emitting = false
-	bits.one_shot = true
-	bits.amount = maxi(1, int(amount * (0.5 if Settings.quality == Settings.Quality.LOW else 1.0)))
-	bits.mesh = HeroBody._box(size, size, size)
-	bits.material_override = _glow(color, 1.7)
-	bits.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var fade := Curve.new()
-	fade.add_point(Vector2(0, 1))
-	fade.add_point(Vector2(1, 0))
-	bits.scale_amount_curve = fade
-	bits.scale_amount_min = 0.5
-	bits.scale_amount_max = 1.5
-	bits.angle_max = 180.0
-	return bits
-
-
-func _chunks(at: Vector3, color: Color, amount: int, speed: float, seconds: float, size: float, way := Vector3.ZERO) -> void:
-	var bits := _particles(color, amount, size)
-	bits.explosiveness = 0.95
-	bits.lifetime = seconds
-	bits.direction = (way + Vector3.UP * 0.6).normalized()
-	bits.spread = 80.0 if way == Vector3.ZERO else 45.0
-	bits.gravity = Vector3(0, -14, 0)
-	bits.initial_velocity_min = speed * 0.4
-	bits.initial_velocity_max = speed
-	bits.position = at
-	add_child(bits)
-	bits.emitting = true
-	bits.finished.connect(bits.queue_free)
-
-
-## Sparks left behind by something that moves; seconds = 0: for as long as it lives.
-func _trail(where: Node3D, color: Color, seconds: float, size := 0.5) -> void:
-	var bits := _particles(color, 22, 0.10 + size * 0.2)
-	bits.one_shot = false
-	bits.lifetime = 0.35
-	bits.local_coords = false
-	bits.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	bits.emission_sphere_radius = size * 0.6
-	bits.gravity = Vector3(0, 1.5, 0)
-	bits.initial_velocity_max = 0.8
-	if seconds > 0.0:
-		bits.position.y = 0.9
-	where.add_child(bits)
-	bits.emitting = true
-	if seconds > 0.0:
-		var tween := bits.create_tween()
-		tween.tween_interval(seconds)
-		tween.tween_callback(func() -> void: bits.emitting = false)
-		tween.tween_interval(0.5)
-		tween.tween_callback(bits.queue_free)
-
+# --- effects only a fight has
 
 ## Rocks that shoot out of the ground and sink back.
 func _spikes(at: Vector3, radius: float) -> void:
@@ -643,14 +506,6 @@ func _light() -> void:
 	_sun.look_at_from_position(Vector3(-9, 17, 7), Vector3.ZERO)
 
 
-func _apply_quality() -> void:
-	var q := Settings.quality
-	get_viewport().scaling_3d_scale = [0.6, 0.8, 1.0][q]
-	get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
-	_sun.shadow_enabled = q != Settings.Quality.LOW
-	_environment.glow_enabled = q != Settings.Quality.LOW
-
-
 ## Stone tiles, a wall around them and lanterns in the corners.
 func _ground() -> void:
 	var half := BattleSim.HALF
@@ -705,27 +560,6 @@ func _block(look: Material, at: Vector3) -> void:
 	block.position = at + Vector3.UP * tall * 0.5
 	block.rotation.y = _dice.randf_range(-0.08, 0.08) + (PI * 0.5 if absf(at.x) > BattleSim.HALF.x + 0.5 and absf(at.z) < BattleSim.HALF.y else 0.0)
 	add_child(block)
-
-
-func _lantern(at: Vector3) -> void:
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color("#3a2436")
-	var pole := MeshInstance3D.new()
-	pole.mesh = HeroBody._cone(0.2, 0.13, 3.4)
-	pole.material_override = wood
-	pole.position = at + Vector3.UP * 1.7
-	add_child(pole)
-	var lamp := MeshInstance3D.new()
-	lamp.mesh = HeroBody._cone(0.42, 0.3, 0.75)
-	lamp.material_override = _glow(Color("#ffb449"), 2.2)
-	lamp.position = at + Vector3.UP * 3.6
-	add_child(lamp)
-	var light := OmniLight3D.new()
-	light.light_color = Color("#ffa550")
-	light.light_energy = 2.5
-	light.omni_range = 8.0
-	light.position = at + Vector3.UP * 3.2
-	add_child(light)
 
 
 func _rock(rock: BattleSim.Rock) -> void:

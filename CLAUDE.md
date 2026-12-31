@@ -24,6 +24,13 @@
   `collection.gd` to karty w zapisie gry, `duel_match.gd` to zasady meczu. Obrazki kart: `assets/cards/<id>.jpg`. Po zmianie liczb uruchom `tests/test_battle.gd`: rozgrywa
   pojedynki AI i pilnuje balansu. `tests/test_casual.gd` pilnuje, żeby nowy gracz (nie bot) też mógł wygrać.
 
+## Kraina
+
+- `src/land/land_sim.gd` to zasady wyprawy (bez grafiki, jak w walce), `land_view.gd` obraz, `land_hud.gd` dotyk,
+  `land.gd` łączy całość. `expedition.gd` trzyma wyprawę także podczas pojedynku w innej scenie.
+- Każda istota wymaga innego podejścia. Po zmianie liczb uruchom `tests/test_land.gd`: gra tam też gracz
+  ze spóźnionym refleksem (`casual_keeper.gd`). Rośliny i skały: `tools/blender/make_land.py`.
+
 ## Aktualizacje
 
 - Push na domyślną gałąź: CI testuje, buduje i publikuje wydanie `nightly`; gracze pobierają paczkę z menu.

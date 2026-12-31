@@ -68,7 +68,7 @@ func _collection() -> void:
 			right = right and not Collection.owns(fresh, id)
 		Collection.add(fresh, gifts[0])
 		matches += 1
-	check(right and fresh["cards"].size() == Cards.all().size(), "rewards are always new and lead to every card (%d matches)" % matches)
+	check(right and fresh["cards"].size() == Cards.all().size() - 3, "rewards are always new and lead to every card but the heroes (%d matches)" % matches)
 
 
 func _matches() -> void:

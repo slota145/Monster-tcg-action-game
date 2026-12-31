@@ -16,6 +16,11 @@ var dimmed := false:
 	set(value):
 		dimmed = value
 		queue_redraw()
+## Level of a hero; 0 = not shown.
+var level := 0:
+	set(value):
+		level = value
+		queue_redraw()
 ## Words on an empty place.
 var empty_text := ""
 var _art: Texture2D
@@ -88,6 +93,11 @@ func _draw() -> void:
 	for i: int in card.elements.size():
 		if card.elements[i] != Elements.Kind.NONE:
 			_gem(Vector2(21 + i * 23, 21), card.elements[i])
+	if level:
+		var at := Vector2(SHAPE.x - 24, 24)
+		draw_circle(at, 15.5, UiTheme.NIGHT)
+		draw_arc(at, 14.0, 0, TAU, 24, UiTheme.GOLD, 2.5, true)
+		draw_string(UiTheme.TITLE_FONT, at + Vector2(-15, 8), str(level), HORIZONTAL_ALIGNMENT_CENTER, 30, 23, UiTheme.GOLD)
 	_edge(whole.grow(-1), 16.0, UiTheme.GOLD if chosen else color, 3.0)
 	if dimmed:
 		_shape(whole, 16.0, Color(0.04, 0.03, 0.10, 0.68))

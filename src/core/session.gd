@@ -9,6 +9,7 @@ const MENU := "res://scenes/main_menu.tscn"
 const MARKET := "res://scenes/market.tscn"
 const BATTLE := "res://scenes/battle.tscn"
 const VERSUS := "res://scenes/versus.tscn"
+const LAND := "res://scenes/land.tscn"
 const CARDS := "res://scenes/cards.tscn"
 
 ## {} in the menu.

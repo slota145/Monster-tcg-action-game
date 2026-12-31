@@ -3,6 +3,7 @@ extends RefCounted
 ## Music; plays as long as the given node lives and starts where it stopped before.
 
 const MARKET := preload("res://assets/audio/market_night.ogg")
+const VALLEY := preload("res://assets/audio/valley_night.ogg")
 const BATTLE := preload("res://assets/audio/battle.ogg")
 
 static var _at: Dictionary[AudioStream, float] = {}

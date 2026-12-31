@@ -55,7 +55,7 @@ func _ready() -> void:
 	left.add_child(_set_title)
 	left.add_child(_set)
 	_about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_about.custom_minimum_size = Vector2(530, 84)
+	_about.custom_minimum_size = Vector2(530, 100)
 	left.add_child(_about)
 	var right := PanelContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -96,6 +96,7 @@ func refresh() -> void:
 	var team := Collection.team(_game)
 	for i: int in team.size():
 		var view := CardView.new(Cards.get_card(team[i]), 236.0)
+		view.level = Collection.level(_game, team[i])
 		view.chosen = i == _place
 		view.pressed.connect(choose.bind(i, -1))
 		_team.add_child(view)
@@ -109,7 +110,10 @@ func refresh() -> void:
 	var name_text := Heroes.get_hero(hero()).title
 	_set_title.text = "Zestaw: %s (%s)" % [name_text, Heroes.get_hero(hero()).elements_text().to_lower()]
 	var now := hero() if _slot < 0 else slots[_slot]
-	_about.text = Cards.details(Cards.get_card(now)) if now else "Zwykły atak bohatera, bez dodatków."
+	_about.text = Cards.details(Cards.get_card(now), maxi(1, Collection.level(_game, now))) if now else "Zwykły atak bohatera, bez dodatków."
+	if _slot < 0:
+		var more := Collection.to_next(_game, now)
+		_about.text += "\nPoziom %d%s" % [Collection.level(_game, now), "   •   Skany do następnego: %d" % more if more else " (najwyższy)"]
 	_what.text = "Kto ma tu walczyć?" if _slot < 0 else ("Umiejętność %d" % (_slot + 1) if _slot < 3 else ("Supermoc" if _slot == 3 else "Broń"))
 	var ids: Array[StringName] = []
 	if _slot >= 0:
@@ -123,6 +127,7 @@ func refresh() -> void:
 	for id: StringName in ids:
 		var view := CardView.new(Cards.get_card(id), 196.0)
 		view.empty_text = "Bez broni"
+		view.level = Collection.level(_game, id)
 		view.chosen = id == now
 		view.dimmed = id != now and (id in team if _slot < 0 else (id != &"" and id in slots))
 		view.pressed.connect(take.bind(id))

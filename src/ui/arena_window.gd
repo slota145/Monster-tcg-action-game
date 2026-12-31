@@ -48,12 +48,14 @@ func _choice(text: String, options: Array[String], chosen: int, action: Callable
 
 
 func start_match() -> void:
+	Battle.for_trip = false
 	DuelMatch.current = DuelMatch.new(Session.game, _level as BattleAi.Level)
 	get_tree().change_scene_to_file(Session.VERSUS)
 
 
 func start_training() -> void:
 	DuelMatch.current = null
+	Battle.for_trip = false
 	Battle.places = Vector2i(-1, -1)
 	Battle.mine = Collection.hero(Session.game, Collection.team(Session.game)[_trainee])
 	Battle.theirs = Heroes.get_hero(Heroes.IDS[randi() % Heroes.IDS.size()])

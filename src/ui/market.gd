@@ -1,6 +1,7 @@
 extends Control
 ## The market on the back of the colossus. For now a place to stand: the game is loaded, its time counts,
-## it saves itself, and the arena is open for test duels. Stalls and people come with the next stages (docs/WIZJA.md).
+## it saves itself, and from here lead the ways to the land, the arena and the cards. Stalls and people come later
+## (docs/WIZJA.md).
 
 var _front := MarginContainer.new()
 var _time := UiTheme.label("", 20, UiTheme.SOFT)
@@ -30,9 +31,15 @@ func _ready() -> void:
 	soon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	soon.size_flags_vertical = Control.SIZE_SHRINK_END
 	_front.add_child(soon)
-	var arena := UiTheme.button("Wejdź na arenę", true)
-	arena.custom_minimum_size = Vector2(420, 80)
-	arena.add_theme_font_size_override("font_size", 32)
+	var trip := UiTheme.button("Wyrusz z latarnią", true)
+	trip.custom_minimum_size = Vector2(420, 80)
+	trip.add_theme_font_size_override("font_size", 32)
+	trip.pressed.connect(func() -> void:
+		Expedition.current = null
+		get_tree().change_scene_to_file(Session.LAND))
+	soon.add_child(trip)
+	var arena := UiTheme.button("Wejdź na arenę")
+	arena.custom_minimum_size = Vector2(420, 66)
 	arena.pressed.connect(func() -> void: open(ArenaWindow.new()))
 	soon.add_child(arena)
 	var cards := UiTheme.button("Moje karty  (%d / %d)" % [Session.game.get("cards", []).size(), Cards.all().size()])

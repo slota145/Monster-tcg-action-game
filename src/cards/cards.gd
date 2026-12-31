@@ -47,11 +47,11 @@ static func fits(card: Card, hero: StringName) -> bool:
 
 
 ## What the card does, in words and numbers for the player.
-static func details(card: Card) -> String:
+static func details(card: Card, level := 1) -> String:
 	if card.type == Type.HERO:
 		var hero := Heroes.get_hero(card.id)
-		return "%s\nZdrowie %d   •   Szybkość %.1f   •   Atak: %s (%d)" % [card.about, roundi(hero.health), hero.speed,
-			hero.skills[0].title, roundi(hero.skills[0].damage)]
+		return "%s\nZdrowie %d   •   Szybkość %.1f   •   Atak: %s (%d)" % [card.about, roundi(hero.health * (1.0 + Heroes.LEVEL_HEALTH * (level - 1))), hero.speed,
+			hero.skills[0].title, roundi(hero.skills[0].damage * (1.0 + Heroes.LEVEL_POWER * (level - 1)))]
 	if card.type == Type.WEAPON:
 		return card.about
 	var s := card.skill

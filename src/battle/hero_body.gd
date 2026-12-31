@@ -15,6 +15,7 @@ var _swing := 0.0
 var _swing_time := 0.3
 var _down := 0.0
 var _shield := MeshInstance3D.new()
+var _aura := Node3D.new()
 
 
 func _init(hero: Heroes.Hero) -> void:
@@ -26,6 +27,7 @@ func _init(hero: Heroes.Hero) -> void:
 		&"perlosz": _make_perlosz()
 		&"switka": _make_switka()
 		&"zgliszcz": _make_zgliszcz()
+		&"latarnik": _make_latarnik()
 		_: _make_szkwalia()
 	var ball := SphereMesh.new()
 	ball.radius = 1.35
@@ -36,6 +38,7 @@ func _init(hero: Heroes.Hero) -> void:
 	look.albedo_color = Color(1.0, 0.8, 0.4, 0.28)
 	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_make_aura(hero.level)
 	_shield.mesh = ball
 	_shield.material_override = look
 	_shield.position.y = 1.1
@@ -60,6 +63,7 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 			var strike := sin(_swing * PI)
 			_parts[part].rotation.z = -step * side * 0.6 + strike * 2.0
 			_parts[part].rotation.y = strike * side * -0.5
+	_aura.rotation.y += delta * 2.2
 	if _parts.has("spin"):
 		_parts["spin"].rotation.y += delta * 3.0
 	_parts["body"].position.y = _parts["body"].get_meta("rest") + absf(cos(_walk)) * 0.10 * _pace + sin(_walk * 0.5) * 0.03
@@ -320,3 +324,51 @@ func _make_zgliszcz() -> void:
 			_solid(arm, _cone(0.06, 0.0, 0.38, 4), Vector3(0.1, -0.84, (i - 1) * 0.1), gloom, Vector3(0, 0, PI + 0.3))
 		var leg := _joint("leg_" + s, Vector3(0, 0.75, z * 0.4))
 		_solid(leg, _cone(0.1, 0.17, 0.75, 5), Vector3(0, -0.36, 0), ash)
+
+
+## Lantern flames that circle a hero scanned many times: one for each level above the first; at the top also a ring.
+func _make_aura(level: int) -> void:
+	add_child(_aura)
+	var gold := StandardMaterial3D.new()
+	gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gold.albedo_color = Color(2.2, 1.5, 0.6)
+	for i: int in level - 1:
+		var a := i * TAU / maxf(1.0, level - 1.0)
+		_solid(_aura, _ball(0.09, 6), Vector3(cos(a) * 1.05, 1.3, sin(a) * 1.05), gold, Vector3.ZERO, Vector3(1, 1.7, 1))
+	if level >= 5:
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.95
+		ring.outer_radius = 1.02
+		ring.rings = 28
+		ring.ring_segments = 4
+		_solid(_aura, ring, Vector3(0, 0.12, 0), gold)
+	for node: Node in _aura.get_children():
+		(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## The player on an expedition: a small figure in a wide hooded coat, with a lantern on a hooked stick.
+func _make_latarnik() -> void:
+	var coat := _look(Color("#7a3f5c"))
+	var lining := _look(Color("#3a2a4c"))
+	var scarf := _look(Color("#e0a04a"))
+	var skin := _look(Color("#e8c0a0"))
+	var glow := _look(Color("#ffc65a"), 2.6)
+	var body := _joint("body", Vector3(0, 0.6, 0))
+	_solid(body, _cone(0.52, 0.2, 0.95, 7), Vector3(0, 0.22, 0), coat)
+	_solid(body, _cone(0.27, 0.21, 0.16, 8), Vector3(0, 0.66, 0), scarf)
+	_solid(body, _box(0.12, 0.34, 0.1), Vector3(-0.26, 0.5, 0.12), scarf, Vector3(0, 0, -0.5))
+	var head := _joint("head", Vector3(0, 0.92, 0), "body")
+	_solid(head, _ball(0.24, 8), Vector3(0.05, 0, 0), skin)
+	_solid(head, _cone(0.36, 0.02, 0.62, 7), Vector3(-0.08, 0.16, 0), coat, Vector3(0, 0, 0.35))
+	for z: float in [-0.09, 0.09]:
+		_solid(head, _box(0.04, 0.09, 0.05), Vector3(0.27, 0.0, z), lining)
+	var arm := _joint("arm_r", Vector3(0.05, 0.5, 0.3), "body")
+	_solid(arm, _cone(0.08, 0.11, 0.45, 5), Vector3(0.16, -0.08, 0), coat, Vector3(0, 0, 1.1))
+	_solid(arm, _cone(0.035, 0.03, 1.5, 5), Vector3(0.42, 0.15, 0), lining, Vector3(0, 0, -0.25))
+	_solid(arm, _cone(0.13, 0.16, 0.26, 6), Vector3(0.78, 0.62, 0), glow)
+	_solid(arm, _cone(0.19, 0.02, 0.14, 6), Vector3(0.78, 0.82, 0), lining)
+	var other := _joint("arm_l", Vector3(0, 0.5, -0.3), "body")
+	_solid(other, _cone(0.08, 0.11, 0.5, 5), Vector3(0, -0.2, -0.05), coat)
+	for s: String in ["l", "r"]:
+		var leg := _joint("leg_" + s, Vector3(0, 0.38, -0.15 if s == "l" else 0.15))
+		_solid(leg, _cone(0.1, 0.08, 0.38, 5), Vector3(0.02, -0.19, 0), lining)

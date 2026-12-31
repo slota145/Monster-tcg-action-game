@@ -1,0 +1,272 @@
+extends "res://tests/test_base.gd"
+## The rules of an expedition: the wrong way fails, the right way works for every creature; scans, levels and wisps.
+
+const S := LandSim.STEP
+const Casual := preload("res://tests/casual_keeper.gd")
+
+
+func run() -> void:
+	_land()
+	_keeper()
+	_creatures()
+	_growth()
+	_trips()
+	_people()
+
+
+func _alone(id: StringName) -> LandSim:
+	return LandSim.new([id], [], 3)
+
+
+## Runs the land; `each` steers the keeper before every step. Stops when the creature is caught.
+func _go(sim: LandSim, seconds: float, each := Callable()) -> bool:
+	for i: int in roundi(seconds / S):
+		if each.is_valid():
+			each.call()
+		sim.step()
+		if sim.creatures[0].mood == LandSim.Mood.SCANNED:
+			return true
+	return false
+
+
+func _place(sim: LandSim, off: Vector2) -> void:
+	sim.at = sim.creatures[0].at + off
+	sim.before = sim.at
+	sim.beam = -off.normalized()
+
+
+func _heard(sim: LandSim, what: String) -> bool:
+	return sim.events.any(func(e: Dictionary) -> bool: return e["what"] == what)
+
+
+func _land() -> void:
+	var sim := _alone(&"iskrak")
+	check(sim.trees.size() >= 40, "the land has %d trees" % sim.trees.size())
+	var grid := AStarGrid2D.new()
+	grid.region = Rect2i(-33, -21, 67, 43)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	grid.update()
+	for x: int in range(-33, 34):
+		for y: int in range(-21, 22):
+			grid.set_point_solid(Vector2i(x, y), sim.keep_in(Vector2(x, y), LandSim.BODY, false) != Vector2(x, y))
+	var fine := true
+	var goals: Array[Vector2] = LandSim.PLACES.values()
+	for lamp: Vector3 in sim.lamps:
+		goals.append(Vector2(lamp.x, lamp.y))
+	for goal: Vector2 in goals:
+		fine = fine and not grid.get_id_path(Vector2i(0, 3), Vector2i(goal)).is_empty()
+	check(fine, "every place can be reached on foot")
+
+
+func _keeper() -> void:
+	var sim := _alone(&"glazomir")
+	sim.move = Vector2.RIGHT
+	sim.step()
+	var loud := sim.noise
+	sim.quiet = true
+	sim.step()
+	check(loud > 7.0 and sim.noise < 2.0, "sneaking is quiet")
+	sim.move = Vector2.ZERO
+	sim.step()
+	check(sim.noise == 0.0, "standing makes no noise")
+	sim.light(true)
+	_go(sim, 10.0)
+	check(absf(sim.oil - (LandSim.OIL - 10.0)) < 0.1, "light burns oil")
+	sim.at = Vector2(sim.lamps[0].x + 1.0, sim.lamps[0].y)
+	_go(sim, 0.1)
+	check(sim.oil > LandSim.OIL - 1.0 and sim.lamps[0].z == 0.0, "an old lamp fills the lantern once")
+	sim.oil = 0.5
+	_go(sim, 1.0)
+	sim.light(true)
+	check(not sim.light_on and _heard(sim, "dark"), "no oil, no light")
+	sim.move = Vector2(-1, -1)
+	_go(sim, 30.0)
+	check(sim.at.x >= -LandSim.HALF.x and sim.at.y >= -LandSim.HALF.y, "nobody leaves the land")
+	var pair := LandSim.new([&"glazomir"], [&"echo"], 3)
+	_place(pair, Vector2(-6, 0))
+	pair.facing = Vector2.RIGHT
+	pair.creatures[1].at = pair.at + Vector2(-5, 1)
+	pair.creatures[1].home = pair.creatures[1].at
+	_go(pair, 0.5)
+	pair.light(true)
+	_go(pair, 0.5)
+	pair.creatures[1].at = pair.at + Vector2(0, 1.5)
+	pair.creatures[1].home = pair.creatures[1].at
+	_go(pair, 1.0)
+	check(pair.creatures[0].lit, "a passing wisp does not steal the light")
+	for i: int in 5:
+		sim.throw_bait()
+	check(sim.baits.size() == LandSim.BAITS and sim.baits_left == 0, "only so much bait")
+
+
+func _creatures() -> void:
+	# everybody: running straight at them with the light on is not the way
+	for id: StringName in Heroes.IDS:
+		if id == &"switka":
+			continue  # she comes to the light by herself; see below
+		var rush := _alone(id)
+		_place(rush, Vector2(0, 9))
+		rush.light(true)
+		var run_at := func() -> void: rush.move = (rush.creatures[0].at - rush.at).normalized() if rush.at.distance_to(rush.creatures[0].at) > 1.5 else Vector2.ZERO
+		check(not _go(rush, 12.0, run_at), "%s: a mad dash fails" % id)
+
+	var sim := _alone(&"iskrak")
+	_place(sim, Vector2(3, 8))
+	sim.move = Vector2.DOWN
+	_go(sim, 2.5)
+	check(sim.at.distance_to(sim.creatures[0].at) < 6.5, "iskrak follows who leaves")
+	sim.move = Vector2.ZERO
+	sim.light(true)
+	check(_go(sim, 32.0, _tag.bind(sim)), "iskrak: walk away, stop and shine")
+
+	sim = _alone(&"szkwalia")
+	_place(sim, Vector2(0, 12))
+	sim.throw_bait()
+	sim.quiet = true
+	for i: int in 60 * 8:
+		if sim.creatures[0].mood != LandSim.Mood.EAT:
+			sim.step()
+	check(sim.creatures[0].mood == LandSim.Mood.EAT, "szkwalia comes to the bait")
+	var sneak := func() -> void:
+		sim.move = (sim.creatures[0].at - sim.at).normalized() if sim.at.distance_to(sim.creatures[0].at) > 6.0 else Vector2.ZERO
+		sim.light(sim.at.distance_to(sim.creatures[0].at) < 7.0)
+	check(_go(sim, 9.0, sneak), "szkwalia: scanned while eating")
+
+	sim = _alone(&"glazomir")
+	_place(sim, Vector2(-6, 0))
+	sim.light(true)
+	check(_go(sim, 8.0), "glazomir: quiet light works while he sleeps")
+	sim = _alone(&"glazomir")
+	_place(sim, Vector2(-9, 0))
+	sim.move = Vector2.RIGHT
+	_go(sim, 2.2)
+	check(_heard(sim, "alarm") and _heard(sim, "stomp"), "glazomir: noise wakes him and he stomps")
+
+	sim = _alone(&"perlosz")
+	_place(sim, Vector2(-7, 0))
+	sim.light(true)
+	check(not _go(sim, 3.0) and sim.creatures[0].mood == LandSim.Mood.HIDE, "perłosz: long light shuts the shell")
+	sim = _alone(&"perlosz")
+	_place(sim, Vector2(-7, 0))
+	var blink := func() -> void:
+		var c := sim.creatures[0]
+		sim.light(c.alert < 0.75 if sim.light_on else c.alert < 0.1)
+	check(_go(sim, 16.0, blink), "perłosz: short flashes add up")
+
+	sim = _alone(&"switka")
+	_place(sim, Vector2(0, -14))
+	sim.light(true)
+	check(_go(sim, 15.0), "świtka comes to the light and is caught by turning it")
+	sim = _alone(&"switka")
+	_place(sim, Vector2(0, -14))
+	check(not _go(sim, 15.0) and sim.at.distance_to(sim.creatures[0].at) > 6.0, "świtka: no light, no visit")
+
+	sim = _alone(&"zgliszcz")
+	_place(sim, Vector2(3.5, 0))
+	sim.light(true)
+	check(not _go(sim, 4.0) and _heard(sim, "challenge"), "zgliszcz: wants a duel first")
+	sim.duel_result(true)
+	check(_go(sim, 4.0), "zgliszcz: beaten, he allows the scan")
+	sim = _alone(&"zgliszcz")
+	sim.duel_result(false)
+	check(not sim.creatures[0].here(), "zgliszcz: leaves the one who lost")
+
+
+func _tag(sim: LandSim) -> void:
+	var to := sim.creatures[0].at - sim.at
+	sim.move = -to.normalized() if to.length() > 7.5 else Vector2.ZERO
+	sim.light(to.length() < 8.0)
+
+
+func _growth() -> void:
+	var game := {"name": "Test"}
+	Collection.prepare(game)
+	check(Collection.level(game, &"iskrak") == 1 and Collection.level(game, &"perlosz") == 0, "old saves start at level 1")
+	var first := Collection.scan(game, &"perlosz")
+	check(first["news"].size() == 5 and Collection.level(game, &"perlosz") == 1, "the first scan gives the hero and their cards")
+	var levels: Array[int] = []
+	for i: int in 15:
+		Collection.scan(game, &"perlosz")
+		levels.append(Collection.level(game, &"perlosz"))
+	check(levels == [1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5, 5], "more scans, higher level %s" % [levels])
+	var strong := Collection.hero(game, &"perlosz")
+	var plain := Heroes.get_hero(&"perlosz")
+	check(is_equal_approx(strong.health, plain.health * 1.08) and strong.skills[1].damage > plain.skills[1].damage, "a level makes stronger")
+	check(is_equal_approx(Heroes.get_hero(&"perlosz").skills[1].damage, Cards.get_card(plain.own[0]).skill.damage), "but only the player's hero")
+	var back: Dictionary = JSON.parse_string(JSON.stringify(game))
+	Collection.prepare(back)
+	check(Collection.level(back, &"perlosz") == 5, "levels survive saving")
+	back["scans"] = {"perlosz": "x", "iskrak": 1e9}
+	Collection.prepare(back)
+	check(Collection.level(back, &"perlosz") == 1 and Collection.level(back, &"iskrak") == 5, "damaged levels are repaired")
+	var dice := RandomNumberGenerator.new()
+	check(Collection.rewards(game, dice).all(func(id: StringName) -> bool: return Cards.get_card(id).type != Cards.Type.HERO), "matches give no heroes")
+	# a level helps, but does not play for you
+	var won := 0
+	var all := 0
+	for id: StringName in Heroes.IDS:
+		var own := Heroes.get_hero(id).own
+		for i: int in 16:
+			var sim := BattleSim.new()
+			var a := BattleAi.new(sim, sim.add(Heroes.with_cards(id, own, &"", 5), 0, Vector2(-7.5, 0)), BattleAi.Level.HARD, i * 5 + 1)
+			var b := BattleAi.new(sim, sim.add(Heroes.get_hero(id), 1, Vector2(7.5, 0)), BattleAi.Level.HARD, i * 7 + 2)
+			while not sim.over:
+				a.step()
+				b.step()
+				sim.step()
+				sim.events.clear()
+			won += int(sim.winner == 0)
+			all += 1
+	var share := won / float(all)
+	check(share > 0.55 and share < 0.85, "level 5 beats level 1 in %d%% of fights" % roundi(share * 100))
+
+
+func _trips() -> void:
+	var game := {}
+	Collection.prepare(game)
+	var fine := true
+	var trips := 0
+	while trips < 200:
+		var trip := Expedition.new(game, trips + 1)
+		var heroes := {}
+		for c: LandSim.Creature in trip.sim.creatures:
+			if not c.wisp:
+				heroes[c.card] = true
+			trip.catch_card(game, c.card)
+		fine = fine and heroes.size() == 4
+		trips += 1
+		if Heroes.IDS.all(func(id: StringName) -> bool: return Collection.level(game, id) == 5):
+			break
+	check(fine, "every trip has four different heroes")
+	check(trips < 50 and Collection.missing(game, [Cards.Type.SKILL]).is_empty(), "%d perfect trips lead to every hero at level 5 and every skill" % trips)
+	var late := Expedition.new(game, 7)
+	check(late.sim.creatures.size() == 4 and not late.empty(), "with everything caught there is still somebody to meet")
+	late.sim.creatures[0].mood = LandSim.Mood.SCANNED
+	check(late.catch_card(game, late.sim.creatures[0].card)["level"] == 5, "and nothing breaks")
+
+
+## Whole trips of a person with slow reactions.
+func _people() -> void:
+	var met := {}
+	var got := {}
+	var oil := 0.0
+	var minutes := 0.0
+	var count := 40
+	for i: int in count:
+		var game := {}
+		Collection.prepare(game)
+		var sim := Expedition.new(game, i + 1).sim
+		var player := Casual.new(sim, i * 3 + 1)
+		while sim.time < 420.0 and player.step():
+			sim.step()
+			sim.events.clear()
+		oil += sim.oil / count
+		minutes += sim.time / 60.0 / count
+		for c: LandSim.Creature in sim.creatures:
+			var what := &"wisp" if c.wisp else c.card
+			met[what] = met.get(what, 0) + 1
+			got[what] = got.get(what, 0) + int(c.mood == LandSim.Mood.SCANNED)
+	for what: StringName in met:
+		var share: float = got[what] / float(met[what])
+		check(share >= 0.5, "%s: a new player catches %d%% (%d)" % [what, roundi(share * 100), met[what]])
+	check(minutes > 1.0 and minutes < 6.0, "a trip takes %.1f min, %d s of oil left" % [minutes, roundi(oil)])

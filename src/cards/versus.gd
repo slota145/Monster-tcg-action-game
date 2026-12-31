@@ -87,6 +87,7 @@ func _team(name_text: String, heroes: Array[Heroes.Hero], used: Array[int], mine
 	box.add_child(row)
 	for i: int in heroes.size():
 		var view := CardView.new(Cards.get_card(heroes[i].id), 262.0 if mine else 210.0)
+		view.level = heroes[i].level if mine else 0
 		view.dimmed = i in used
 		row.add_child(view)
 		if mine:
@@ -135,7 +136,7 @@ func _show_end() -> void:
 		if winner == 0:
 			if not duel.settled:
 				_settle("match_wins")
-			_middle("Masz już wszystkie karty. Targ nie ma Ci nic więcej do dania. Na razie!", 24)
+			_middle("Masz już wszystkie karty z targu. Reszta czeka w dolinie: weź latarnię!", 24)
 		_go_home()
 		return
 	_middle("Wybierz jedną kartę", 28)
@@ -159,8 +160,6 @@ func _show_end() -> void:
 			for one: CardView in views:
 				one.chosen = one == view
 			about.text = Cards.details(view.card)
-			if view.card.type == Cards.Type.HERO:
-				about.text += "\nRazem z bohaterem dostajesz jego karty umiejętności."
 			take.disabled = false)
 	take.pressed.connect(func() -> void:
 		if duel.settled:

@@ -1,0 +1,313 @@
+extends Control
+## An expedition on the screen: joins LandSim, LandView, LandHud and the player. The trip lives in
+## Expedition.current, so it goes on after a duel in another scene.
+
+const Battle := preload("res://src/battle/battle.gd")
+
+var trip: Expedition
+var sim: LandSim
+var view: LandView
+var hud := LandHud.new()
+var _left_over := 0.0
+var _mouse_light := false
+var _mouse_seen := false
+var _pause_button: Button
+var _home_button: Button
+var _window: WindowPanel
+var _prizes: Array[Dictionary] = []
+var _prize: Control
+var _step_wait := 0.0
+var _farewell := false
+
+
+func _ready() -> void:
+	theme = UiTheme.theme()
+	if Session.game.is_empty():  # started from the editor
+		Session.start_new("Test")
+	if Expedition.current == null:
+		Expedition.current = Expedition.new(Session.game)
+	trip = Expedition.current
+	sim = trip.sim
+	sim.move = Vector2.ZERO
+	sim.light(false)
+	view = LandView.new(sim)
+	add_child(view)
+	hud.sim = sim
+	hud.view = view
+	hud.bait.connect(_bait)
+	hud.quiet_changed.connect(func() -> void: sim.quiet = not sim.quiet)
+	add_child(hud)
+	_pause_button = UiTheme.button("II")
+	_pause_button.focus_mode = Control.FOCUS_NONE
+	_pause_button.custom_minimum_size = Vector2(60, 60)
+	_pause_button.pressed.connect(pause)
+	add_child(_pause_button)
+	_home_button = UiTheme.button("Wejdź po drabinie", true)
+	_home_button.focus_mode = Control.FOCUS_NONE
+	_home_button.custom_minimum_size.x = 320.0
+	_home_button.visible = false
+	_home_button.pressed.connect(ask_home)
+	add_child(_home_button)
+	resized.connect(_fit)
+	_fit()
+	Music.play(self, Music.VALLEY)
+	if not trip.begun:
+		trip.begun = true
+		if int(Session.game.get("trips", 0)) == 0:
+			_welcome()
+
+
+func _fit() -> void:
+	var free := UiTheme.safe_margins(get_viewport())
+	_pause_button.position = Vector2(free.x, free.y)
+	_home_button.position = Vector2((size.x - 320.0) * 0.5, size.y - free.w - (190.0 if not hud.touch else 90.0))
+
+
+func _process(delta: float) -> void:
+	if _window:
+		return
+	delta = minf(delta, 0.1)
+	_steer()
+	_left_over += delta
+	while _left_over >= LandSim.STEP and _window == null:
+		_left_over -= LandSim.STEP
+		sim.step()
+		_news()
+	view.show_state(delta, clampf(_left_over / LandSim.STEP, 0.0, 1.0))
+	_step_wait -= delta
+	if sim.noise > 2.0 and _step_wait <= 0.0:
+		_step_wait = 0.34
+		UiSound.play("step")
+	_home_button.visible = sim.at.distance_to(LandSim.LADDER) < 4.5 and (sim.time > 6.0 or not trip.caught.is_empty())
+	_show_prize()
+	if not _farewell and _prize == null and _prizes.is_empty() and (trip.empty() or (sim.oil <= 0.0 and sim.lamps.all(func(l: Vector3) -> bool: return l.z <= 0.0))):
+		_farewell = true
+		ask_home()
+
+
+func _steer() -> void:
+	var way := hud.move
+	if get_window().has_focus() or Settings.is_phone():
+		for key: Array in [[KEY_W, Vector2.UP], [KEY_S, Vector2.DOWN], [KEY_A, Vector2.LEFT], [KEY_D, Vector2.RIGHT],
+				[KEY_UP, Vector2.UP], [KEY_DOWN, Vector2.DOWN], [KEY_LEFT, Vector2.LEFT], [KEY_RIGHT, Vector2.RIGHT]]:
+			if Input.is_physical_key_pressed(key[0]):
+				way += key[1]
+	sim.move = way.limit_length(1.0)
+	var shine := hud.shining or _mouse_light
+	if shine and not sim.light_on and sim.oil > 0.0:
+		UiSound.play("light")
+	sim.light(shine)
+	sim.aim = hud.aim if not _mouse_light else view.ground_at(get_viewport().get_mouse_position()) - sim.at
+
+
+func _news() -> void:
+	for event: Dictionary in sim.take_events():
+		view.handle(event)
+		match event["what"]:
+			"scanned":
+				_prizes.append(trip.catch_card(Session.game, event["card"]))
+				Session.save()
+				UiSound.play("caught")
+				if Settings.is_phone():
+					Input.vibrate_handheld(80)
+			"alarm": UiSound.play("alarm")
+			"giggle": UiSound.play("alarm")
+			"stomp": UiSound.play("burst")
+			"oil": UiSound.play("shield")
+			"dark": UiSound.play("lose")
+			"bait": UiSound.play("throw")
+			"eats": UiSound.play("tap")
+			"challenge": _challenge()
+
+
+func _bait() -> void:
+	sim.throw_bait(view.ground_at(get_viewport().get_mouse_position()) - sim.at if not hud.touch and _mouse_seen else Vector2.ZERO)
+
+
+## Shows caught cards one after another; the land does not wait.
+func _show_prize() -> void:
+	if _prize or _prizes.is_empty():
+		return
+	var result: Dictionary = _prizes.pop_front()
+	var card := Cards.get_card(result["id"])
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var picture := CardView.new(card, 270.0)
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	if card.type == Cards.Type.HERO:
+		picture.level = result["level"]
+	box.add_child(picture)
+	var words := UiTheme.title(prize_words(result), 38)
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.add_theme_color_override("font_outline_color", UiTheme.NIGHT)
+	words.add_theme_constant_override("outline_size", 12)
+	box.add_child(words)
+	add_child(box)
+	_prize = box
+	box.reset_size()
+	box.position = Vector2((size.x - box.size.x) * 0.5, 100.0)
+	box.pivot_offset = box.size * 0.5
+	box.scale = Vector2.ONE * 0.2
+	var tween := box.create_tween()
+	tween.tween_property(box, "scale", Vector2.ONE, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tween.tween_interval(1.9)
+	tween.tween_property(box, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(func() -> void:
+		box.queue_free()
+		_prize = null)
+
+
+static func prize_words(result: Dictionary) -> String:
+	var news: Array = result["news"]
+	if not news.is_empty():
+		return "Nowy bohater i %d %s!" % [news.size() - 1, "karty" if news.size() < 6 else "kart"] if Cards.get_card(result["id"]).type == Cards.Type.HERO and news.size() > 1 else "Nowa karta!"
+	if result["risen"]:
+		return "Poziom %d!" % result["level"]
+	return "Najwyższy poziom" if result["level"] >= Collection.TOP_LEVEL else "Echo mocniejsze"
+
+
+func _welcome() -> void:
+	var window := _open("Dolina Szeptów", 860.0)
+	for words: String in ["Świeć latarnią na istotę, aż złoty pierścień się zapełni. Wtedy jej karta jest Twoja.",
+			"Każda istota wymaga innego podejścia. Podpowiedź zobaczysz u góry, gdy podejdziesz bliżej.",
+			"Jasny krąg wokół Ciebie to hałas. Przycisk „Cicho” go zmniejsza.",
+			"Olej się wypala. Stare latarnie w dolinie napełnią Twoją, każda tylko raz.",
+			"Strzałki przy krawędzi ekranu wskazują echa. Na targ wraca się po drabinie przy stopie olbrzyma."]:
+		var line := UiTheme.label(words, 23)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		window.body.add_child(line)
+	window.add_back("Ruszam!").theme_type_variation = "Gold"
+
+
+func _challenge() -> void:
+	var window := _open("Zgliszcz zagradza drogę", 760.0)
+	window.body.add_child(UiTheme.label("„Światło to za mało. Pokaż, kim potrafisz się stać.”", 23, UiTheme.SOFT))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	window.body.add_child(row)
+	var picked: Array[StringName] = []
+	var views: Array[CardView] = []
+	var go := UiTheme.button("Wybierz bohatera", true)
+	go.disabled = true
+	for id: StringName in Collection.team(Session.game):
+		var one := CardView.new(Cards.get_card(id), 220.0)
+		one.level = Collection.level(Session.game, id)
+		views.append(one)
+		row.add_child(one)
+		one.pressed.connect(func() -> void:
+			picked.assign([id])
+			for other: CardView in views:
+				other.chosen = other == one
+			go.disabled = false
+			go.text = "Walczy %s!" % Heroes.get_hero(id).title)
+	go.pressed.connect(func() -> void: duel(picked[0]))
+	window.body.add_child(go)
+	window.body.add_child(UiTheme.label("Jeśli przegrasz, Zgliszcz odejdzie do następnej wyprawy.", 20, UiTheme.SOFT))
+	window.add_back("Może później")
+
+
+func duel(hero: StringName) -> void:
+	DuelMatch.current = null
+	Battle.places = Vector2i(-1, -1)
+	Battle.for_trip = true
+	Battle.mine = Collection.hero(Session.game, hero)
+	Battle.theirs = Heroes.get_hero(&"zgliszcz")
+	Battle.arena = &"dziupla"
+	Battle.level = BattleAi.Level.NORMAL
+	get_tree().change_scene_to_file(Session.BATTLE)
+
+
+func pause() -> void:
+	if _window:
+		return
+	var window := _open("Pauza", 520.0)
+	window.add_back("Szukam dalej").theme_type_variation = "Gold"
+	var b := UiTheme.button("Wracam na targ")
+	b.pressed.connect(go_home)
+	window.body.add_child(b)
+
+
+func ask_home() -> void:
+	if _window:
+		return
+	var window := _open("Koniec wyprawy?", 640.0)
+	if trip.caught.is_empty():
+		window.body.add_child(UiTheme.label("Tym razem nic. Echa jeszcze się z Ciebie śmieją.", 23, UiTheme.SOFT))
+	for result: Dictionary in trip.caught:
+		window.body.add_child(UiTheme.label("%s: %s" % [Cards.get_card(result["id"]).title, prize_words(result)], 24))
+	if sim.oil <= 0.0:
+		window.body.add_child(UiTheme.label("Latarnia zgasła, olej się skończył.", 21, UiTheme.SOFT))
+	var b := UiTheme.button("Wracam na targ", true)
+	b.pressed.connect(go_home)
+	window.body.add_child(b)
+	window.add_back("Jeszcze zostaję")
+
+
+func go_home() -> void:
+	Expedition.current = null
+	Session.game["trips"] = int(Session.game.get("trips", 0)) + 1
+	Session.save()
+	get_tree().change_scene_to_file(Session.MARKET)
+
+
+func _open(title_text: String, width: float) -> WindowPanel:
+	hud.release_all()
+	_mouse_light = false
+	sim.light(false)
+	hud.active = false
+	_pause_button.visible = false
+	_home_button.visible = false
+	_window = WindowPanel.new(title_text, width)
+	_window.closed.connect(func() -> void:
+		_window = null
+		hud.active = true
+		_pause_button.visible = true)
+	add_child(_window)
+	return _window
+
+
+func _input(event: InputEvent) -> void:
+	if _window:
+		return
+	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		for b: Button in [_pause_button, _home_button]:
+			if b.visible and b.get_global_rect().grow(8).has_point((event as InputEventScreenTouch).position):
+				return
+	if hud.finger(event):
+		get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_back()
+		return
+	if _window or event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if event is InputEventMouseMotion:
+		_mouse_seen = true
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		_mouse_seen = true
+		hud.touch = false
+		_mouse_light = event.is_pressed()
+	elif event is InputEventKey and not event.is_echo():
+		match (event as InputEventKey).physical_keycode:
+			KEY_SHIFT: sim.quiet = event.is_pressed()
+			KEY_E when event.is_pressed(): _bait()
+
+
+func _back() -> void:
+	if _window:
+		_window.close()
+	else:
+		pause()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_back()
+	elif what == NOTIFICATION_APPLICATION_PAUSED or (what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and not OS.has_feature("editor")):
+		if is_node_ready() and view:
+			pause()
