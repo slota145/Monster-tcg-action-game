@@ -7,6 +7,7 @@ signal saved(ok: bool)
 const AUTOSAVE_SECONDS := 60.0
 const MENU := "res://scenes/main_menu.tscn"
 const MARKET := "res://scenes/market.tscn"
+const BATTLE := "res://scenes/battle.tscn"
 
 ## {} in the menu.
 var game: Dictionary = {}

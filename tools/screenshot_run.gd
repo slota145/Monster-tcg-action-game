@@ -13,22 +13,82 @@ func _ready() -> void:
 	if args[2] not in ["menu_first", "new_game"]:
 		for player: String in ["Zdzisia", "Kapitan Mewa"]:
 			Session.start_new(player)
-		if args[2] != "market":
+		if args[2] not in ["market", "arena"]:
 			Session.game = {}
-	get_tree().change_scene_to_file(Session.MARKET if args[2] == "market" else Session.MENU)
+	var fight := args[2].begins_with("fight")
+	get_tree().change_scene_to_file(Session.BATTLE if fight else (Session.MARKET if args[2] in ["market", "arena"] else Session.MENU))
 	for i: int in 3:
 		await get_tree().process_frame
 	var menu := get_tree().current_scene
+	if fight:
+		await _fight(menu, args[2])
 	match args[2]:
+		"arena": menu.call("open", ArenaWindow.new())
 		"new_game": menu.call("open", NewGameWindow.new())
 		"saves": menu.call("open", SavesWindow.new())
 		"settings": menu.call("open", SettingsWindow.new())
 		"menu":
 			Updater.remote = {"build": 12, "packs": {"desktop": {"size": 3500000}}}
 			Updater._set_state("available")
-	for i: int in 6:
+	for i: int in (0 if fight else 6):
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(args[0].path_join(args[2] + args[1] + ".png"))
 	print("saved ", args[2])
 	get_tree().quit()
+
+
+## fight_1 (touch buttons), fight_2 (a storm), fight_picture, fight_sun, fight_boom, fight_spikes: plays by AI until the moment.
+func _fight(battle: Node, shot: String) -> void:
+	var Battle := preload("res://src/battle/battle.gd")
+	if shot != "fight_1" and Battle.player_hero == &"iskrak" and not battle.has_meta("again"):
+		var hero: StringName = {"fight_2": &"szkwalia", "fight_spikes": &"glazomir"}.get(shot, &"iskrak")
+		if hero != &"iskrak":
+			Battle.player_hero = hero
+			Battle.rival_hero = &"iskrak"
+			get_tree().change_scene_to_file(Session.BATTLE)
+			for i: int in 3:
+				await get_tree().process_frame
+			battle = get_tree().current_scene
+	var sim: BattleSim = battle.get("sim")
+	var view: BattleView = battle.get("view")
+	var hud: BattleHud = battle.get("hud")
+	hud.touch = shot != "fight_2"
+	battle.set("_lead_in", 0.01)
+	var me: BattleSim.Fighter = battle.get("me")
+	var ai := BattleAi.new(sim, me, BattleAi.Level.HARD, 5)
+	battle.set("_ai", BattleAi.new(sim, battle.get("foe"), BattleAi.Level.NORMAL, 9))
+	battle.set_process(false)
+	hud.active = true
+	(battle.get("_banner") as Label).text = ""
+	view.appear(me)
+	for i: int in 60 * 5:
+		ai.step()
+		(battle.get("_ai") as BattleAi).step()
+		sim.step()
+	sim.events.clear()
+	if shot != "fight_1":
+		var foe: BattleSim.Fighter = battle.get("foe")
+		foe.safe = 0.0
+		foe.at = Vector2(4, 1)
+		me.at = Vector2(0.5 if shot == "fight_2" else -2.0, 2.5)
+		me.casting = -1
+		me.stun = 0.0
+		me.charge = 100.0
+		me.rush_left = 0.0
+		sim.cast(me, 4, foe.at - me.at)
+	var steps: int = {"fight_1": 40, "fight_2": 60, "fight_picture": 1, "fight_sun": 82, "fight_boom": 104, "fight_spikes": 84}[shot]
+	for i: int in steps:
+		if shot == "fight_1":
+			ai.step()
+			(battle.get("_ai") as BattleAi).step()
+		sim.step()
+		battle.call("_news")
+		view.picture = view.picture if shot == "fight_picture" else 0.0
+		view.show_state(BattleSim.STEP, 1.0)
+		await get_tree().process_frame  # one frame = one step (--fixed-fps 60)
+	if shot == "fight_picture":
+		battle.call("_news")
+		for i: int in 14:
+			view.show_state(0.04, 1.0)
+			await get_tree().process_frame

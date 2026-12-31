@@ -51,7 +51,8 @@ Targ -> wyprawa do krainy -> skan -> nowa lub mocniejsza karta -> pojedynek
 ### Żywioły
 
 - Woda > ogień > powietrze > ziemia > woda. Światło i ciemność są mocne przeciw sobie nawzajem.
-- Przewaga: +25% obrażeń. Słabszy żywioł: -20%. Światło i ciemność: +25% w obie strony.
+- Przewaga: +12% obrażeń. Słabszy żywioł: -8%. Światło i ciemność: +12% w obie strony.
+  (Pierwotne +25% / -20% dawało w pojedynkach AI aż 98% wygranych, czyli żywioł decydował za gracza.)
 - Bohater używa umiejętności wszystkich swoich żywiołów oraz neutralnych.
 - Przy kilku żywiołach celu mnożniki się mnożą.
 - Arena może wzmacniać wybrany żywioł.
@@ -75,8 +76,8 @@ około 20 umiejętności, 2 supermoce, 3 bronie i 4 rywali.
 
 ## Kolejność prac (propozycja)
 
-1. Szkielet projektu: menu, zapis, aktualizacje, kompilacje na Androida i PC.
-2. Prototyp 1v1 na prostych bryłach. Idziemy dalej dopiero, gdy walka bawi na telefonie.
+1. Szkielet projektu: menu, zapis, aktualizacje, kompilacje na Androida i PC (**zrobione**).
+2. Prototyp 1v1 na prostych bryłach (**gotowy do sprawdzenia na telefonie**). Idziemy dalej dopiero, gdy walka bawi na telefonie.
 3. Jedna supermoc w docelowej jakości, jako test widowiskowości i wydajności.
 4. Karty, składanie zestawu i mecz do 2 wygranych.
 5. Kraina i skanowanie.

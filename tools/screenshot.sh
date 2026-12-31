@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # Screenshots on Linux without a monitor, two at a time.
 # Usage: tools/screenshot.sh [folder] [WxH] [shot ...]
-# Shots: menu_first menu new_game saves settings market (default: all)
+# Shots: menu_first menu new_game saves settings market arena fight_1 fight_2 fight_picture fight_sun fight_boom fight_spikes (default: all)
 set -euo pipefail
 project="$(cd "$(dirname "$0")/.." && pwd)"
 out="$(realpath -m "${1:-$project/build/screenshots}")"
 size="${2:-1280x720}"
 shots=("${@:3}")
-(( ${#shots[@]} )) || shots=(menu_first menu new_game saves settings market)
+(( ${#shots[@]} )) || shots=(menu_first menu new_game saves settings market arena fight_1 fight_2 fight_picture fight_sun fight_boom fight_spikes)
 mkdir -p "$out"
 [[ -f /opt/lavapipe/lvp_icd.json ]] && export VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json
 export project out size
 one() {
     timeout 90 xvfb-run -a -s "-screen 0 ${size}x24" "${GODOT:-godot}" --path "$project" --resolution "$size" \
-        --audio-driver Dummy -s res://tools/screenshot.gd -- "$out" "_$size" "$1" 2>&1 | grep -E "^saved|ERROR|WARNING|  at:" || true
+        --audio-driver Dummy --fixed-fps 60 -s res://tools/screenshot.gd -- "$out" "_$size" "$1" 2>&1 | grep -E "^saved|ERROR|WARNING|  at:" || true
 }
 export -f one
 printf '%s\n' "${shots[@]}" | xargs -P 2 -I{} bash -c 'one {}'

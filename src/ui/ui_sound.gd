@@ -1,15 +1,33 @@
 class_name UiSound
 extends RefCounted
-## Sounds of the interface.
+## Short sounds of the interface and the fight, by name (assets/audio/<name>.wav, tools/make_sounds.py).
 
-const TAP := preload("res://assets/audio/tap.wav")
+const SOUNDS: Dictionary[String, AudioStream] = {
+	"tap": preload("res://assets/audio/tap.wav"), "shot": preload("res://assets/audio/shot.wav"),
+	"swing": preload("res://assets/audio/swing.wav"), "hit": preload("res://assets/audio/hit.wav"),
+	"burst": preload("res://assets/audio/burst.wav"), "boom": preload("res://assets/audio/boom.wav"),
+	"shield": preload("res://assets/audio/shield.wav"), "ultimate": preload("res://assets/audio/ultimate.wav"),
+	"win": preload("res://assets/audio/win.wav"), "lose": preload("res://assets/audio/lose.wav"),
+}
+const VOICES := 10
+
+static var _players: Array[AudioStreamPlayer] = []
+static var _next := 0
 
 
 static func tap() -> void:
-	var tree := Engine.get_main_loop() as SceneTree
-	var player := AudioStreamPlayer.new()
-	player.stream = TAP
-	player.bus = Settings.EFFECTS
-	player.finished.connect(player.queue_free)
-	tree.root.add_child(player)  # outlives a change of scene
-	player.play()
+	play("tap")
+
+
+static func play(sound: String) -> void:
+	if _players.is_empty():
+		for i: int in VOICES:
+			var player := AudioStreamPlayer.new()
+			player.bus = Settings.EFFECTS
+			Session.add_child(player)  # outlives a change of scene
+			_players.append(player)
+	var voice := _players[_next]
+	_next = (_next + 1) % VOICES
+	voice.stream = SOUNDS[sound]
+	voice.pitch_scale = 1.0 if sound in ["tap", "win", "lose", "ultimate"] else randf_range(0.9, 1.12)
+	voice.play()

@@ -1,6 +1,6 @@
 extends Control
 ## The market on the back of the colossus. For now a place to stand: the game is loaded, its time counts,
-## it saves itself. The arena, stalls and people come with the next stages (docs/WIZJA.md).
+## it saves itself, and the arena is open for test duels. Stalls and people come with the next stages (docs/WIZJA.md).
 
 var _front := MarginContainer.new()
 var _time := UiTheme.label("", 20, UiTheme.SOFT)
@@ -25,11 +25,21 @@ func _ready() -> void:
 	card.add_child(words)
 	words.add_child(UiTheme.title("Witaj, %s!" % Session.game.get("player", "wędrowcze"), 40))
 	words.add_child(_time)
-	var soon := PanelContainer.new()
+	var soon := VBoxContainer.new()
+	soon.add_theme_constant_override("separation", 10)
 	soon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	soon.size_flags_vertical = Control.SIZE_SHRINK_END
 	_front.add_child(soon)
-	soon.add_child(UiTheme.label("Kupcy dopiero rozkładają stragany. Arena otworzy się w następnym etapie!", 24))
+	var arena := UiTheme.button("Wejdź na arenę", true)
+	arena.custom_minimum_size = Vector2(420, 80)
+	arena.add_theme_font_size_override("font_size", 32)
+	arena.pressed.connect(func() -> void: open(ArenaWindow.new()))
+	soon.add_child(arena)
+	var score := UiTheme.label("Wygrane: %d   Porażki: %d" % [int(Session.game.get("wins", 0)), int(Session.game.get("losses", 0))], 22)
+	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	score.add_theme_color_override("font_outline_color", UiTheme.NIGHT)
+	score.add_theme_constant_override("outline_size", 8)
+	soon.add_child(score)
 	var buttons := VBoxContainer.new()
 	buttons.size_flags_horizontal = Control.SIZE_SHRINK_END
 	buttons.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -61,7 +71,11 @@ func _on_save() -> void:
 
 
 func _on_settings() -> void:
-	_window = SettingsWindow.new()
+	open(SettingsWindow.new())
+
+
+func open(window: WindowPanel) -> void:
+	_window = window
 	_front.visible = false
 	_window.closed.connect(func() -> void:
 		_window = null

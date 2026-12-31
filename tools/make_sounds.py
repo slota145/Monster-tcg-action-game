@@ -1,4 +1,4 @@
-"""Makes the game's own sounds from scratch (numpy): assets/audio/tap.wav and market_night.ogg.
+"""Makes the game's own sounds from scratch (numpy): assets/audio/*.wav, market_night.ogg and battle.ogg.
 Usage: python3 tools/make_sounds.py   (needs ffmpeg)"""
 import os, subprocess, tempfile, wave
 import numpy as np
@@ -17,6 +17,36 @@ def save(path, x):
 
 t = np.arange(int(R * 0.12)) / R
 save(os.path.join(OUT, "tap.wav"), 0.35 * (np.sin(2 * np.pi * 620 * t) * np.exp(-t * 55) + 0.5 * np.sin(2 * np.pi * 1240 * t) * np.exp(-t * 90)) * np.minimum(1, t * 900))
+
+def noise(n, soft):  # noise with the high tones taken off
+    x = rng.uniform(-1, 1, n); k = np.exp(-np.arange(soft * 6) / soft); return np.convolve(x, k / k.sum(), "same") * np.sqrt(soft)
+
+
+def sweep(a, b, seconds, fall):  # a tone that slides from a to b Hz
+    t = np.arange(int(R * seconds)) / R; f = b + (a - b) * np.exp(-t * fall)
+    return np.sin(2 * np.pi * np.cumsum(f) / R)
+
+
+def effect(name, x, fall, gain, attack=0.003):
+    t = np.arange(len(x)) / R
+    x = x * np.exp(-t * fall) * np.minimum(1, t / attack) * np.minimum(1, (len(x) / R - t) / 0.02)
+    save(os.path.join(OUT, name + ".wav"), x / np.abs(x).max() * gain)
+
+
+length = lambda s: int(R * s)
+effect("shot", sweep(900, 260, 0.2, 18) + 0.5 * noise(length(0.2), 3), 18, 0.32)
+effect("swing", noise(length(0.28), 6) * np.sin(np.pi * np.linspace(0, 1, length(0.28))), 4, 0.35, 0.04)
+effect("hit", sweep(240, 70, 0.22, 28) + 0.7 * noise(length(0.22), 4), 20, 0.5)
+effect("burst", sweep(150, 45, 0.6, 12) + 0.9 * noise(length(0.6), 14), 8, 0.6)
+effect("boom", sweep(110, 28, 1.6, 6) + 0.9 * noise(length(1.6), 30), 3, 0.85)
+effect("shield", sweep(330, 660, 0.6, 7) + 0.6 * sweep(495, 990, 0.6, 7), 6, 0.35, 0.03)
+effect("ultimate", sweep(70, 420, 1.3, 1.8) + 0.5 * sweep(105, 640, 1.3, 1.8) + 0.4 * noise(length(1.3), 8), 1.2, 0.6, 0.5)
+for name, tones in (("win", (62, 66, 69, 74)), ("lose", (62, 58, 55, 50))):
+    x = np.zeros(length(2.0))
+    for i, tone in enumerate(tones):
+        t = np.arange(length(2.0) - length(i * 0.17)) / R; f = 440 * 2 ** ((tone - 69) / 12)
+        x[length(i * 0.17):] += np.exp(-t * 2.6) * np.minimum(1, t * 200) * (np.sin(2 * np.pi * f * t) + 0.4 * np.sin(4 * np.pi * f * t))
+    effect(name, x, 0.3, 0.5)
 
 # Music: a slow walk (one step of the colossus = 2.6 s), pads, plucked strings and bells. Everything wraps
 # around the end, so the loop has no seam.
@@ -71,7 +101,42 @@ for b, chord in enumerate(BARS):
 for d, g in ((0.31, 0.28), (0.47, 0.20), (0.73, 0.13)):  # a simple echo
     mix += g * np.roll(mix[::-1], int(d * R), axis=1)
 mix *= 0.6 / np.abs(mix).max()
-with tempfile.TemporaryDirectory() as tmp:
-    save(tmp + "/m.wav", mix)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp + "/m.wav", "-c:a", "libvorbis", "-q:a", "3", os.path.join(OUT, "market_night.ogg")], check=True)
-print("seconds", N / R)
+
+
+def write_music(name, mix):
+    with tempfile.TemporaryDirectory() as tmp:
+        save(tmp + "/m.wav", mix)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp + "/m.wav", "-c:a", "libvorbis", "-q:a", "3", os.path.join(OUT, name)], check=True)
+
+
+write_music("market_night.ogg", mix)
+
+# Battle: 132 beats a minute, drums and a driving bass under plucked runs.
+BEAT = 60 / 132
+CHORDS = [(38, 62, 65, 69), (38, 62, 65, 70), (34, 58, 62, 65), (36, 60, 64, 67), (38, 62, 65, 69), (41, 60, 65, 69), (43, 58, 62, 67), (45, 61, 64, 69)] * 3
+N = int(R * BEAT * 4 * len(CHORDS)); mix = np.zeros((2, N))
+t = np.arange(length(0.3)) / R
+KICK = np.sin(2 * np.pi * np.cumsum(45 + 110 * np.exp(-t * 35)) / R) * np.exp(-t * 11)
+SNARE = (noise(length(0.18), 2) * 0.6 + np.sin(2 * np.pi * 190 * t[:length(0.18)])) * np.exp(-t[:length(0.18)] * 22)
+HAT = np.diff(rng.uniform(-1, 1, length(0.05) + 1)) * np.exp(-t[:length(0.05)] * 90)
+for b, c in enumerate(CHORDS):
+    s0 = b * 4 * BEAT; full = b >= 8
+    for k in (0, 1.5, 2, 3.5) if b % 2 else (0, 1.5, 2.5):
+        put(KICK, s0 + k * BEAT, 0, 0.55)
+    for k in (1, 3):
+        put(SNARE, s0 + k * BEAT, 0.1, 0.24)
+    for k in range(8):
+        put(HAT, s0 + k * BEAT / 2, -0.3, 0.05 if k % 2 else 0.03)
+        t2 = np.arange(length(BEAT * 0.48)) / R; f = hz(c[0] + (12 if k in (3, 6) else 0))
+        put(np.tanh(2.2 * sum(np.sin(2 * np.pi * f * h * t2) / h for h in (1, 2, 3, 4))) * np.exp(-t2 * 5) * np.minimum(1, t2 * 300), s0 + k * BEAT / 2, 0, 0.16)
+    run = [1, 2, 3, 2, 1, 3, 2, 3, 1, 2, 3, 2, 3, 2, 1, 2] if full else [1, 0, 3, 0, 2, 0, 3, 0] * 2
+    for k, i in enumerate(run):
+        if i:
+            put(pluck(c[i] + (12 if full and k % 4 == 2 else 0), 0.8), s0 + k * BEAT / 4, 0.4 * (-1) ** k, 0.15)
+    for i in (1, 2, 3):
+        put(pad(c[i], 4 * BEAT)[: length(4 * BEAT + 2.5)], s0, (i - 2) * 0.5, 0.025 if not full else 0.04)
+    if b >= 16 and b % 2 == 0:
+        put(bell(c[3] + 12), s0, 0.2, 0.09)
+mix *= 0.6 / np.abs(mix).max()
+write_music("battle.ogg", mix)
+print("done")

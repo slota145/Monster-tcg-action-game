@@ -16,6 +16,13 @@
 - Modele powstają ze skryptów `tools/blender/`, dźwięki z `tools/make_sounds.py`, ikona z `tools/make_icon.py`.
 - Akcje sterowania dodajemy w kodzie, nie w `project.godot` (patrz niżej).
 
+## Walka
+
+- `src/battle/battle_sim.gd` to same zasady: stałe kroki 1/60 s, bez grafiki. `battle_view.gd` tylko je pokazuje,
+  `battle_hud.gd` to dotyk i paski, `battle_ai.gd` steruje rywalem tymi samymi ruchami co gracz.
+- Bohaterowie i umiejętności to dane w `heroes.gd`. Po zmianie liczb uruchom `tests/test_battle.gd`: rozgrywa
+  pojedynki AI i pilnuje balansu.
+
 ## Aktualizacje
 
 - Push na domyślną gałąź: CI testuje, buduje i publikuje wydanie `nightly`; gracze pobierają paczkę z menu.
