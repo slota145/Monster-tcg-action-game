@@ -7,18 +7,18 @@ enum Level { EASY, NORMAL, HARD }
 
 const REACTION: Array[float] = [0.65, 0.42, 0.24]
 ## Aiming error in radians.
-const MISS: Array[float] = [0.32, 0.22, 0.08]
+const MISS: Array[float] = [0.32, 0.22, 0.12]
 ## Chance to notice a marked circle, a strong shot and a basic one.
 const SEES_ZONE: Array[float] = [0.25, 0.5, 0.8]
-const SEES_SHOT: Array[float] = [0.08, 0.25, 0.55]
+const SEES_SHOT: Array[float] = [0.08, 0.25, 0.45]
 const SEES_BASIC: Array[float] = [0.0, 0.05, 0.2]
 ## After getting out of the way it needs this long before it can do it again.
 const TIRED: Array[float] = [3.5, 2.0, 0.9]
-const PAUSE: Array[float] = [0.6, 0.42, 0.1]
+const PAUSE: Array[float] = [0.85, 0.42, 0.2]
 ## How fast it backs away from somebody who comes too close; people new to the game cannot catch a perfect runner.
-const RETREAT: Array[float] = [0.3, 0.45, 1.0]
+const RETREAT: Array[float] = [0.3, 0.45, 0.85]
 ## Chance to use a skill when it could.
-const EAGER: Array[float] = [0.3, 0.35, 0.8]
+const EAGER: Array[float] = [0.22, 0.35, 0.8]
 
 var me: BattleSim.Fighter
 var _sim: BattleSim

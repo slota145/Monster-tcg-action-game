@@ -22,7 +22,8 @@
   `battle_hud.gd` to dotyk i paski, `battle_ai.gd` steruje rywalem tymi samymi ruchami co gracz.
 - Bohaterowie to dane w `heroes.gd`, karty (umiejętności, supermoce, bronie) w `src/cards/cards.gd`, areny w `arenas.gd`.
   `collection.gd` to karty w zapisie gry, `duel_match.gd` to zasady meczu. Obrazki kart: `assets/cards/<id>.jpg`. Po zmianie liczb uruchom `tests/test_battle.gd`: rozgrywa
-  pojedynki AI i pilnuje balansu. `tests/test_casual.gd` pilnuje, żeby nowy gracz (nie bot) też mógł wygrać.
+  pojedynki AI i pilnuje balansu. `tests/test_casual_*.gd` pilnują, żeby nowy gracz (nie bot) też mógł wygrać.
+  Wynik ma mieć zapas od progu: procesor CI liczy ułamki trochę inaczej i wynik „na styk” tam nie przejdzie.
 
 ## Kraina
 
