@@ -6,3 +6,19 @@
 - Zawsze szczerze. Jeśli mój pomysł jest słaby konceptualnie albo mechanicznie,
   powiedz mi to wprost, wyjaśnij dlaczego i zaproponuj coś lepszego.
   Humor nie może rozmywać krytyki.
+
+## Projekt
+
+- „Echa Kolosa” (tytuł roboczy): Godot 4.7.2, GDScript, telefon i PC, tylko singleplayer. Wizja: `docs/WIZJA.md`.
+- To oryginalna gra. Nie kopiujemy nazw, postaci, wyglądu kart ani muzyki z cudzych gier i seriali.
+- Statyczne typowanie wszędzie (`for x: int in ...`); teksty w grze po polsku, komentarze w kodzie po angielsku.
+- Testy: `tests/run_tests.sh`. Zrzuty: `tools/screenshot.sh [folder] [WxH] [ekran]`. Budowanie: `tools/build.sh`.
+- Modele powstają ze skryptów `tools/blender/`, dźwięki z `tools/make_sounds.py`, ikona z `tools/make_icon.py`.
+- Akcje sterowania dodajemy w kodzie, nie w `project.godot` (patrz niżej).
+
+## Aktualizacje
+
+- Push na domyślną gałąź: CI testuje, buduje i publikuje wydanie `nightly`; gracze pobierają paczkę z menu.
+- Paczka nie przenosi zmian w `project.godot`, `export_presets.cfg`, `src/core/updater.gd` ani wersji Godota.
+  Przy takiej zmianie podbij `BASE_LEVEL` w `updater.gd`; gra poprosi wtedy o pełne pobranie. CI tego pilnuje.
+- Nie zmieniaj `package/unique_name` ani `custom_user_dir_name`: gracze straciliby zapisy.

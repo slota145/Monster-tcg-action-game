@@ -1,0 +1,47 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="Echa Kolosa"
+config/version="0.1.0"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="monster-tcg-action-game"
+run/main_scene="res://scenes/main_menu.tscn"
+config/quit_on_go_back=false
+config/features=PackedStringArray("4.7", "Mobile")
+config/icon="res://assets/icon.png"
+boot_splash/bg_color=Color(0.043, 0.047, 0.11, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+Updater="*res://src/core/updater.gd"
+Session="*res://src/core/session.gd"
+
+[debug]
+
+gdscript/warnings/untyped_declaration=2
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+renderer/rendering_method="mobile"
+textures/vram_compression/import_s3tc_bptc=true
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.043, 0.047, 0.11, 1)

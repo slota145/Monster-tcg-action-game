@@ -1,0 +1,7 @@
+.godot/
+build/
+*.tmp
+.DS_Store
+build_info.json
+*.blend1
+__pycache__/

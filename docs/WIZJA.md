@@ -1,6 +1,7 @@
 # Echa Kolosa (tytuł roboczy)
 
-Status: **do akceptacji autora**. „Ustalone” = decyzja autora. „Propozycja” = do potwierdzenia.
+Status: autor zaakceptował kierunek i pierwszy etap prac. „Ustalone” = decyzja autora.
+„Propozycja” = szczegóły do sprawdzenia w praniu.
 
 ## Gra w jednym zdaniu
 
@@ -16,7 +17,7 @@ Cudze gry i seriale są tylko ogólną inspiracją; niczego z nich nie kopiujemy
 - Stylizowane low-poly 3D. Obrazki kart z Gemini, z pełnych promptów.
 - Menu i aktualizacje działające jak w NewHaven.
 - Hub: nocny targ na grzbiecie olbrzyma.
-- Walka zręcznościowa na arenie 3D, kamera zza pleców.
+- Walka zręcznościowa na arenie 3D z ukośną kamerą od góry. W 1v1 kamera jest blisko, w 3v3 się oddala.
 - Gracz zmienia się w bohatera z karty. Bohaterowie: humanoidy, zwierzęta, potwory.
 - Tryby 1v1, 2v2, 3v3: sojusznicy i rywale to inni „gracze” sterowani przez AI.
 - Mecz: 3 bohaterów, do 2 wygranych, każdy bohater walczy najwyżej raz.
@@ -24,7 +25,7 @@ Cudze gry i seriale są tylko ogólną inspiracją; niczego z nich nie kopiujemy
 - Żywioły: ogień, woda, ziemia, powietrze, światło, ciemność. Karty mogą mieć 2, wyjątkowo 3.
 - Bardzo rzadkie umiejętności mają dawać prawdziwe poczucie mocy.
 - Skan nie ma jakości. Ponowne skany rozwijają kartę.
-- Broń i pojazdy są częścią walki.
+- Zestaw bohatera: broń, 3 umiejętności i 1 supermoc. **Bez pojazdów**: dublowałyby umiejętności.
 
 ## Pętla gry
 
@@ -33,14 +34,19 @@ Targ -> wyprawa do krainy -> skan -> nowa lub mocniejsza karta -> pojedynek
 
 ## Walka (propozycja)
 
-- Sterowanie: ruch, atak podstawowy, unik, 3 umiejętności, 1 supermoc. Namierzanie wroga pomaga celować.
+- Sterowanie: ruch, atak podstawowy, unik, 3 umiejętności, 1 supermoc.
+  - Telefon: lewy kciuk rusza, prawy celuje. Przeciągnięcie umiejętności celuje ręcznie, dotknięcie celuje samo.
+  - PC: WASD, celowanie myszą, umiejętności pod klawiszami.
+- Areny są małe (1-1,5 ekranu), z osłonami i krzakami. Bez linii, wież i minionów.
+- Widowiskowość mimo widoku z góry: zbliżenie przy przemianie, najazd kamery przy supermocy,
+  odrzuty, drżenie ekranu i niszczone otoczenie.
 - Runda trwa około 60-90 sekund. Po upływie czasu wygrywa strona z większym procentem zdrowia.
 - W 2v2 i 3v3 każdy uczestnik ma własną trójkę bohaterów. Rundę wygrywa drużyna, która zostanie na arenie.
 - Przed rundą obie strony wybierają bohatera w ciemno, znając arenę.
 - Umiejętności mają czas odnowienia. Supermoc ładuje się zadawaniem i przyjmowaniem obrażeń.
 - Supermoc: krótka scenka, zmiana otoczenia i wielki efekt. Atak jest zapowiadany i można go uniknąć.
   Scenkę można pominąć.
-- Broń: jeden slot, zmienia atak podstawowy. Pojazd: jeden slot, przyzwanie raz na rundę na kilkanaście sekund.
+- Broń: jeden slot, zmienia atak podstawowy.
 
 ### Żywioły
 
@@ -52,7 +58,7 @@ Targ -> wyprawa do krainy -> skan -> nowa lub mocniejsza karta -> pojedynek
 
 ### Karty
 
-- Rodzaje: bohater, umiejętność, supermoc, broń, pojazd.
+- Rodzaje: bohater, umiejętność, supermoc, broń.
 - Rzadkości: zwykła, rzadka, epicka, legendarna.
 
 ## Wyprawy i latarnia (propozycja)
@@ -65,7 +71,7 @@ Targ -> wyprawa do krainy -> skan -> nowa lub mocniejsza karta -> pojedynek
 ## Pierwsza grywalna wersja (propozycja)
 
 Mały targ, 1 kraina, 1 arena, 1v1, 8 bohaterów na 2 szkieletach (humanoid i czworonóg),
-około 20 umiejętności, 2 supermoce, 3 bronie, 1 pojazd i 4 rywali.
+około 20 umiejętności, 2 supermoce, 3 bronie i 4 rywali.
 
 ## Kolejność prac (propozycja)
 
