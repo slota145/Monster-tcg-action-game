@@ -13,16 +13,30 @@ func _ready() -> void:
 	if args[2] not in ["menu_first", "new_game"]:
 		for player: String in ["Zdzisia", "Kapitan Mewa"]:
 			Session.start_new(player)
-		if args[2] not in ["market", "arena"]:
+		if args[2] not in ["market", "arena", "cards", "versus", "reward"]:
 			Session.game = {}
 	var fight := args[2].begins_with("fight")
-	get_tree().change_scene_to_file(Session.BATTLE if fight else (Session.MARKET if args[2] in ["market", "arena"] else Session.MENU))
+	if args[2] in ["versus", "reward"]:
+		Collection.set_hero(Session.game, 2, &"iskrak")
+		DuelMatch.current = DuelMatch.new(Session.game, BattleAi.Level.NORMAL, 4)
+		DuelMatch.current.record(0, 1, 0)
+		if args[2] == "reward":
+			DuelMatch.current.record(1, 2, 0)
+	if args[2] == "cards":
+		for id: StringName in [&"zgliszcz", &"switka", &"perlosz", &"krag_ognia", &"mlot_dzwonnika", &"echo", &"lyk_z_targu"]:
+			Collection.add(Session.game, id)
+		Collection.set_hero(Session.game, 0, &"zgliszcz")
+		Collection.set_hero(Session.game, 1, &"perlosz")
+		Collection.set_hero(Session.game, 2, &"switka")
+	var places := {"market": Session.MARKET, "arena": Session.MARKET, "cards": Session.CARDS, "versus": Session.VERSUS, "reward": Session.VERSUS}
+	get_tree().change_scene_to_file(Session.BATTLE if fight else places.get(args[2], Session.MENU))
 	for i: int in 3:
 		await get_tree().process_frame
 	var menu := get_tree().current_scene
 	if fight:
 		await _fight(menu, args[2])
 	match args[2]:
+		"versus": menu.call("choose", 1)
 		"arena": menu.call("open", ArenaWindow.new())
 		"new_game": menu.call("open", NewGameWindow.new())
 		"saves": menu.call("open", SavesWindow.new())
@@ -41,15 +55,16 @@ func _ready() -> void:
 ## fight_1 (touch buttons), fight_2 (a storm), fight_picture, fight_sun, fight_boom, fight_spikes: plays by AI until the moment.
 func _fight(battle: Node, shot: String) -> void:
 	var Battle := preload("res://src/battle/battle.gd")
-	if shot != "fight_1" and Battle.player_hero == &"iskrak" and not battle.has_meta("again"):
-		var hero: StringName = {"fight_2": &"szkwalia", "fight_spikes": &"glazomir"}.get(shot, &"iskrak")
-		if hero != &"iskrak":
-			Battle.player_hero = hero
-			Battle.rival_hero = &"iskrak"
-			get_tree().change_scene_to_file(Session.BATTLE)
-			for i: int in 3:
-				await get_tree().process_frame
-			battle = get_tree().current_scene
+	var teams: Dictionary = {"fight_2": [&"szkwalia", &"iskrak"], "fight_spikes": [&"glazomir", &"iskrak"], "fight_wave": [&"perlosz", &"zgliszcz"],
+		"fight_rain": [&"switka", &"perlosz"], "fight_dark": [&"zgliszcz", &"switka"]}
+	if teams.has(shot):
+		Battle.mine = Heroes.get_hero(teams[shot][0])
+		Battle.theirs = Heroes.get_hero(teams[shot][1])
+		Battle.arena = {"fight_wave": &"rafa", "fight_rain": &"zegar", "fight_dark": &"dziupla"}.get(shot, &"plac")
+		get_tree().change_scene_to_file(Session.BATTLE)
+		for i: int in 3:
+			await get_tree().process_frame
+		battle = get_tree().current_scene
 	var sim: BattleSim = battle.get("sim")
 	var view: BattleView = battle.get("view")
 	var hud: BattleHud = battle.get("hud")
@@ -77,7 +92,7 @@ func _fight(battle: Node, shot: String) -> void:
 		me.charge = 100.0
 		me.rush_left = 0.0
 		sim.cast(me, 4, foe.at - me.at)
-	var steps: int = {"fight_1": 40, "fight_2": 60, "fight_picture": 1, "fight_sun": 82, "fight_boom": 104, "fight_spikes": 84}[shot]
+	var steps: int = {"fight_1": 40, "fight_2": 60, "fight_picture": 1, "fight_sun": 82, "fight_boom": 104, "fight_spikes": 84, "fight_wave": 50, "fight_rain": 90, "fight_dark": 86}[shot]
 	for i: int in steps:
 		if shot == "fight_1":
 			ai.step()

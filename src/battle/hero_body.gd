@@ -23,6 +23,9 @@ func _init(hero: Heroes.Hero) -> void:
 	match hero.id:
 		&"iskrak": _make_iskrak()
 		&"glazomir": _make_glazomir()
+		&"perlosz": _make_perlosz()
+		&"switka": _make_switka()
+		&"zgliszcz": _make_zgliszcz()
 		_: _make_szkwalia()
 	var ball := SphereMesh.new()
 	ball.radius = 1.35
@@ -187,8 +190,8 @@ func _make_glazomir() -> void:
 	var body := _joint("body", Vector3(0, 0.95, 0))
 	_solid(body, _box(0.95, 1.0, 1.35), Vector3(0, 0.25, 0), rock, Vector3(0.05, 0.1, -0.1))
 	_solid(body, _box(0.7, 0.4, 0.9), Vector3(0.03, -0.35, 0), dark)
-	_solid(body, _box(0.06, 0.55, 0.12), Vector3(0.5, 0.25, 0.05), gold, Vector3(0.5, 0, -0.1))
-	_solid(body, _box(0.06, 0.4, 0.10), Vector3(0.49, 0.2, 0.2), gold, Vector3(-0.7, 0, -0.1))
+	_solid(body, _box(0.06, 0.4, 0.4), Vector3(0.5, 0.28, 0.05), gold, Vector3(PI / 4.0, 0, -0.1))
+	_solid(body, _box(0.08, 0.2, 0.2), Vector3(0.5, 0.28, 0.05), dark, Vector3(PI / 4.0, 0, -0.1))
 	_solid(body, _box(0.7, 0.18, 1.1), Vector3(-0.1, 0.8, 0), moss, Vector3(0.05, 0.2, 0))
 	for z: float in [-0.75, 0.75]:
 		_solid(body, _ball(0.42, 6), Vector3(0, 0.62, z), dark)
@@ -232,3 +235,88 @@ func _make_szkwalia() -> void:
 		var z := -0.28 if s.ends_with("l") else 0.28
 		var leg := _joint("leg_" + s, Vector3(0.45 if "front" in s else -0.55, 0.7, z))
 		_solid(leg, _cone(0.07, 0.14, 0.7, 5), Vector3(0, -0.33, 0), deep)
+
+
+## A broad crab with a pearl shell, two claws and eyes on stalks.
+func _make_perlosz() -> void:
+	var shell := _look(Color("#3b6fb0"))
+	var pearl := _look(Color("#e4e9ff"))
+	var skin := _look(Color("#e07a6a"))
+	var glow := _look(Color("#58c8ff"), 1.8)
+	var body := _joint("body", Vector3(0, 0.7, 0))
+	_solid(body, _ball(0.75, 9), Vector3(-0.1, 0.1, 0), shell, Vector3.ZERO, Vector3(0.95, 0.75, 1.2))
+	_solid(body, _ball(0.55, 8), Vector3(0.18, -0.12, 0), skin, Vector3.ZERO, Vector3(1.0, 0.6, 1.25))
+	for i: int in 5:
+		_solid(body, _ball(0.2 - absf(i - 2.0) * 0.035, 7), Vector3(-0.15, 0.62 - absf(i - 2.0) * 0.12, (i - 2) * 0.34), pearl)
+	_solid(body, _ball(0.2, 8), Vector3(-0.5, 0.45, 0), glow)
+	var head := _joint("head", Vector3(0.5, 0.2, 0), "body")
+	for z: float in [-0.2, 0.2]:
+		_solid(head, _cone(0.05, 0.05, 0.4, 5), Vector3(0.05, 0.2, z), skin)
+		_solid(head, _ball(0.12, 7), Vector3(0.07, 0.44, z), glow)
+	for s: String in ["l", "r"]:
+		var z := -0.85 if s == "l" else 0.85
+		var arm := _joint("arm_" + s, Vector3(0.25, 0.1, z), "body")
+		_solid(arm, _cone(0.12, 0.12, 0.5, 5), Vector3(0.15, -0.12, 0), skin, Vector3(0, 0, 1.0))
+		_solid(arm, _ball(0.33, 7), Vector3(0.5, -0.05, 0), shell, Vector3.ZERO, Vector3(1.2, 0.8, 0.8))
+		_solid(arm, _cone(0.14, 0.0, 0.45, 4), Vector3(0.92, 0.07, 0.1), pearl, Vector3(0, 0, -1.5))
+		_solid(arm, _cone(0.14, 0.0, 0.45, 4), Vector3(0.92, -0.1, -0.1), pearl, Vector3(0, 0, -1.7))
+	for i: int in 3:
+		for s: String in ["l", "r"]:
+			var side := -1.0 if s == "l" else 1.0
+			var leg := _joint("leg_%d_%s" % [i, s], Vector3(0.25 - i * 0.35, 0.55, side * 0.6))
+			_solid(leg, _cone(0.05, 0.11, 0.65, 5), Vector3(0, -0.24, side * 0.18), skin, Vector3(side * -0.6, 0, 0))
+
+
+## A moth of light: thin, with four wide wings and a lantern in the belly.
+func _make_switka() -> void:
+	var fur := _look(Color("#f3e6cf"))
+	var wing := _look(Color("#ffd98a"), 0.35)
+	var spot := _look(Color("#c96f9a"))
+	var glow := _look(Color("#fff2a8"), 2.4)
+	var body := _joint("body", Vector3(0, 1.15, 0))
+	_solid(body, _ball(0.3, 8), Vector3(0, 0.15, 0), fur, Vector3.ZERO, Vector3(1.0, 1.15, 1.0))
+	_solid(body, _ball(0.27, 7), Vector3(-0.08, -0.3, 0), glow, Vector3.ZERO, Vector3(0.85, 1.4, 0.85))
+	_solid(body, _cone(0.36, 0.2, 0.2, 9), Vector3(0, 0.36, 0), fur)
+	var head := _joint("head", Vector3(0.05, 0.62, 0), "body")
+	_solid(head, _ball(0.24, 8), Vector3.ZERO, fur)
+	for z: float in [-1.0, 1.0]:
+		_solid(head, _ball(0.1, 7), Vector3(0.17, 0.03, z * 0.12), spot)
+		_solid(head, _cone(0.09, 0.0, 0.6, 4), Vector3(0.05, 0.4, z * 0.2), wing, Vector3(z * 0.5, 0, -0.35), Vector3(1, 1, 0.4))
+	for s: String in ["l", "r"]:
+		var z := -1.0 if s == "l" else 1.0
+		var arm := _joint("arm_" + s, Vector3(-0.12, 0.25, z * 0.18), "body")
+		_solid(arm, _cone(0.62, 0.12, 1.25, 5), Vector3(-0.1, 0.3, z * 0.62), wing, Vector3(z * -1.05, 0, 0.1), Vector3(1, 1, 0.12))
+		_solid(arm, _cone(0.42, 0.1, 0.85, 5), Vector3(-0.15, -0.28, z * 0.46), wing, Vector3(z * -2.0, 0, 0.1), Vector3(1, 1, 0.12))
+		_solid(arm, _ball(0.17, 7), Vector3(-0.06, 0.4, z * 0.85), spot, Vector3.ZERO, Vector3(0.6, 1, 1))
+		var leg := _joint("leg_" + s, Vector3(0, 0.6, z * 0.12))
+		_solid(leg, _cone(0.03, 0.06, 0.55, 4), Vector3(0, -0.25, 0), spot)
+
+
+## A tall guardian of burnt wood: a skull-like mask, branching horns, embers under the bark.
+func _make_zgliszcz() -> void:
+	var bark := _look(Color("#2c2333"))
+	var ash := _look(Color("#6a6070"))
+	var mask := _look(Color("#cfc3b8"))
+	var ember := _look(Color("#ff5a2a"), 1.8)
+	var gloom := _look(Color("#a04cff"), 1.7)
+	var body := _joint("body", Vector3(0, 1.0, 0))
+	_solid(body, _cone(0.34, 0.56, 1.0, 6), Vector3(0, 0.2, 0), bark, Vector3(0, 0, -0.18))
+	for i: int in 3:
+		_solid(body, _box(0.07, 0.1, 0.5 - i * 0.12), Vector3(0.45 - i * 0.05, 0.42 - i * 0.24, 0), ember, Vector3(0.3 * (i - 1), 0, 0))
+	for i: int in 7:
+		_solid(body, _cone(0.2, 0.0, 0.7, 4), Vector3(-0.28, 0.6 - i * 0.05, (i - 3) * 0.17), ash, Vector3((i - 3) * 0.15, 0, 0.9))
+	var head := _joint("head", Vector3(0.24, 0.92, 0), "body")
+	_solid(head, _cone(0.12, 0.27, 0.6, 5), Vector3(0.12, -0.05, 0), mask, Vector3(0, 0, 0.35))
+	for z: float in [-1.0, 1.0]:
+		_solid(head, _box(0.08, 0.09, 0.11), Vector3(0.3, 0.1, z * 0.12), gloom)
+		_solid(head, _cone(0.09, 0.05, 0.6, 5), Vector3(-0.05, 0.42, z * 0.32), bark, Vector3(z * 0.75, 0, 0.2))
+		_solid(head, _cone(0.06, 0.0, 0.55, 5), Vector3(-0.1, 0.86, z * 0.5), bark, Vector3(z * -0.1, 0, 0.1))
+		_solid(head, _cone(0.05, 0.0, 0.42, 5), Vector3(0.1, 0.68, z * 0.52), ember, Vector3(z * 0.3, 0, -0.7))
+	for s: String in ["l", "r"]:
+		var z := -0.62 if s == "l" else 0.62
+		var arm := _joint("arm_" + s, Vector3(0, 0.55, z), "body")
+		_solid(arm, _cone(0.1, 0.17, 0.75, 5), Vector3(0, -0.32, 0), bark)
+		for i: int in 3:
+			_solid(arm, _cone(0.06, 0.0, 0.38, 4), Vector3(0.1, -0.84, (i - 1) * 0.1), gloom, Vector3(0, 0, PI + 0.3))
+		var leg := _joint("leg_" + s, Vector3(0, 0.75, z * 0.4))
+		_solid(leg, _cone(0.1, 0.17, 0.75, 5), Vector3(0, -0.36, 0), ash)

@@ -98,6 +98,7 @@ class Rock:
 	var health := 320.0
 
 
+var arena: Arenas.Arena
 var fighters: Array[Fighter] = []
 var shots: Array[Shot] = []
 var zones: Array[Zone] = []
@@ -111,16 +112,19 @@ var over := false
 ## Winning team, -1 = a draw.
 var winner := -1
 var _next_id := 1
+## Always the same, so a fight can be repeated exactly.
+var _dice := RandomNumberGenerator.new()
 
 
-func _init() -> void:
-	for spot: Vector3 in [Vector3(-4.2, -4.4, 1.2), Vector3(4.2, 4.4, 1.2), Vector3(0, 0, 1.0), Vector3(-7.4, 3.0, 0.9), Vector3(7.4, -3.0, 0.9)]:
+func _init(place: StringName = &"plac") -> void:
+	arena = Arenas.get_arena(place)
+	for spot: Vector3 in arena.rocks:
 		var rock := Rock.new()
 		rock.id = _id()
 		rock.at = Vector2(spot.x, spot.y)
 		rock.radius = spot.z
 		rocks.append(rock)
-	bushes = [Vector3(-3.4, 5.2, 1.9), Vector3(3.4, -5.2, 1.9), Vector3(10.6, 5.6, 1.7), Vector3(-10.6, -5.6, 1.7)]
+	bushes = arena.bushes.duplicate()
 
 
 func add(hero: Heroes.Hero, team: int, at: Vector2) -> Fighter:
@@ -309,6 +313,8 @@ func _part_bodies() -> void:
 func _release(f: Fighter, skill: Skill) -> void:
 	var way := f.aim.normalized()
 	_tell("release", {"who": f.id, "skill": skill, "way": way})
+	if skill.heal > 0.0:
+		_heal(f, skill.heal)
 	match skill.kind:
 		Skill.Kind.SHOT:
 			for i: int in skill.count:
@@ -345,7 +351,12 @@ func _release(f: Fighter, skill: Skill) -> void:
 			for i: int in skill.count:
 				_zone(f, skill, f.at + way * (1.5 + (skill.reach - 1.5) * i / (skill.count - 1)), skill.delay + i * 0.09, hit)
 		Skill.Kind.NOVA:
-			_zone(f, skill, f.at, 0.0, [])
+			_zone(f, skill, f.at, skill.delay, [])
+		Skill.Kind.RAIN:
+			var middle := f.at + f.aim.limit_length(skill.reach)
+			for i: int in skill.count:
+				var off := Vector2.RIGHT.rotated(i * 2.4 + _dice.randf() * 0.5) * skill.spread * sqrt(float(i) / skill.count)
+				_zone(f, skill, (middle + off).clamp(-HALF, HALF), skill.delay + i * 0.11, [])
 		Skill.Kind.SHIELD:
 			f.shield = skill.damage
 			f.shield_left = skill.lasts
@@ -384,6 +395,8 @@ func _step_shot(shot: Shot) -> void:
 	for rock: Rock in rocks.duplicate():
 		if rock.at.distance_to(shot.at) < rock.radius + shot.skill.radius * 0.6:
 			_hurt_rock(rock, shot.skill.damage)
+			if shot.skill.ultimate:
+				continue  # nothing stops it
 			_end_shot(shot, true)
 			return
 	if shot.left <= 0.0 or absf(shot.at.x) > HALF.x or absf(shot.at.y) > HALF.y:
@@ -435,6 +448,8 @@ func _hurt(o: Fighter, by: Fighter, skill: Skill, way: Vector2) -> void:
 		return
 	var factor := Elements.multiplier(skill.element, o.hero.elements)
 	var amount := skill.damage * factor
+	if arena.element != Elements.Kind.NONE and arena.element == skill.element:
+		amount *= Arenas.BOOST
 	var taken := minf(o.shield, amount)
 	o.shield -= taken
 	if not skill.ultimate:  # an ultimate does not pay for the next one
@@ -453,7 +468,14 @@ func _hurt(o: Fighter, by: Fighter, skill: Skill, way: Vector2) -> void:
 			o.burn_left = BURN_TIME
 			o.burn_by = by.id
 	_tell("hurt", {"who": o.id, "by": by.id, "amount": amount, "factor": factor, "skill": skill, "way": way, "shield": taken >= amount})
+	if skill.drain > 0.0 and by.alive():
+		_heal(by, (amount - taken) * skill.drain)
 	_lose(o, amount - taken)
+
+
+func _heal(f: Fighter, amount: float) -> void:
+	f.health = minf(f.hero.health, f.health + amount)
+	_tell("heal", {"who": f.id, "amount": amount})
 
 
 func _lose(o: Fighter, amount: float) -> void:

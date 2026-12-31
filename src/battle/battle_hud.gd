@@ -174,7 +174,7 @@ func _draw_bars() -> void:
 		var power := wide * f.charge / BattleSim.FULL
 		draw_rect(Rect2(x, bar.end.y + 7.0, wide, 8.0), Color(UiTheme.NIGHT, 0.88))
 		draw_rect(Rect2(x if left else x + wide - power, bar.end.y + 7.0, power, 8.0), UiTheme.GOLD if f.charge < 100.0 else Color("#fff4c8"))
-		var words := "%s  %s" % [f.hero.title, Elements.NAMES[f.hero.elements[0]].to_lower()]
+		var words := "%s  %s" % [f.hero.title, f.hero.elements_text().to_lower()]
 		_words(_title_font, Vector2(x, _free.y + 21.0), words, 24, f.hero.color(), wide, HORIZONTAL_ALIGNMENT_LEFT if left else HORIZONTAL_ALIGNMENT_RIGHT)
 		_words(_font, Vector2(x, bar.position.y + 21.0), str(ceili(f.health)), 20, Color.WHITE, wide - 12.0 if not left else wide, HORIZONTAL_ALIGNMENT_CENTER)
 	var seconds := ceili(maxf(0.0, sim.limit - sim.time))
@@ -206,7 +206,7 @@ func _draw_button(slot: int) -> void:
 			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
 			draw_arc(at, r + 6.0 + pulse * 5.0, 0, TAU, 48, Color(UiTheme.GOLD, 0.9 - pulse * 0.5), 5.0, true)
 	draw_arc(at, r, 0, TAU, 48, Color.WHITE if held else (color if able else Color("#4a4668")), 5.0 if held else 3.0, true)
-	_draw_symbol(slot, at, r * 0.5, Color.WHITE if able else Color(1, 1, 1, 0.35))
+	SkillSymbol.draw(self, null if dodge else me.hero.skills[slot], at, r * 0.5, Color.WHITE if able else Color(1, 1, 1, 0.35))
 	var whole := BattleSim.DODGE_COOLDOWN if dodge else me.hero.skills[slot].cooldown
 	var wait := me.waits[slot]
 	if wait > 0.0 and whole > 1.0 and slot != 4:
@@ -217,46 +217,6 @@ func _draw_button(slot: int) -> void:
 		_words(_title_font, at + Vector2(-r, 12), "%.0f" % ceilf(wait), 34, Color.WHITE, r * 2.0, HORIZONTAL_ALIGNMENT_CENTER)
 	if not touch:
 		_words(_font, at + Vector2(-60, -r - 8.0), KEYS[slot], 18, UiTheme.SOFT, 120.0, HORIZONTAL_ALIGNMENT_CENTER)
-
-
-## Simple signs, so a skill is known without reading.
-func _draw_symbol(slot: int, at: Vector2, r: float, color: Color) -> void:
-	if slot == BattleSim.DODGE:
-		for i: int in 2:
-			var x := at.x - r * 0.6 + i * r * 0.7
-			draw_polyline([Vector2(x, at.y - r * 0.6), Vector2(x + r * 0.55, at.y), Vector2(x, at.y + r * 0.6)], color, 5.0, true)
-		return
-	var skill := me.hero.skills[slot]
-	match skill.kind:
-		Skill.Kind.SHOT:
-			for i: int in skill.count:
-				var way := Vector2.UP.rotated((i - (skill.count - 1) * 0.5) * 0.6)
-				draw_line(at - way * r * 0.6 if skill.count == 1 else at + Vector2.DOWN * r * 0.6, at + way * r * 0.6, Color(color, color.a * 0.6), 4.0, true)
-				draw_circle(at + way * r * 0.7, r * (0.45 if skill.radius > 0.7 else 0.26), color)
-		Skill.Kind.SLASH:
-			for i: int in 3:
-				draw_arc(at + Vector2.DOWN * r * 0.7, r * (0.6 + i * 0.4), -PI * 0.78, -PI * 0.22, 16, color, 5.0, true)
-		Skill.Kind.RUSH:
-			draw_line(at + Vector2(-r, r) * 0.7, at + Vector2(r, -r) * 0.6, color, 6.0, true)
-			draw_polyline([at + Vector2(0, -r * 0.7), at + Vector2(r, -r) * 0.7, at + Vector2(r * 0.7, 0)], color, 6.0, true)
-		Skill.Kind.BLAST:
-			draw_arc(at, r * 0.85, 0, TAU, 28, color, 4.0, true)
-			for i: int in 8:
-				var way := Vector2.UP.rotated(i * TAU / 8.0)
-				draw_line(at + way * r * 0.15, at + way * r * (1.1 if skill.ultimate else 0.55), color, 4.0, true)
-		Skill.Kind.LINE:
-			for i: int in 3:
-				var x := at.x + (i - 1) * r * 0.65
-				var tall := r * (0.9 + 0.5 * (i % 2))
-				draw_colored_polygon([Vector2(x - r * 0.34, at.y + r * 0.7), Vector2(x, at.y + r * 0.7 - tall), Vector2(x + r * 0.34, at.y + r * 0.7)], color)
-		Skill.Kind.NOVA:
-			for i: int in 3:
-				draw_arc(at, r * (0.3 + i * 0.35), 0, TAU, 28, color, 4.0, true)
-		Skill.Kind.SHIELD:
-			draw_colored_polygon([at + Vector2(-0.7, -0.75) * r, at + Vector2(0.7, -0.75) * r, at + Vector2(0.7, 0.1) * r, at + Vector2(0, 0.95) * r, at + Vector2(-0.7, 0.1) * r], color)
-		Skill.Kind.STORM:
-			for i: int in 3:
-				draw_arc(at, r * (0.35 + i * 0.32), i * 2.0, i * 2.0 + PI * 1.4, 24, color, 5.0, true)
 
 
 func _words(font: Font, at: Vector2, words: String, big: int, color: Color, wide: float, align: HorizontalAlignment) -> void:

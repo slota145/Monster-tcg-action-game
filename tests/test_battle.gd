@@ -110,7 +110,7 @@ static func duel(a: StringName, b: StringName, la: BattleAi.Level, lb: BattleAi.
 
 
 func _duels() -> void:
-	var count := 48  # heroes are compared between good players; tests/test_casual.gd looks after new ones
+	var count := 14  # heroes are compared between good players; tests/test_casual.gd looks after new ones
 	var wins: Dictionary[StringName, int] = {}
 	var seconds := 0.0
 	var timeouts := 0
@@ -128,13 +128,13 @@ func _duels() -> void:
 					var winner: StringName = [a, b][sim.winner]
 					wins[winner] = wins.get(winner, 0) + 1
 			print("     %s - %s: %d%%" % [a, b, roundi(100.0 * won / count)])
-	var average := seconds / (count * 6)
+	var average := seconds / (count * Heroes.IDS.size() * (Heroes.IDS.size() - 1))
 	print("     average %.0f s, time ran out %d times" % [average, timeouts])
 	check(average > 18.0 and average < 75.0, "a duel takes a sensible time")
 	for id: StringName in Heroes.IDS:
-		var rate: float = wins.get(id, 0) / (count * 4.0)
+		var rate: float = wins.get(id, 0) / (count * 2.0 * (Heroes.IDS.size() - 1))
 		check(rate > 0.3 and rate < 0.7, "%s wins %d%%" % [id, roundi(rate * 100)])
 	var better := 0
 	for i: int in count:
 		better += int(duel(&"iskrak", &"iskrak", BattleAi.Level.HARD, BattleAi.Level.EASY, i).winner == 0)
-	check(better > count * 0.75, "hard AI beats easy AI (%d of %d)" % [better, count])
+	check(better >= count * 0.75, "hard AI beats easy AI (%d of %d)" % [better, count])

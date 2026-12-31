@@ -15,6 +15,8 @@ const SEES_BASIC: Array[float] = [0.0, 0.05, 0.2]
 ## After getting out of the way it needs this long before it can do it again.
 const TIRED: Array[float] = [3.5, 2.0, 0.9]
 const PAUSE: Array[float] = [0.6, 0.42, 0.1]
+## How fast it backs away from somebody who comes too close; people new to the game cannot catch a perfect runner.
+const RETREAT: Array[float] = [0.3, 0.45, 1.0]
 ## Chance to use a skill when it could.
 const EAGER: Array[float] = [0.3, 0.35, 0.8]
 
@@ -78,7 +80,7 @@ func _walk(foe: BattleSim.Fighter) -> Vector2:
 	var likes := me.hero.likes
 	if me.part() < 0.3 and foe.part() > 0.35:
 		likes += 1.5
-	var ahead := clampf((far - likes) / 1.5, -1.0, 1.0)
+	var ahead := clampf((far - likes) / 1.5, -RETREAT[_level], 1.0)
 	if _sim.blocked(me.at, foe.at):
 		ahead = maxf(ahead, 0.3)
 		return (way * ahead + way.orthogonal() * _side).normalized()
@@ -166,15 +168,17 @@ func _worth(skill: Skill, foe: BattleSim.Fighter, far: float) -> bool:
 			return far < skill.reach
 		Skill.Kind.RUSH:
 			return far < skill.reach and far > 1.2 and not _sim.blocked(me.at, foe.at)
-		Skill.Kind.BLAST:
+		Skill.Kind.BLAST, Skill.Kind.RAIN:
 			return far < skill.reach + skill.radius * 0.4
 		Skill.Kind.LINE:
 			return far < skill.reach * 0.75
 		Skill.Kind.NOVA:
-			return far < skill.radius
+			return far < skill.radius * (0.7 if skill.delay > 0.0 else 1.0)
 		Skill.Kind.STORM:
 			return far < skill.radius
 		Skill.Kind.SHIELD:
+			if skill.heal > 0.0:
+				return me.health < me.hero.health - skill.heal
 			return far < 6.0 and me.shield <= 0.0
 	return false
 
@@ -186,6 +190,6 @@ static func lead(from: BattleSim.Fighter, foe: BattleSim.Fighter, skill: Skill, 
 	match skill.kind:
 		Skill.Kind.SHOT:
 			wait += to.length() / skill.speed
-		Skill.Kind.BLAST, Skill.Kind.LINE:
+		Skill.Kind.BLAST, Skill.Kind.LINE, Skill.Kind.RAIN:
 			wait += skill.delay * 0.6
 	return to + moving.limit_length(foe.hero.speed) * wait * 0.8

@@ -1,6 +1,6 @@
 class_name Heroes
 extends RefCounted
-## The heroes of the prototype and their sets of skills.
+## The heroes. Their skills are cards (src/cards/cards.gd); a hero has only the basic attack of their own.
 
 
 class Hero:
@@ -13,68 +13,82 @@ class Hero:
 	var speed: float
 	## Distance the AI likes to keep.
 	var likes: float
-	## 0 = basic attack, 1-3 = skills, 4 = ultimate.
+	var basic: Skill
+	## The set a hero comes with: 3 skills and an ultimate.
+	var own: Array[StringName]
+	## Ready for a fight: 0 = basic attack, 1-3 = skills, 4 = ultimate.
 	var skills: Array[Skill] = []
 
 	func color() -> Color:
 		return Elements.COLORS[elements[0]]
 
+	func elements_text() -> String:
+		return " + ".join(elements.map(func(e: Elements.Kind) -> String: return Elements.NAMES[e]))
 
-const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia"]
+
+const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz"]
 
 static var _made: Dictionary[StringName, Hero] = {}
 
 
+## The hero with their own set.
 static func get_hero(id: StringName) -> Hero:
 	if _made.is_empty():
-		_iskrak()
-		_glazomir()
-		_szkwalia()
+		_make_all()
+		for one: StringName in IDS:
+			var hero := _made[one]
+			hero.skills = [hero.basic]
+			for card: StringName in hero.own:
+				hero.skills.append(Cards.get_card(card).skill)
 	return _made[id]
 
 
-static func _add(id: StringName, title: String, about: String, element: Elements.Kind, health: float, speed: float, likes: float, skills: Array[Dictionary]) -> void:
+## The hero with cards chosen by a player: 3 skills, an ultimate and a weapon (or &"").
+static func with_cards(id: StringName, cards: Array[StringName], weapon: StringName) -> Hero:
+	var from := get_hero(id)
+	var hero := Hero.new()
+	for value: String in ["id", "title", "about", "elements", "health", "speed", "likes", "basic", "own"]:
+		hero.set(value, from.get(value))
+	hero.skills = [Cards.arm(from.basic, Cards.get_card(weapon))]
+	for card: StringName in cards:
+		hero.skills.append(Cards.get_card(card).skill)
+	return hero
+
+
+static func _add(id: StringName, title: String, about: String, elements: Array[Elements.Kind], health: float, speed: float, likes: float,
+		own: Array[StringName], basic: Dictionary) -> void:
 	var hero := Hero.new()
 	hero.id = id
 	hero.title = title
 	hero.about = about
-	hero.elements = [element]
+	hero.elements = elements
 	hero.health = health
 	hero.speed = speed
 	hero.likes = likes
-	for i: int in skills.size():
-		var skill := Skill.make(skills[i])
-		skill.element = element
-		skill.ultimate = i == 4
-		hero.skills.append(skill)
+	hero.own = own
+	hero.basic = Skill.make(basic)
+	hero.basic.element = elements[0]
 	_made[id] = hero
 
 
-static func _iskrak() -> void:
-	_add(&"iskrak", "Iskrak", "Strzelec. Pali z daleka, ale nie lubi tłoku.", Elements.Kind.FIRE, 2200.0, 6.2, 6.5, [
-		{"title": "Iskra", "about": "Szybki pocisk", "kind": Skill.Kind.SHOT, "damage": 46.0, "cooldown": 0.5, "windup": 0.08, "reach": 9.0, "speed": 17.0},
-		{"title": "Ogniste pióra", "about": "Trzy pociski w wachlarzu, odpychają", "kind": Skill.Kind.SHOT, "damage": 62.0, "cooldown": 5.0, "windup": 0.15, "reach": 8.0, "speed": 15.0, "count": 3, "spread": 30.0, "radius": 0.4, "knock": 9.0},
-		{"title": "Słup żaru", "about": "Wybuch w wybranym miejscu, podpala i spowalnia", "kind": Skill.Kind.BLAST, "damage": 115.0, "cooldown": 7.0, "windup": 0.15, "reach": 8.0, "radius": 2.1, "delay": 0.6, "burn": 16.0, "knock": 4.0, "slow": 1.5},
-		{"title": "Skok płomienia", "about": "Przelatujesz przez wroga", "kind": Skill.Kind.RUSH, "damage": 85.0, "cooldown": 8.0, "windup": 0.05, "reach": 5.5, "radius": 1.0, "speed": 26.0, "burn": 10.0},
-		{"title": "Upadek Słońca", "about": "Ogromna kula ognia spada na arenę", "kind": Skill.Kind.BLAST, "damage": 560.0, "cooldown": 1.0, "windup": 0.3, "reach": 9.0, "radius": 4.8, "delay": 1.25, "burn": 20.0, "knock": 14.0},
-	])
-
-
-static func _glazomir() -> void:
-	_add(&"glazomir", "Głazomir", "Mur z charakterem. Wolny, twardy, z bliska straszny.", Elements.Kind.EARTH, 2580.0, 5.9, 1.8, [
-		{"title": "Kamienna pięść", "about": "Szeroki zamach", "kind": Skill.Kind.SLASH, "damage": 76.0, "cooldown": 0.65, "windup": 0.12, "reach": 2.9, "spread": 120.0, "knock": 2.0},
-		{"title": "Toczący się głaz", "about": "Ogłusza trafionego", "kind": Skill.Kind.SHOT, "damage": 95.0, "cooldown": 6.0, "windup": 0.2, "reach": 10.0, "speed": 13.0, "radius": 0.85, "stun": 0.6, "knock": 7.0},
-		{"title": "Skorupa", "about": "Tarcza na 4 sekundy, pod nią biegniesz szybciej", "kind": Skill.Kind.SHIELD, "damage": 300.0, "cooldown": 10.0, "windup": 0.05, "lasts": 4.0, "haste": 1.2},
-		{"title": "Wstrząs", "about": "Uderzenie dookoła, spowalnia", "kind": Skill.Kind.NOVA, "damage": 110.0, "cooldown": 7.0, "windup": 0.28, "radius": 3.6, "slow": 1.6, "knock": 5.0},
-		{"title": "Gniew Góry", "about": "Z ziemi wyrasta grzbiet skał", "kind": Skill.Kind.LINE, "damage": 540.0, "cooldown": 1.0, "windup": 0.35, "reach": 13.0, "radius": 2.2, "count": 7, "delay": 0.45, "stun": 0.8, "knock": 9.0},
-	])
-
-
-static func _szkwalia() -> void:
-	_add(&"szkwalia", "Szkwalia", "Wichrowa bestia. Wpada, tnie i już jej nie ma.", Elements.Kind.AIR, 2400.0, 7.1, 4.5, [
-		{"title": "Sierp wiatru", "about": "Bardzo szybki, krótki pocisk", "kind": Skill.Kind.SHOT, "damage": 38.0, "cooldown": 0.4, "windup": 0.05, "reach": 6.5, "speed": 20.0, "radius": 0.45},
-		{"title": "Podmuch", "about": "Odrzuca wszystko przed Tobą", "kind": Skill.Kind.SLASH, "damage": 75.0, "cooldown": 6.0, "windup": 0.12, "reach": 5.0, "spread": 75.0, "knock": 15.0},
-		{"title": "Szarża wichru", "about": "Długi skok z cięciem", "kind": Skill.Kind.RUSH, "damage": 85.0, "cooldown": 5.0, "windup": 0.04, "reach": 6.5, "radius": 1.0, "speed": 30.0},
-		{"title": "Wir", "about": "Wciąga i spowalnia", "kind": Skill.Kind.BLAST, "damage": 90.0, "cooldown": 8.0, "windup": 0.1, "reach": 7.0, "radius": 2.6, "delay": 0.45, "knock": -9.0, "slow": 1.4},
-		{"title": "Oko Cyklonu", "about": "Stajesz się burzą, która wciąga wroga", "kind": Skill.Kind.STORM, "damage": 58.0, "cooldown": 1.0, "windup": 0.3, "radius": 4.4, "lasts": 3.2, "knock": -3.0},
-	])
+static func _make_all() -> void:
+	var e := Elements.Kind
+	var k := Skill.Kind
+	_add(&"iskrak", "Iskrak", "Strzelec. Pali z daleka, ale nie lubi tłoku.", [e.FIRE], 2460.0, 6.2, 6.5,
+		[&"ogniste_piora", &"slup_zaru", &"skok_plomienia", &"upadek_slonca"],
+		{"title": "Iskra", "about": "Szybki pocisk", "kind": k.SHOT, "damage": 46.0, "cooldown": 0.5, "windup": 0.08, "reach": 9.0, "speed": 17.0})
+	_add(&"glazomir", "Głazomir", "Mur z charakterem. Wolny, twardy, z bliska straszny.", [e.EARTH], 2660.0, 5.5, 1.8,
+		[&"toczacy_glaz", &"skorupa", &"wstrzas", &"gniew_gory"],
+		{"title": "Kamienna pięść", "about": "Szeroki zamach", "kind": k.SLASH, "damage": 66.0, "cooldown": 0.7, "windup": 0.12, "reach": 2.9, "spread": 120.0, "knock": 2.0})
+	_add(&"szkwalia", "Szkwalia", "Wichrowa bestia. Wpada, tnie i już jej nie ma.", [e.AIR], 2600.0, 7.1, 4.5,
+		[&"podmuch", &"szarza_wichru", &"wir", &"oko_cyklonu"],
+		{"title": "Sierp wiatru", "about": "Bardzo szybki, krótki pocisk", "kind": k.SHOT, "damage": 38.0, "cooldown": 0.4, "windup": 0.05, "reach": 6.5, "speed": 20.0, "radius": 0.45})
+	_add(&"perlosz", "Perłosz", "Pancerny krab o miękkim sercu. Przyciąga, topi i sam się łata.", [e.WATER], 2100.0, 5.8, 4.8,
+		[&"harpun_fali", &"gejzer", &"perlowa_luska", &"wielka_fala"],
+		{"title": "Bąbel", "about": "Duży, niezbyt szybki pocisk", "kind": k.SHOT, "damage": 50.0, "cooldown": 0.62, "windup": 0.1, "reach": 7.0, "speed": 16.0, "radius": 0.6})
+	_add(&"switka", "Świtka", "Ćma, która zjadła latarnię. Krucha, ale razi z bardzo daleka.", [e.LIGHT], 1940.0, 6.6, 7.0,
+		[&"promien_switu", &"odlamki_blasku", &"cieply_blask", &"tysiac_switow"],
+		{"title": "Pyłek światła", "about": "Bardzo daleki pocisk", "kind": k.SHOT, "damage": 40.0, "cooldown": 0.46, "windup": 0.07, "reach": 10.5, "speed": 19.0, "radius": 0.35})
+	_add(&"zgliszcz", "Zgliszcz", "Rogaty strażnik spalonego lasu. Włada ogniem i ciemnością.", [e.DARK, e.FIRE], 2480.0, 6.9, 2.2,
+		[&"szpon_cienia", &"kolec_nocy", &"slup_zaru", &"zacmienie"],
+		{"title": "Rogi", "about": "Szybkie cięcie", "kind": k.SLASH, "damage": 76.0, "cooldown": 0.55, "windup": 0.08, "reach": 3.0, "spread": 100.0})

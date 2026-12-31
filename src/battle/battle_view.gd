@@ -144,7 +144,8 @@ func show_aim(skill: Skill, aim: Vector2) -> void:
 	look.set_shader_parameter("shape", 0)
 	quad.size = Vector2.ONE * skill.radius * 2.0
 	match skill.kind:
-		Skill.Kind.BLAST:
+		Skill.Kind.BLAST, Skill.Kind.RAIN:
+			quad.size = Vector2.ONE * (skill.radius + skill.spread) * 2.0 if skill.kind == Skill.Kind.RAIN else quad.size
 			at += aim.limit_length(skill.reach)
 		Skill.Kind.SLASH:
 			look.set_shader_parameter("shape", 1)
@@ -170,6 +171,11 @@ func handle(event: Dictionary) -> void:
 				start_picture(f)
 		"release":
 			_released(sim.fighters[event["who"]], event["skill"], event["way"])
+		"heal":
+			var f := sim.fighters[event["who"]]
+			if event["amount"] >= 15.0 and bodies[f.id].visible:
+				_number(f, "+%d" % roundi(event["amount"]), 54, Color("#7dff9a"))
+				_ring(to_3d(f.at, 0.15), Color("#7dff9a"), 1.5, 0.4)
 		"dodge":
 			_chunks(to_3d(sim.fighters[event["who"]].at, 0.2), Color("#cfc8ff"), 10, 3.0, 0.4, 0.1)
 		"hurt":
@@ -226,10 +232,16 @@ func _hurt(event: Dictionary) -> void:
 	_chunks(to_3d(o.at, 1.0), Elements.COLORS[skill.element], clampi(int(amount / 8.0), 6, 40), 4.0 + amount * 0.012, 0.45, 0.10, to_3d(way) * 0.8)
 	if amount > 60.0:
 		shake(clampf(amount / 600.0, 0.12, 0.9))
+	var factor: float = event["factor"]
+	_number(o, "BLOK" if event["shield"] else str(roundi(amount)), clampi(int(44.0 + amount * 0.14), 44, 110),
+		Color("#ffd060") if factor > 1.01 else (Color("#a8a4c0") if factor < 0.99 else Color.WHITE))
+
+
+func _number(o: BattleSim.Fighter, text: String, big: int, color: Color) -> void:
 	var words := Label3D.new()
-	words.text = "BLOK" if event["shield"] else str(roundi(amount))
+	words.text = text
 	words.font = UiTheme.TITLE_FONT
-	words.font_size = clampi(int(44.0 + amount * 0.14), 44, 110)
+	words.font_size = big
 	words.pixel_size = 0.011
 	words.outline_size = 16
 	words.outline_modulate = Color("#14132b")
@@ -237,8 +249,7 @@ func _hurt(event: Dictionary) -> void:
 	words.no_depth_test = true
 	words.render_priority = 5
 	words.outline_render_priority = 4
-	var factor: float = event["factor"]
-	words.modulate = Color("#ffd060") if factor > 1.01 else (Color("#a8a4c0") if factor < 0.99 else Color.WHITE)
+	words.modulate = color
 	words.position = to_3d(o.at, 2.3) + Vector3(_dice.randf_range(-0.5, 0.5), 0, 0)
 	add_child(words)
 	var tween := create_tween().set_parallel()
@@ -259,12 +270,20 @@ func _blast(skill: Skill, at: Vector2, radius: float) -> void:
 			_spikes(spot, radius)
 			_crack(at, radius, color)
 			shake(0.55)
+		Skill.Kind.NOVA when skill.ultimate:
+			_dome(spot, color, radius)
+			_ring(spot + Vector3.UP * 0.4, Color.WHITE, radius * 1.5, 0.6)
+			_crack(at, radius, color)
+			shake(1.0)
+		Skill.Kind.RAIN:
+			_dome(spot, color, radius)
+			shake(0.35)
 		Skill.Kind.NOVA:
 			_crack(at, radius, color)
 			shake(0.4)
 		Skill.Kind.BLAST when skill.ultimate:
 			_dome(spot, color, radius)
-			_pillar(spot, Color("#fff0c0"), radius * 0.5, 16.0, 0.9)
+			_pillar(spot, Color("#fff0c0") if skill.element != Elements.Kind.DARK else Color("#5a20b0"), radius * 0.5, 16.0, 0.9)
 			_crack(at, radius, color)
 			shake(1.0)
 		_:
@@ -331,7 +350,9 @@ func _show_zones() -> void:
 			if zone.lasts > 0.0:
 				_storm(mark, zone)
 			elif zone.skill.ultimate and zone.skill.kind == Skill.Kind.BLAST:
-				_falling(zone)
+				_falling(zone, 1.9)
+			elif zone.skill.kind == Skill.Kind.RAIN:
+				_falling(zone, 0.5)
 		var node := _zones[zone.id]
 		node.position = to_3d(zone.at, 0.07)
 		(node.material_override as ShaderMaterial).set_shader_parameter("fill", 1.0 - zone.wait / zone.total if zone.total > 0.0 else 1.0)
@@ -342,13 +363,14 @@ func _show_zones() -> void:
 
 
 ## The sun that comes down for the whole time of the warning.
-func _falling(zone: BattleSim.Zone) -> void:
+func _falling(zone: BattleSim.Zone, size: float) -> void:
+	var color := Elements.COLORS[zone.skill.element]
 	var sun := MeshInstance3D.new()
-	sun.mesh = HeroBody._ball(1.9, 9)
-	sun.material_override = _glow(Color("#ffb040"), 3.0)
+	sun.mesh = HeroBody._ball(size, 9)
+	sun.material_override = _glow(color if zone.skill.element != Elements.Kind.DARK else Color("#1a0830"), 2.6)
 	sun.position = to_3d(zone.at, 20.0) + Vector3(-7, 0, -5)
 	add_child(sun)
-	_trail(sun, Color("#ff7a2e"), 0.0, 1.6)
+	_trail(sun, color, 0.0, size * 0.85)
 	var tween := create_tween()
 	tween.tween_property(sun, "position", to_3d(zone.at, 0.5), zone.total).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tween.tween_callback(sun.queue_free)
@@ -649,7 +671,7 @@ func _ground() -> void:
 			var at := Vector3((i - (wide - 1) * 0.5) * 2.0, -0.2 - _dice.randf() * 0.03, (j - (deep - 1) * 0.5) * 2.0)
 			tiles.set_instance_transform(i * deep + j, Transform3D(Basis(), at))
 			var r := Vector2(at.x, at.z).length()
-			var color := Color("#504c7c") if r > 5.0 else Color("#66598c")
+			var color := sim.arena.ground if r > 5.0 else sim.arena.ground.lightened(0.10)
 			tiles.set_instance_color(i * deep + j, color * _dice.randf_range(0.88, 1.08))
 	var floor_tiles := MultiMeshInstance3D.new()
 	floor_tiles.multimesh = tiles
@@ -663,7 +685,7 @@ func _ground() -> void:
 	base.position.y = -0.45
 	add_child(base)
 	var stone := StandardMaterial3D.new()
-	stone.albedo_color = Color("#6b5f94")
+	stone.albedo_color = sim.arena.walls
 	stone.roughness = 1.0
 	for side: float in [-1.0, 1.0]:
 		for i: int in 15:
@@ -710,7 +732,7 @@ func _rock(rock: BattleSim.Rock) -> void:
 	var node := Node3D.new()
 	node.position = to_3d(rock.at)
 	var look := StandardMaterial3D.new()
-	look.albedo_color = Color("#77709c")
+	look.albedo_color = sim.arena.walls.lightened(0.12)
 	look.roughness = 1.0
 	for i: int in 3:
 		var part := MeshInstance3D.new()

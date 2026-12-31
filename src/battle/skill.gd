@@ -10,6 +10,7 @@ enum Kind {
 	LINE,   ## `count` blasts one after another, straight ahead
 	NOVA,   ## a circle around the hero
 	SHIELD, ## takes `damage` points of hurt for `lasts`
+	RAIN,   ## `count` blasts scattered `spread` meters around the chosen spot
 	STORM,  ## a circle that goes with the hero and hurts again and again for `lasts`
 }
 
@@ -36,6 +37,10 @@ var slow := 0.0
 var burn := 0.0
 ## Shield: how much faster the hero walks behind it.
 var haste := 1.0
+## Health given to the hero at once.
+var heal := 0.0
+## Part of the damage that comes back as health.
+var drain := 0.0
 var ultimate := false
 
 
@@ -47,9 +52,17 @@ static func make(values: Dictionary) -> Skill:
 	return skill
 
 
+func copy() -> Skill:
+	var out := Skill.new()
+	for property: Dictionary in get_property_list():
+		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			out.set(property["name"], get(property["name"]))
+	return out
+
+
 ## Does it land on a chosen spot (and not just fly in a direction)?
 func is_placed() -> bool:
-	return kind == Kind.BLAST
+	return kind in [Kind.BLAST, Kind.RAIN]
 
 
 ## Does it work without aiming?

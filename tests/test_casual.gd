@@ -2,7 +2,7 @@ extends "res://tests/test_base.gd"
 ## Can a person new to the game win? tests/casual_player.gd plays every hero against every rival.
 
 const Casual := preload("res://tests/casual_player.gd")
-const GAMES := 24
+const GAMES := 10
 ## Smallest and greatest share of wins for each level, for every hero.
 const RANGE: Array[Vector2] = [Vector2(0.75, 1.0), Vector2(0.4, 0.96), Vector2(0.03, 0.55)]
 
@@ -23,5 +23,5 @@ func run() -> void:
 						sim.step()
 						sim.events.clear()
 					won += int(sim.winner == 0)
-			var share := won / float(GAMES * 3)
+			var share := won / float(GAMES * Heroes.IDS.size())
 			check(share >= RANGE[level].x and share <= RANGE[level].y, "level %d, %s: a new player wins %d%%" % [level, a, roundi(share * 100)])

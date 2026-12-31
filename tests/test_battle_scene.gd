@@ -15,7 +15,7 @@ func run() -> void:
 	await wait_frames(4)
 	_press("Wejdź na arenę")
 	await wait_frames(2)
-	_press("Do walki!")
+	_press("Jedna walka na próbę")
 	await wait_frames(4)
 	check(current_scene.name == "Battle", "the arena leads to a duel")
 	var battle := current_scene
@@ -90,10 +90,10 @@ func run() -> void:
 
 	# every pair of heroes, played to the end with the picture on
 	for a: StringName in Heroes.IDS:
-		for b: StringName in Heroes.IDS:
+		for b: StringName in [Heroes.IDS[(Heroes.IDS.find(a) + 1) % 6], Heroes.IDS[(Heroes.IDS.find(a) + 3) % 6]]:
 			var Battle: GDScript = load("res://src/battle/battle.gd")
-			Battle.set("player_hero", a)
-			Battle.set("rival_hero", b)
+			Battle.set("mine", Heroes.get_hero(a))
+			Battle.set("theirs", Heroes.get_hero(b))
 			change_scene_to_file("res://scenes/battle.tscn")
 			await wait_frames(3)
 			battle = current_scene

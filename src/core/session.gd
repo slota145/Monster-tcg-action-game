@@ -8,6 +8,8 @@ const AUTOSAVE_SECONDS := 60.0
 const MENU := "res://scenes/main_menu.tscn"
 const MARKET := "res://scenes/market.tscn"
 const BATTLE := "res://scenes/battle.tscn"
+const VERSUS := "res://scenes/versus.tscn"
+const CARDS := "res://scenes/cards.tscn"
 
 ## {} in the menu.
 var game: Dictionary = {}
@@ -34,6 +36,7 @@ func _notification(what: int) -> void:
 
 func start_new(player: String) -> bool:
 	game = SaveFiles.new_game(player)
+	Collection.prepare(game)
 	if save():
 		return true
 	game = {}
@@ -42,6 +45,8 @@ func start_new(player: String) -> bool:
 
 func open(id: String) -> bool:
 	game = SaveFiles.read(id)
+	if not game.is_empty():
+		Collection.prepare(game)
 	_since_save = 0.0
 	return not game.is_empty()
 

@@ -4,11 +4,14 @@ extends Control
 
 const LEAD_IN := 1.9
 
-static var player_hero: StringName = &"iskrak"
-static var rival_hero: StringName = &"glazomir"
+static var mine: Heroes.Hero
+static var theirs: Heroes.Hero
+static var arena: StringName = &"plac"
 static var level := BattleAi.Level.NORMAL
+## In a match: which hero of each team fights; the result goes to DuelMatch.current.
+static var places := Vector2i(-1, -1)
 
-var sim := BattleSim.new()
+var sim := BattleSim.new(arena)
 var me: BattleSim.Fighter
 var foe: BattleSim.Fighter
 var view: BattleView
@@ -28,8 +31,8 @@ var _finished := false
 
 func _ready() -> void:
 	theme = UiTheme.theme()
-	me = sim.add(Heroes.get_hero(player_hero), 0, Vector2(-7.5, 0))
-	foe = sim.add(Heroes.get_hero(rival_hero), 1, Vector2(7.5, 0))
+	me = sim.add(mine if mine else Heroes.get_hero(&"iskrak"), 0, Vector2(-7.5, 0))
+	foe = sim.add(theirs if theirs else Heroes.get_hero(&"glazomir"), 1, Vector2(7.5, 0))
 	_ai = BattleAi.new(sim, foe, level)
 	view = BattleView.new(sim, me)
 	add_child(view)
@@ -230,23 +233,29 @@ func pause() -> void:
 	_mouse_fire = false
 	var window := WindowPanel.new("Pauza", 520.0)
 	window.add_back("Walczę dalej").theme_type_variation = "Gold"
-	_add(window, "Od nowa", again)
-	_add(window, "Poddaję się", leave)
+	if in_match():
+		_add(window, "Poddaję rundę", func() -> void: _to_match(1))
+	else:
+		_add(window, "Od nowa", again)
+		_add(window, "Poddaję się", leave)
 	_open(window)
 
 
 func _finish() -> void:
 	_finished = true
 	var won := sim.winner == me.team
-	if not Session.game.is_empty():
+	if not in_match() and not Session.game.is_empty():
 		var key := "wins" if won else ("losses" if sim.winner >= 0 else "draws")
 		Session.game[key] = int(Session.game.get(key, 0)) + 1
 		Session.save()
 	var window := WindowPanel.new("Remis" if sim.winner < 0 else ("Zwycięstwo!" if won else "Porażka"), 560.0)
 	var words := "Walka trwała %d s. Zostało Ci %d%% zdrowia." % [roundi(sim.time), ceili(me.part() * 100.0)]
 	window.body.add_child(UiTheme.label(words, 22, UiTheme.SOFT))
-	_add(window, "Jeszcze raz", again).theme_type_variation = "Gold"
-	_add(window, "Wróć na targ", leave)
+	if in_match():
+		_add(window, "Dalej", leave).theme_type_variation = "Gold"
+	else:
+		_add(window, "Jeszcze raz", again).theme_type_variation = "Gold"
+		_add(window, "Wróć na targ", leave)
 	_open(window)
 
 
@@ -270,7 +279,20 @@ func again() -> void:
 	get_tree().change_scene_to_file(Session.BATTLE)
 
 
+static func in_match() -> bool:
+	return DuelMatch.current != null and places.x >= 0
+
+
+func _to_match(winner: int) -> void:
+	DuelMatch.current.record(places.x, places.y, winner)
+	places = Vector2i(-1, -1)
+	get_tree().change_scene_to_file(Session.VERSUS)
+
+
 func leave() -> void:
+	if in_match():
+		_to_match(sim.winner)
+		return
 	get_tree().change_scene_to_file(Session.MARKET)
 
 

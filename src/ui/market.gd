@@ -35,7 +35,11 @@ func _ready() -> void:
 	arena.add_theme_font_size_override("font_size", 32)
 	arena.pressed.connect(func() -> void: open(ArenaWindow.new()))
 	soon.add_child(arena)
-	var score := UiTheme.label("Wygrane: %d   Porażki: %d" % [int(Session.game.get("wins", 0)), int(Session.game.get("losses", 0))], 22)
+	var cards := UiTheme.button("Moje karty  (%d / %d)" % [Session.game.get("cards", []).size(), Cards.all().size()])
+	cards.custom_minimum_size.y = 66.0
+	cards.pressed.connect(func() -> void: get_tree().change_scene_to_file(Session.CARDS))
+	soon.add_child(cards)
+	var score := UiTheme.label("Mecze wygrane: %d   Przegrane: %d" % [int(Session.game.get("match_wins", 0)), int(Session.game.get("match_losses", 0))], 22)
 	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	score.add_theme_color_override("font_outline_color", UiTheme.NIGHT)
 	score.add_theme_constant_override("outline_size", 8)
