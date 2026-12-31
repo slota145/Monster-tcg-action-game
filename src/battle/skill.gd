@@ -34,6 +34,8 @@ var stun := 0.0
 var slow := 0.0
 ## Damage per second for 3 seconds.
 var burn := 0.0
+## Shield: how much faster the hero walks behind it.
+var haste := 1.0
 var ultimate := false
 
 

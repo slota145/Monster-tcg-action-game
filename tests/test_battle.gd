@@ -110,7 +110,7 @@ static func duel(a: StringName, b: StringName, la: BattleAi.Level, lb: BattleAi.
 
 
 func _duels() -> void:
-	var count := 24
+	var count := 48  # heroes are compared between good players; tests/test_casual.gd looks after new ones
 	var wins: Dictionary[StringName, int] = {}
 	var seconds := 0.0
 	var timeouts := 0
@@ -120,7 +120,7 @@ func _duels() -> void:
 				continue
 			var won := 0
 			for i: int in count:
-				var sim := duel(a, b, BattleAi.Level.NORMAL, BattleAi.Level.NORMAL, i)
+				var sim := duel(a, b, BattleAi.Level.HARD, BattleAi.Level.HARD, i)
 				seconds += sim.time
 				timeouts += int(sim.time >= sim.limit)
 				won += int(sim.winner == 0)

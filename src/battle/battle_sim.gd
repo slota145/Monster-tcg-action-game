@@ -33,6 +33,7 @@ class Fighter:
 	var health := 0.0
 	var shield := 0.0
 	var shield_left := 0.0
+	var haste := 1.0
 	var charge := 0.0
 	var waits: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 	## Skill being cast, or -1.
@@ -249,7 +250,7 @@ func _step_fighter(f: Fighter) -> void:
 		_step_rush(f)
 	else:
 		var way := f.move.limit_length(1.0)
-		var pace := f.hero.speed * (0.6 if f.slow > 0.0 else 1.0) * (0.45 if f.casting >= 0 else 1.0)
+		var pace := f.hero.speed * (0.6 if f.slow > 0.0 else 1.0) * (0.45 if f.casting >= 0 else 1.0) * (f.haste if f.shield > 0.0 else 1.0)
 		f.at += way * pace * STEP
 		if f.casting >= 0:
 			f.cast_left -= STEP
@@ -348,6 +349,7 @@ func _release(f: Fighter, skill: Skill) -> void:
 		Skill.Kind.SHIELD:
 			f.shield = skill.damage
 			f.shield_left = skill.lasts
+			f.haste = skill.haste
 		Skill.Kind.STORM:
 			_zone(f, skill, f.at, 0.0, []).lasts = skill.lasts
 

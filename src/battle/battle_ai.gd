@@ -5,13 +5,18 @@ extends RefCounted
 
 enum Level { EASY, NORMAL, HARD }
 
-const REACTION: Array[float] = [0.55, 0.32, 0.16]
+const REACTION: Array[float] = [0.65, 0.42, 0.24]
 ## Aiming error in radians.
-const MISS: Array[float] = [0.30, 0.13, 0.05]
-const DODGES: Array[float] = [0.25, 0.65, 0.95]
-const PAUSE: Array[float] = [0.55, 0.16, 0.03]
+const MISS: Array[float] = [0.32, 0.22, 0.08]
+## Chance to notice a marked circle, a strong shot and a basic one.
+const SEES_ZONE: Array[float] = [0.25, 0.5, 0.8]
+const SEES_SHOT: Array[float] = [0.08, 0.25, 0.55]
+const SEES_BASIC: Array[float] = [0.0, 0.05, 0.2]
+## After getting out of the way it needs this long before it can do it again.
+const TIRED: Array[float] = [3.5, 2.0, 0.9]
+const PAUSE: Array[float] = [0.6, 0.42, 0.1]
 ## Chance to use a skill when it could.
-const EAGER: Array[float] = [0.35, 0.7, 0.95]
+const EAGER: Array[float] = [0.3, 0.35, 0.8]
 
 var me: BattleSim.Fighter
 var _sim: BattleSim
@@ -21,6 +26,9 @@ var _side := 1.0
 var _side_left := 0.0
 var _think := 0.0
 var _rest := 0.0
+## The danger being avoided, and since when no other can be.
+var _busy_with := -1
+var _fresh_at := 0.0
 var _seen := Vector2.ZERO
 var _seen_moving := Vector2.ZERO
 ## Dangers already noticed: id -> [time to react, will it dodge]
@@ -88,7 +96,7 @@ func _avoid() -> bool:
 		if _sim.fighters[zone.by].team == me.team:
 			continue
 		var from := me.at - zone.at
-		if from.length() > zone.radius + BattleSim.BODY + (1.5 if zone.lasts > 0.0 else 0.2) or not _reacts(zone.id):
+		if from.length() > zone.radius + BattleSim.BODY + (1.5 if zone.lasts > 0.0 else 0.2) or not _reacts(zone.id, SEES_ZONE[_level]):
 			continue
 		var out := from.normalized() if from.length() > 0.2 else Vector2.RIGHT.rotated(_dice.randf() * TAU)
 		if zone.skill.kind == Skill.Kind.LINE:
@@ -104,7 +112,7 @@ func _avoid() -> bool:
 			continue
 		var to := me.at - shot.at
 		var along := to.dot(shot.way)
-		if along < 0.0 or along > shot.left or absf(to.cross(shot.way)) > shot.skill.radius + BattleSim.BODY + 0.1 or not _reacts(shot.id):
+		if along < 0.0 or along > shot.left or absf(to.cross(shot.way)) > shot.skill.radius + BattleSim.BODY + 0.1 or not _reacts(shot.id, (SEES_SHOT if shot.skill.damage > 60.0 else SEES_BASIC)[_level]):
 			continue
 		var side := shot.way.orthogonal()
 		side *= -1.0 if to.dot(side) < 0.0 else 1.0
@@ -115,12 +123,19 @@ func _avoid() -> bool:
 	return false
 
 
-func _reacts(id: int) -> bool:
+func _reacts(id: int, chance: float) -> bool:
 	if not _noticed.has(id):
 		if _noticed.size() > 200:
 			_noticed.clear()
-		_noticed[id] = [_sim.time + REACTION[_level] * _dice.randf_range(0.8, 1.3), _dice.randf() < DODGES[_level]]
-	return _noticed[id][1] and _sim.time >= _noticed[id][0]
+		_noticed[id] = [_sim.time + REACTION[_level] * _dice.randf_range(0.8, 1.3), _dice.randf() < chance]
+	if not _noticed[id][1] or _sim.time < _noticed[id][0]:
+		return false
+	if id != _busy_with:
+		if _sim.time < _fresh_at:
+			return false
+		_busy_with = id
+	_fresh_at = _sim.time + TIRED[_level]
+	return true
 
 
 func _attack(foe: BattleSim.Fighter) -> void:
