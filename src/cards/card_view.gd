@@ -10,7 +10,10 @@ const FRAMES: Dictionary[Elements.Kind, String] = {
 	Elements.Kind.AIR: "powietrze", Elements.Kind.LIGHT: "swiatlo", Elements.Kind.DARK: "ciemnosc",
 }
 ## The part of a hero's picture shown on the card.
-const NEARER: Dictionary[StringName, Rect2] = {&"iskrak": Rect2(0.17, 0.0, 0.74, 0.74)}
+const NEARER: Dictionary[StringName, Rect2] = {
+	&"iskrak": Rect2(0.17, 0.0, 0.74, 0.74), &"glazomir": Rect2(0.12, 0.09, 0.76, 0.76), &"szkwalia": Rect2(0.05, 0.07, 0.7, 0.7),
+	&"perlosz": Rect2(0.07, 0.04, 0.82, 0.82), &"switka": Rect2(0.12, 0.03, 0.76, 0.76), &"zgliszcz": Rect2(0.15, 0.0, 0.66, 0.66),
+}
 ## The picture of a frame is bigger than the card, because ornaments stick out.
 const FRAME_BOX := Rect2(-6.7, -3.94, 163.4, 217.88)
 

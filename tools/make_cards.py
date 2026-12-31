@@ -1,11 +1,13 @@
 """Turns pictures from Gemini into the ones used by the game.
   art/ramki/<element>.jpg|png  ->  assets/cards/frames/<element>.png  (background and window cut out, put in place)
   art/karty/<card id>.jpg|png  ->  assets/cards/<card id>.jpg         (smaller)
+  art/arkusze/<name>.jpg|png  ->  six cards from one sheet (tools/make_sheet_prompts.py); art/karty/ goes first
   art/znaki/rewers|plomyk|znaki.jpg  ->  assets/cards/parts/back, flame and sign_<element>.png
 Usage: python3 tools/make_cards.py   Layout: tools/make_frame_prompts.py; prompts: docs/RAMKI_PROMPTY.md."""
 import os, sys
 import numpy as np
 from PIL import Image
+from make_sheet_prompts import SHEETS
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "assets", "cards")
@@ -125,9 +127,44 @@ def parts():
 parts()
 for name in sorted(os.listdir(os.path.join(ROOT, "art", "ramki"))):
     frame(os.path.join(ROOT, "art", "ramki", name), os.path.join(OUT, "frames", os.path.splitext(name)[0] + ".png"))
-for name in sorted(os.listdir(os.path.join(ROOT, "art", "karty"))):
-    p = Image.open(os.path.join(ROOT, "art", "karty", name)).convert("RGB")
+
+
+def art(p, card):
     side = min(p.size)
     p = p.crop(((p.width - side) // 2, (p.height - side) // 2, (p.width + side) // 2, (p.height + side) // 2)).resize((ART, ART), Image.LANCZOS)
-    save(p, os.path.join(OUT, os.path.splitext(name)[0] + ".jpg"), quality=93)
-    print(name, "-> card")
+    save(p, os.path.join(OUT, card + ".jpg"), quality=93)
+    print(card, "-> card")
+
+
+def sheet(source, cards):
+    """Cuts a sheet of 3 x 2 pictures along the lines of the key colour."""
+    p = Image.open(source).convert("RGB")
+    c = np.asarray(p).astype(int)
+    line = np.minimum(c[..., 0], c[..., 2]) - c[..., 1] > 110
+    h, w = line.shape
+    for i, card in enumerate(cards):
+        x, y = w * (2 * (i % 3) + 1) // 6, h * (2 * (i // 3) + 1) // 4
+        reach = w // 6 + w // 40
+        def edge(lines, start, step):
+            """Out from the middle of the picture until a whole line of the key colour."""
+            for n in range(int(w * 0.11), reach):
+                at = start + step * n
+                if at < 0 or at >= len(lines) or lines[at] > 0.8:
+                    return n
+            raise SystemExit(f"{source}: no line beside {card}, look at the sheet")
+        rows, cols = np.s_[y - w // 10:y + w // 10], np.s_[x - w // 10:x + w // 10]
+        across, down = line[rows].mean(axis=0), line[:, cols].mean(axis=1)
+        trim = w // 250  # the soft edge of the line
+        box = (x - edge(across, x, -1) + trim, y - edge(down, y, -1) + trim, x + edge(across, x, 1) - trim, y + edge(down, y, 1) - trim)
+        art(p.crop(box), card)
+
+
+def names(folder):
+    path = os.path.join(ROOT, "art", folder)
+    return [(os.path.splitext(n)[0], os.path.join(path, n)) for n in sorted(os.listdir(path))] if os.path.isdir(path) else []
+
+
+for name, path in names("arkusze"):
+    sheet(path, SHEETS[name][1])
+for name, path in names("karty"):
+    art(Image.open(path).convert("RGB"), name)
