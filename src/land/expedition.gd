@@ -11,6 +11,8 @@ static var current: Expedition
 var sim: LandSim
 ## What was caught: Collection.scan() results and {"id", "news"} of wisps.
 var caught: Array[Dictionary] = []
+## Sparks earned with the lantern.
+var earned := 0
 ## The words at the start were already said.
 var begun := false
 
@@ -50,6 +52,13 @@ static func _wisps(game: Dictionary, dice: RandomNumberGenerator) -> Array[Strin
 func catch_card(game: Dictionary, id: StringName) -> Dictionary:
 	var result := Collection.scan(game, id)
 	caught.append(result)
+	earned += Trade.SCAN
+	Trade.earn(game, Trade.SCAN)
+	if Cards.get_card(id).type == Cards.Type.HERO:
+		Errands.note(game, "scan")
+		Errands.note(game, "hero", String(id))
+	else:
+		Errands.note(game, "wisp")
 	return result
 
 

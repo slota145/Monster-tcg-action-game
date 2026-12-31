@@ -299,6 +299,10 @@ func _to_trip(winner: int) -> void:
 
 func _to_match(winner: int) -> void:
 	DuelMatch.current.record(places.x, places.y, winner)
+	if winner == 0:
+		for element: Elements.Kind in mine.elements:
+			Errands.note(Session.game, "round", str(element))
+		Session.save()
 	places = Vector2i(-1, -1)
 	get_tree().change_scene_to_file(Session.VERSUS)
 

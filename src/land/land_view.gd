@@ -15,6 +15,9 @@ const GROUND := Color("#35605f")
 
 var sim: LandSim
 var keeper: HeroBody
+## Bought at the market.
+var coat := Color("#7a3f5c")
+var flame := Color("#ffc65a")
 var bodies: Dictionary[int, Node3D] = {}
 var _things: Dictionary[String, Mesh] = {}
 var _poses: Dictionary[int, BattleSim.Fighter] = {}
@@ -387,23 +390,20 @@ func _creature(c: LandSim.Creature) -> void:
 
 
 func _keeper() -> void:
-	var hero := Heroes.Hero.new()
-	hero.id = &"latarnik"
-	hero.speed = LandSim.SPEED
-	keeper = HeroBody.new(hero)
+	keeper = HeroBody.keeper(coat, flame)
 	_me.health = 1.0
 	add_child(keeper)
-	_spot.light_color = Color("#ffd28a")
+	_spot.light_color = flame.lerp(Color.WHITE, 0.25)
 	_spot.spot_range = 14.0
 	_spot.spot_attenuation = 0.35
 	_spot.spot_angle_attenuation = 0.6
 	_spot.spot_angle = rad_to_deg(LandSim.WIDE) + 5.0
 	_spot.light_energy = 0.0
 	add_child(_spot)
-	_glow_light.light_color = Color("#ffb060")
+	_glow_light.light_color = flame
 	_glow_light.omni_range = 5.5
 	add_child(_glow_light)
-	_cone_mark = _mark(LandSim.REACH, Color("#ffd98a"), 1)
+	_cone_mark = _mark(LandSim.REACH, flame.lerp(Color.WHITE, 0.2), 1)
 	var look := _cone_mark.material_override as ShaderMaterial
 	look.set_shader_parameter("half_angle", LandSim.WIDE)
 	look.set_shader_parameter("strength", 0.3)

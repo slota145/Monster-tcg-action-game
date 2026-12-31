@@ -11,6 +11,7 @@ const MOON := Vector3(0.12, 0.27, -1.0)
 
 @export var view := View.MENU
 
+var colossus: Colossus
 var _camera := Camera3D.new()
 var _environment := Environment.new()
 var _moonlight := DirectionalLight3D.new()
@@ -22,7 +23,7 @@ var _noise := FastNoiseLite.new()
 func _ready() -> void:
 	_noise.frequency = 1.0
 	_light()
-	var colossus := Colossus.new()
+	colossus = Colossus.new()
 	add_child(colossus)
 	_lamp(colossus, Vector3(2.0, 18.3, 3.2), 11.0, 5.0)
 	_lamp(colossus, Vector3(-5.0, 18.3, 3.0), 10.0, 4.0)
@@ -43,6 +44,11 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_frame)
 	Settings.events.graphics_changed.connect(_apply_quality)
 	_apply_quality()
+
+
+## Where a point of the world is on the screen.
+func on_screen(at: Vector3) -> Vector2:
+	return _camera.unproject_position(at)
 
 
 func _process(delta: float) -> void:

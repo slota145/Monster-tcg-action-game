@@ -174,3 +174,10 @@ for i in range(int(N / R / 1.7)):
 for d, g in ((0.37, 0.3), (0.61, 0.22), (0.97, 0.15)):
     mix += g * np.roll(mix[::-1], int(d * R), axis=1)
 write_music("valley_night.ogg", mix * 0.55 / np.abs(mix).max())
+
+# The market.
+x = np.zeros(length(0.9))
+for i, tone in enumerate((88, 93, 97, 100)):
+    t = np.arange(length(0.9) - length(i * 0.055)) / R
+    x[length(i * 0.055):] += (np.sin(2 * np.pi * hz(tone) * t) + 0.5 * np.sin(2 * np.pi * hz(tone) * 2.76 * t)) * np.exp(-t * 14)
+effect("coins", x, 1.0, 0.35)

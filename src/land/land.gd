@@ -31,6 +31,8 @@ func _ready() -> void:
 	sim.move = Vector2.ZERO
 	sim.light(false)
 	view = LandView.new(sim)
+	view.coat = Trade.coat_color(Session.game)
+	view.flame = Trade.flame_color(Session.game)
 	add_child(view)
 	hud.sim = sim
 	hud.view = view
@@ -237,6 +239,8 @@ func ask_home() -> void:
 		window.body.add_child(UiTheme.label("Tym razem nic. Echa jeszcze się z Ciebie śmieją.", 23, UiTheme.SOFT))
 	for result: Dictionary in trip.caught:
 		window.body.add_child(UiTheme.label("%s: %s" % [Cards.get_card(result["id"]).title, prize_words(result)], 24))
+	if trip.earned:
+		window.body.add_child(UiTheme.label("Zarobione iskierki: %d" % trip.earned, 24, UiTheme.GOLD))
 	var b := UiTheme.button("Wracam na targ", true)
 	b.pressed.connect(go_home)
 	window.body.add_child(b)
@@ -245,6 +249,8 @@ func ask_home() -> void:
 
 func go_home() -> void:
 	Expedition.current = null
+	if not trip.caught.is_empty():
+		Trade.restock(Session.game)
 	Session.game["trips"] = int(Session.game.get("trips", 0)) + 1
 	Session.save()
 	get_tree().change_scene_to_file(Session.MARKET)

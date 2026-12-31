@@ -18,7 +18,14 @@ var _shield := MeshInstance3D.new()
 var _aura := Node3D.new()
 
 
-func _init(hero: Heroes.Hero) -> void:
+## Clothes of the keeper being built.
+var _coat: Color
+var _flame: Color
+
+
+func _init(hero: Heroes.Hero, coat := Color("#7a3f5c"), flame := Color("#ffc65a")) -> void:
+	_coat = coat
+	_flame = flame
 	_hero = hero
 	add_child(_tilt)
 	match hero.id:
@@ -45,6 +52,14 @@ func _init(hero: Heroes.Hero) -> void:
 	_shield.visible = false
 	_shield.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_shield)
+
+
+## The player with their lantern.
+static func keeper(coat: Color, flame: Color) -> HeroBody:
+	var hero := Heroes.Hero.new()
+	hero.id = &"latarnik"
+	hero.speed = 6.0
+	return HeroBody.new(hero, coat, flame)
 
 
 ## Moves the parts. `moving` = meters per second, along the ground.
@@ -348,11 +363,11 @@ func _make_aura(level: int) -> void:
 
 ## The player on an expedition: a small figure in a wide hooded coat, with a lantern on a hooked stick.
 func _make_latarnik() -> void:
-	var coat := _look(Color("#7a3f5c"))
+	var coat := _look(_coat)
 	var lining := _look(Color("#3a2a4c"))
 	var scarf := _look(Color("#e0a04a"))
 	var skin := _look(Color("#e8c0a0"))
-	var glow := _look(Color("#ffc65a"), 2.6)
+	var glow := _look(_flame, 2.6)
 	var body := _joint("body", Vector3(0, 0.6, 0))
 	_solid(body, _cone(0.52, 0.2, 0.95, 7), Vector3(0, 0.22, 0), coat)
 	_solid(body, _cone(0.27, 0.21, 0.16, 8), Vector3(0, 0.66, 0), scarf)

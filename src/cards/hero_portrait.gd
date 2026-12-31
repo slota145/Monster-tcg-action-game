@@ -1,25 +1,42 @@
 class_name HeroPortrait
 extends SubViewport
-## Takes one picture of a hero's model for their card and keeps it.
+## Takes one picture of a model (a hero, somebody from the market, the player) and keeps it.
 
 static var _made: Dictionary[StringName, HeroPortrait] = {}
 
 
 static func get_picture(id: StringName) -> Texture2D:
-	if not _made.has(id):
-		var portrait := HeroPortrait.new(id)
-		_made[id] = portrait
+	return _take(id, func() -> Node3D: return HeroBody.new(Heroes.get_hero(id)))
+
+
+static func get_folk(id: StringName) -> Texture2D:
+	return _take("folk_" + id, func() -> Node3D: return Folk.new(id))
+
+
+## The player in this coat and with this flame.
+static func get_keeper(coat: Color, flame: Color) -> Texture2D:
+	var key := StringName("keeper_%s_%s" % [coat.to_html(), flame.to_html()])
+	for old: StringName in _made.keys():  # only the last one is worth keeping
+		if old.begins_with("keeper_") and old != key:
+			_made[old].queue_free()
+			_made.erase(old)
+	return _take(key, func() -> Node3D: return HeroBody.keeper(coat, flame))
+
+
+static func _take(key: StringName, make: Callable) -> Texture2D:
+	if not _made.has(key):
+		var portrait := HeroPortrait.new(make.call(), key == &"zgliszcz")
+		_made[key] = portrait
 		Session.add_child(portrait)
-	return _made[id].get_texture()
+	return _made[key].get_texture()
 
 
-func _init(id: StringName) -> void:
+func _init(body: Node3D, big := false) -> void:
 	size = Vector2i(330, 350)
 	own_world_3d = true
 	transparent_bg = true
 	msaa_3d = Viewport.MSAA_4X
 	render_target_update_mode = SubViewport.UPDATE_ONCE
-	var body := HeroBody.new(Heroes.get_hero(id))
 	body.rotation.y = deg_to_rad(-52.0)
 	add_child(body)
 	var sun := DirectionalLight3D.new()
@@ -40,6 +57,6 @@ func _init(id: StringName) -> void:
 	add_child(world)
 	var camera := Camera3D.new()
 	camera.fov = 30.0
-	camera.position = Vector3(0, 1.75, 5.0) if id != &"zgliszcz" else Vector3(0, 2.1, 6.4)
+	camera.position = Vector3(0, 1.75, 5.0) if not big else Vector3(0, 2.1, 6.4)
 	camera.rotation_degrees.x = -7.0
 	add_child(camera)

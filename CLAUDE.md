@@ -32,6 +32,13 @@
 - Każda istota wymaga innego podejścia. Po zmianie liczb uruchom `tests/test_land.gd`: gra tam też gracz
   ze spóźnionym refleksem (`casual_keeper.gd`). Rośliny i skały: `tools/blender/make_land.py`.
 
+## Targ
+
+- `src/market/`: zasady to `trade.gd` (iskierki, stragan, stroje), `errands.gd` (zlecenia) i `rivals.gd` (rywale, gwiazdki);
+  reszta to okna i `folk.gd` (postacie z brył). Wynik meczu rozlicza tylko `DuelMatch.settle()`.
+- Nowy klucz w zapisie gry dodajemy w `prepare()` danej klasy, żeby stare zapisy działały (`Session._prepare()`).
+  Po zmianie cen uruchom `tests/test_market.gd`.
+
 ## Aktualizacje
 
 - Push na domyślną gałąź: CI testuje, buduje i publikuje wydanie `nightly`; gracze pobierają paczkę z menu.

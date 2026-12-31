@@ -1,6 +1,7 @@
 class_name ArenaWindow
 extends WindowPanel
-## The gate of the arena: how good the rival is, a match for a card, or a single training fight.
+## The gate of the arena: a quick match with anybody who is there, or a single training fight.
+## People with stages and stars: RivalsWindow.
 
 const Battle := preload("res://src/battle/battle.gd")
 
@@ -11,7 +12,7 @@ static var _trainee := 0
 func _init() -> void:
 	super("Arena", 860.0)
 	_choice("Poziom", ["Łatwy", "Normalny", "Trudny"], _level, func(i: int) -> void: _level = i)
-	body.add_child(UiTheme.label("Mecz: 3 bohaterów, do dwóch wygranych rund. Zwycięzca wybiera kartę!", 22, UiTheme.SOFT))
+	body.add_child(UiTheme.label("Szybki mecz z kimś przypadkowym: 3 bohaterów, do dwóch wygranych rund.", 22, UiTheme.SOFT))
 	var fight := UiTheme.button("Graj mecz", true)
 	fight.add_theme_font_size_override("font_size", 30)
 	fight.pressed.connect(start_match)

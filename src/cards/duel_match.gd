@@ -6,22 +6,13 @@ extends RefCounted
 const WINS := 2
 
 
-class Rival:
-	extends RefCounted
-	var title: String
-	var says: String
-	var favourite: StringName
-	func _init(name_text: String, words: String, hero: StringName) -> void:
-		title = name_text
-		says = words
-		favourite = hero
-
-
 ## The match being played, or null.
 static var current: DuelMatch
 
 var level := BattleAi.Level.NORMAL
-var rival: Rival
+var rival: Rivals.Rival
+## 0-3 = a stage against this rival; -1 = a match with somebody met in the arena.
+var stage := -1
 var mine: Array[Heroes.Hero] = []
 var theirs: Array[Heroes.Hero] = []
 var arenas: Array[StringName] = []
@@ -35,30 +26,23 @@ var settled := false
 var _dice := RandomNumberGenerator.new()
 
 
-static func rivals() -> Array[Rival]:
-	return [
-		Rival.new("Kapitan Szprot", "Mewy mówią, że przegrasz. A mewy wiedzą wszystko.", &"perlosz"),
-		Rival.new("Cesia od Lamp", "Tylko nie zgaś mi latarni, dobrze?", &"switka"),
-		Rival.new("Stary Mruk", "Hm.", &"glazomir"),
-		Rival.new("Profesor Pył", "Według obliczeń wygram. Obliczenia robiłem wczoraj, po obiedzie.", &"zgliszcz"),
-		Rival.new("Bliźniaki Trach", "Jesteśmy dwoje, ale walczymy na zmianę!", &"szkwalia"),
-		Rival.new("Jagna Podpałka", "Nie martw się, brwi odrastają.", &"iskrak"),
-	]
-
-
-func _init(game: Dictionary, rival_level: BattleAi.Level, random_seed := 0) -> void:
+## Against somebody by chance; with `who` against them, in one of their stages (`rival_level` does not matter then).
+func _init(game: Dictionary, rival_level: BattleAi.Level, random_seed := 0, who: Rivals.Rival = null, their_stage := 0) -> void:
 	_dice.seed = random_seed if random_seed else randi()
 	level = rival_level
 	for id: StringName in Collection.team(game):
 		mine.append(Collection.hero(game, id))
-	rival = rivals()[_dice.randi() % rivals().size()]
-	var names := Heroes.IDS.duplicate()
-	names.erase(rival.favourite)
-	var team: Array[StringName] = [rival.favourite]
-	while team.size() < 3:
-		team.append(names.pop_at(_dice.randi() % names.size()))
-	for id: StringName in team:
-		theirs.append(_random_set(id))
+	var strong := 1
+	rival = who
+	if who:
+		stage = their_stage
+		level = Rivals.ai_level(who.id, stage)
+		strong = Rivals.hero_level(who.id, stage)
+	else:
+		var open := Rivals.open_ones(game)
+		rival = open[_dice.randi() % open.size()]
+	for id: StringName in rival.team:
+		theirs.append(_random_set(id, strong))
 	var places := Arenas.IDS.duplicate()
 	for i: int in 3:
 		arenas.append(places.pop_at(_dice.randi() % places.size()))
@@ -105,8 +89,49 @@ func winner() -> int:
 	return -1 if score[0] == score[1] else (0 if score[0] > score[1] else 1)
 
 
+## Would this result give a star?
+func new_star(game: Dictionary) -> bool:
+	return winner() == 0 and stage >= 0 and stage == Rivals.stars(game, rival.id)
+
+
+## Sparks for this result.
+func pay(game: Dictionary, no_card := false) -> int:
+	var sparks: int = [Trade.DRAW, Trade.WIN[level], Trade.LOSS][winner() + 1]
+	if winner() == 0:
+		sparks += (Trade.NO_CARD if no_card else 0) + (Rivals.STAR_PAY[stage] if new_star(game) else 0)
+	return sparks
+
+
+## Everything a finished match changes in the saved game, once. `no_card` = there was nothing to choose from.
+## Returns {"sparks", "star": bool}.
+func settle(game: Dictionary, no_card := false) -> Dictionary:
+	if settled:
+		return {"sparks": 0, "star": false}
+	settled = true
+	var how := winner()
+	var key: String = ["match_draws", "match_wins", "match_losses"][how + 1]
+	game[key] = int(game.get(key, 0)) + 1
+	var sparks := pay(game, no_card)
+	var star := new_star(game)
+	if star:
+		Rivals.beaten(game, rival.id, stage)
+	if how == 0:
+		Errands.note(game, "match")
+	Errands.note(game, "rival", String(rival.id))
+	Trade.earn(game, sparks)
+	Trade.restock(game)
+	return {"sparks": sparks, "star": star}
+
+
+## Counts as lost and pays nothing.
+func give_up(game: Dictionary) -> void:
+	if not settled:
+		settled = true
+		game["match_losses"] = int(game.get("match_losses", 0)) + 1
+
+
 ## A sensible random set: the hero's own cards with some changed.
-func _random_set(id: StringName) -> Heroes.Hero:
+func _random_set(id: StringName, strong: int) -> Heroes.Hero:
 	var own := Heroes.get_hero(id).own
 	var skills := own.slice(0, 3)
 	var weapons: Array[StringName] = [&""]
@@ -120,4 +145,4 @@ func _random_set(id: StringName) -> Heroes.Hero:
 			weapons.append(card_id)
 	var set_of: Array[StringName] = skills
 	set_of.append(own[3])
-	return Heroes.with_cards(id, set_of, weapons[_dice.randi() % weapons.size()])
+	return Heroes.with_cards(id, set_of, weapons[_dice.randi() % weapons.size()], strong)

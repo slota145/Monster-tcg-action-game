@@ -37,7 +37,7 @@ func _notification(what: int) -> void:
 
 func start_new(player: String) -> bool:
 	game = SaveFiles.new_game(player)
-	Collection.prepare(game)
+	_prepare()
 	if save():
 		return true
 	game = {}
@@ -47,9 +47,17 @@ func start_new(player: String) -> bool:
 func open(id: String) -> bool:
 	game = SaveFiles.read(id)
 	if not game.is_empty():
-		Collection.prepare(game)
+		_prepare()
 	_since_save = 0.0
 	return not game.is_empty()
+
+
+## Fills in what older saves do not have.
+func _prepare() -> void:
+	Collection.prepare(game)
+	Rivals.prepare(game)
+	Trade.prepare(game)
+	Errands.prepare(game)
 
 
 func save() -> bool:

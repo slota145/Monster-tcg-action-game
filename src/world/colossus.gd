@@ -24,6 +24,12 @@ func _ready() -> void:
 	_pose()
 
 
+## Puts somebody on its back, between the stalls; `at` in the space of the colossus at rest.
+func carry(node: Node3D, at: Vector3) -> void:
+	node.position = at - _rest["body"] - _rest["market"]
+	_parts["market"].add_child(node)
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	_pose()

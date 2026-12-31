@@ -13,7 +13,7 @@ func _ready() -> void:
 	if args[2] not in ["menu_first", "new_game"]:
 		for player: String in ["Zdzisia", "Kapitan Mewa"]:
 			Session.start_new(player)
-		if args[2] not in ["market", "arena", "cards", "versus", "reward", "levels"] and not args[2].begins_with("land"):
+		if args[2] not in ["market", "arena", "cards", "versus", "reward", "levels", "stall", "tailor", "errands", "rivals"] and not args[2].begins_with("land"):
 			Session.game = {}
 	var fight := args[2].begins_with("fight")
 	if args[2] in ["versus", "reward"]:
@@ -35,7 +35,7 @@ func _ready() -> void:
 		Collection.set_hero(Session.game, 0, &"zgliszcz")
 		Collection.set_hero(Session.game, 1, &"perlosz")
 		Collection.set_hero(Session.game, 2, &"switka")
-	var places := {"market": Session.MARKET, "arena": Session.MARKET, "cards": Session.CARDS, "versus": Session.VERSUS, "reward": Session.VERSUS, "levels": Session.CARDS}
+	var places := {"market": Session.MARKET, "stall": Session.MARKET, "tailor": Session.MARKET, "errands": Session.MARKET, "rivals": Session.MARKET, "arena": Session.MARKET, "cards": Session.CARDS, "versus": Session.VERSUS, "reward": Session.VERSUS, "levels": Session.CARDS}
 	get_tree().change_scene_to_file(Session.BATTLE if fight else Session.LAND if args[2].begins_with("land") else places.get(args[2], Session.MENU))
 	for i: int in 3:
 		await get_tree().process_frame
@@ -45,6 +45,26 @@ func _ready() -> void:
 	if args[2].begins_with("land") and args[2] != "land_welcome":
 		await _land(menu, args[2])
 	match args[2]:
+		"stall":
+			Trade.restock(Session.game, 3)
+			var window := StallWindow.new()
+			menu.call("open", window)
+			window.pick(Trade.stall(Session.game)[0])
+		"tailor":
+			Session.game["sparks"] = 700
+			var window := TailorWindow.new()
+			menu.call("open", window)
+			window.pick(&"granat")
+			window.pick(&"lod")
+		"errands":
+			for i: int in 3:
+				Session.game["errands"][0]["have"] = Session.game["errands"][0]["need"]
+			menu.call("open", ErrandsWindow.new())
+		"rivals":
+			Session.game["stars"].merge({"szprot": 3, "cesia": 1, "mruk": 4, "pyl": 2}, true)
+			var window := RivalsWindow.new()
+			menu.call("open", window)
+			window.choose(&"szprot")
 		"levels": menu.call("choose", 0, -1)
 		"versus": menu.call("choose", 1)
 		"arena": menu.call("open", ArenaWindow.new())

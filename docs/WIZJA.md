@@ -68,7 +68,7 @@ Targ -> wyprawa do krainy -> skan -> nowa lub mocniejsza karta -> pojedynek
   Każdy gatunek wymaga innego podejścia.
 - Pierwszy skan daje kartę i zestaw bohatera. Kolejne dają poziomy: 2, 3, 4 i 5 po 3, 6, 10 i 15 skanach.
   Poziom to +2% zdrowia i +1,25% mocy oraz jeden płomyk krążący wokół bohatera (na 5. także złoty krąg).
-  Rywale poziomów nie mają.
+  Rywale mają poziomy dopiero w ostatnich etapach (niżej).
 - Latarnia jest magiczna: pełna daje 12 s światła, a zgaszona ładuje się sama, coraz szybciej (od zera do pełna ok. 5 s).
   Wyczerpana do zera zapala się znów od 1/4. Dwie stare latarnie ładują ją od razu i po 40 s palą się ponownie.
   Oleju nie ma (decyzja autorska: frustrował). Wyprawę kończy gracz albo brak istot do złapania.
@@ -76,6 +76,16 @@ Targ -> wyprawa do krainy -> skan -> nowa lub mocniejsza karta -> pojedynek
   światła, Świtka leci do latarni, Zgliszcz żąda pojedynku.
 - Na wyprawie są 4 istoty, najwyżej 2 nowe.
 - Rozumne istoty mogą zażądać przysługi lub pojedynku, zanim zgodzą się na skan.
+
+## Targ (propozycja)
+
+- Waluta: iskierki. Za skan 10, za wygrany mecz 40/60/90, za remis 25, za przegrany 15, za poddany nic. Do tego zlecenia i gwiazdki.
+- Fela sprzedaje 3 karty (bez bohaterów: ci są tylko do skanowania), nowe po każdej wyprawie i każdym meczu.
+- Mistrz Igiełka ma płaszcze i płomienie latarni. To sam wygląd, bez mocy.
+- Ciotka Plotka daje 3 zlecenia naraz, bez limitu czasu. Niewygodne można od razu zamienić.
+- Siedmioro rywali: każdy ma stałą trójkę bohaterów i 4 etapy (łatwy, normalny, trudny, trudny z bohaterami na poziomie 4).
+  Pierwsza wygrana w etapie daje gwiazdkę. Mistrzyni Oktawia czeka na tych, którzy pokonali wszystkich pozostałych.
+- Arena zostaje na szybki mecz z kimś przypadkowym i trening.
 
 ## Pierwsza grywalna wersja (propozycja)
 
@@ -90,5 +100,5 @@ około 20 umiejętności, 2 supermoce, 3 bronie i 4 rywali.
 4. Karty, składanie zestawu i mecz do 2 wygranych (**gotowe do sprawdzenia**; obrazki: `docs/KARTY_PROMPTY.md`).
    Mecz daje umiejętności, supermoce i bronie. Bohaterów zdobywa się tylko skanowaniem.
 5. Kraina i skanowanie (**gotowe do sprawdzenia**: Dolina Szeptów, 6 istot, 2 echa umiejętności na wyprawę).
-6. Targ, rywale i reszta zawartości pierwszej wersji.
+6. Targ, kupcy i rywale (**gotowe do sprawdzenia**). Do pierwszej wersji brakuje jeszcze 2 bohaterów i obrazków kart.
 7. 2v2, potem 3v3. Następnie kolejne krainy i fabuła.

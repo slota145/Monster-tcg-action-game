@@ -10,6 +10,8 @@ var _pick := -1
 var _fight: Button
 var _mine: Array[CardView] = []
 var _window: WindowPanel
+## What the finished match paid.
+var _pay := {}
 
 
 func _ready() -> void:
@@ -81,13 +83,25 @@ func _team(name_text: String, heroes: Array[Heroes.Hero], used: Array[int], mine
 	var box := VBoxContainer.new()
 	var words := UiTheme.label(name_text, 28, UiTheme.GOLD if mine else UiTheme.RED)
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(words)
+	if mine:
+		box.add_child(words)
+	else:
+		var line := HBoxContainer.new()
+		line.alignment = BoxContainer.ALIGNMENT_CENTER
+		var face := TextureRect.new()
+		face.texture = HeroPortrait.get_folk(duel.rival.id)
+		face.custom_minimum_size = Vector2(90, 96)
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		line.add_child(face)
+		line.add_child(words)
+		box.add_child(line)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	box.add_child(row)
 	for i: int in heroes.size():
 		var view := CardView.new(Cards.get_card(heroes[i].id), 262.0 if mine else 210.0)
-		view.level = heroes[i].level if mine else 0
+		view.level = heroes[i].level if mine or heroes[i].level > 1 else 0
 		view.dimmed = i in used
 		row.add_child(view)
 		if mine:
@@ -124,9 +138,11 @@ func fight() -> void:
 func _show_end() -> void:
 	var winner := duel.winner()
 	if not duel.settled and winner != 0:
-		_settle("match_losses" if winner == 1 else "match_draws")
+		_settle()
 	_middle(["Remis!", "Mecz wygrany!", "Mecz przegrany"][winner + 1], 64, UiTheme.GOLD, true)
 	_middle("%d : %d   przeciwko: %s" % [duel.score[0], duel.score[1], duel.rival.title], 26, UiTheme.SOFT)
+	if winner >= 0:
+		_middle("„%s”" % (duel.rival.loses if winner == 0 else duel.rival.wins), 21, UiTheme.SOFT)
 	var gifts: Array[StringName] = []
 	if winner == 0 and not duel.settled:
 		var dice := RandomNumberGenerator.new()
@@ -135,11 +151,12 @@ func _show_end() -> void:
 	if gifts.is_empty():
 		if winner == 0:
 			if not duel.settled:
-				_settle("match_wins")
-			_middle("Masz już wszystkie karty z targu. Reszta czeka w dolinie: weź latarnię!", 24)
+				_settle(true)
+			_middle("Masz już wszystkie karty z targu. Zamiast karty dostajesz więcej iskierek!", 24)
+		_show_pay()
 		_go_home()
 		return
-	_middle("Wybierz jedną kartę", 28)
+	_middle("Wybierz jedną kartę. Do tego iskierki: %d%s" % [duel.pay(Session.game), " i nowa gwiazdka!" if duel.new_star(Session.game) else ""], 26, UiTheme.GOLD)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 26)
@@ -165,16 +182,20 @@ func _show_end() -> void:
 		if duel.settled:
 			return
 		Collection.add(Session.game, gifts[_pick])
-		_settle("match_wins")
-		UiSound.play("win")
+		_settle()
+		UiSound.play("coins")
 		home())
 	_rows.add_child(take)
 
 
-func _settle(key: String) -> void:
-	duel.settled = true
-	Session.game[key] = int(Session.game.get(key, 0)) + 1
+func _settle(no_card := false) -> void:
+	_pay = duel.settle(Session.game, no_card)
 	Session.save()
+
+
+func _show_pay() -> void:
+	if not _pay.is_empty():
+		_middle("Iskierki: +%d%s" % [_pay["sparks"], "      Nowa gwiazdka!" if _pay["star"] else ""], 28, UiTheme.GOLD)
 
 
 func _go_home() -> void:
@@ -194,10 +215,11 @@ func ask_to_leave() -> void:
 	if _window or duel.over():
 		return
 	_window = WindowPanel.new("Poddać mecz?", 560.0)
-	_window.body.add_child(UiTheme.label("Będzie się liczył jako przegrany.", 22, UiTheme.SOFT))
+	_window.body.add_child(UiTheme.label("Będzie się liczył jako przegrany, bez iskierek.", 22, UiTheme.SOFT))
 	var yes := UiTheme.button("Tak, poddaję")
 	yes.pressed.connect(func() -> void:
-		_settle("match_losses")
+		duel.give_up(Session.game)
+		Session.save()
 		home())
 	_window.body.add_child(yes)
 	_window.add_back("Gram dalej").theme_type_variation = "Gold"
