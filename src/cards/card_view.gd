@@ -5,6 +5,15 @@ extends Button
 ## (prompts: docs/KARTY_PROMPTY.md); until then heroes show their model and skills their sign.
 
 const SHAPE := Vector2(150, 210)
+## Painted frames, assets/cards/frames/<name>.png (tools/make_cards.py); an element without one is drawn in code.
+const FRAMES: Dictionary[Elements.Kind, String] = {
+	Elements.Kind.NONE: "neutralna", Elements.Kind.FIRE: "ogien", Elements.Kind.WATER: "woda", Elements.Kind.EARTH: "ziemia",
+	Elements.Kind.AIR: "powietrze", Elements.Kind.LIGHT: "swiatlo", Elements.Kind.DARK: "ciemnosc",
+}
+## The part of a hero's picture shown on the card.
+const NEARER: Dictionary[StringName, Rect2] = {&"iskrak": Rect2(0.17, 0.0, 0.74, 0.74)}
+## The picture of a frame is bigger than the card, because ornaments stick out.
+const FRAME_BOX := Rect2(-6.7, -3.94, 163.4, 217.88)
 
 var card: Cards.Card
 var chosen := false:
@@ -23,11 +32,18 @@ var level := 0:
 		queue_redraw()
 ## Words on an empty place.
 var empty_text := ""
+## The part of the picture that is shown (0-1): nearer, so that a hero can be recognised on a small card.
+var part := Rect2(0, 0, 1, 1)
 var _art: Texture2D
+var _frame: Texture2D
+## Of the second element.
+var _other_frame: Texture2D
 
 
 func _init(shown: Cards.Card, height := 210.0) -> void:
 	card = shown
+	if card:
+		part = NEARER.get(card.id, part)
 	custom_minimum_size = SHAPE * (height / SHAPE.y)
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	focus_mode = Control.FOCUS_NONE
@@ -38,7 +54,10 @@ func _init(shown: Cards.Card, height := 210.0) -> void:
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if card:
+		_frame = frame(card.elements[0])
+		_other_frame = frame(card.elements[-1]) if card.elements.size() > 1 else null
 		_art = art(card.id)
 		if _art == null and card.type == Cards.Type.HERO:
 			_art = HeroPortrait.get_picture(card.id)
@@ -52,6 +71,11 @@ static func art(id: StringName) -> Texture2D:
 	return null
 
 
+static func frame(element: Elements.Kind) -> Texture2D:
+	var path := "res://assets/cards/frames/%s.png" % FRAMES[element]
+	return load(path) if ResourceLoader.exists(path) else null
+
+
 func _draw() -> void:
 	var k := size.y / SHAPE.y
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * k)
@@ -60,6 +84,9 @@ func _draw() -> void:
 		_shape(whole.grow(-2), 16.0, Color(UiTheme.NIGHT, 0.75))
 		_edge(whole.grow(-3), 16.0, UiTheme.GOLD if chosen else UiTheme.LINE, 3.0)
 		_text(empty_text, Vector2(0, 112), 20, UiTheme.SOFT)
+		return
+	if _frame:
+		_draw_painted()
 		return
 	var color := card.color()
 	var second := Elements.COLORS[card.elements[-1]]
@@ -87,9 +114,56 @@ func _draw() -> void:
 		big -= 1
 	_text(card.title, Vector2(0, 166), big, Color.WHITE, UiTheme.TITLE_FONT)
 	_text(Cards.TYPE_NAMES[card.type], Vector2(0, 183), 13, UiTheme.SOFT)
+	_marks(201.0)
+	_edge(whole.grow(-1), 16.0, UiTheme.GOLD if chosen else color, 3.0)
+	if dimmed:
+		_shape(whole, 16.0, Color(0.04, 0.03, 0.10, 0.68))
+
+
+func _draw_painted() -> void:
+	self_modulate = Color(0.36, 0.33, 0.46) if dimmed else Color.WHITE
+	if chosen:
+		_shape(Rect2(Vector2.ZERO, SHAPE).grow(5), 18.0, UiTheme.GOLD)
+	var window := Rect2(12, 12, 126, 131)
+	var second := Elements.COLORS[card.elements[-1]]
+	draw_rect(window, second.darkened(0.8))
+	if _art:
+		var piece := Rect2(part.position * _art.get_size(), part.size * _art.get_size()) if art(card.id) else Rect2(Vector2.ZERO, _art.get_size())
+		var side := minf(piece.size.x / window.size.x, piece.size.y / window.size.y)
+		draw_texture_rect_region(_art, window, Rect2(piece.position + Vector2((piece.size.x - window.size.x * side) * 0.5, 0), window.size * side))
+	else:
+		for i: int in 4:
+			draw_circle(window.get_center(), 60.0 - i * 14.0, Color(second, 0.13))
+		if card.skill:
+			SkillSymbol.draw(self, card.skill, window.get_center(), 34.0, Color.WHITE)
+		elif card.type == Cards.Type.WEAPON:
+			_weapon(window.get_center())
+	draw_texture_rect(_frame, FRAME_BOX, false)
+	if _other_frame:  # the first frame flows into the second one
+		var left := FRAME_BOX.position.x
+		var steps: Array[float] = [0.38, 0.62, 1.0]
+		for i: int in 2:
+			var a := steps[i]
+			var b := steps[i + 1]
+			var points := PackedVector2Array()
+			var uvs := PackedVector2Array([Vector2(a, 0), Vector2(b, 0), Vector2(b, 1), Vector2(a, 1)])
+			for uv: Vector2 in uvs:
+				points.append(Vector2(left, FRAME_BOX.position.y) + uv * FRAME_BOX.size)
+			var from_color := Color(1, 1, 1, float(i))
+			draw_polygon(points, PackedColorArray([from_color, Color.WHITE, Color.WHITE, from_color]), uvs, _other_frame)
+	var big := 22
+	while big > 12 and UiTheme.TITLE_FONT.get_string_size(card.title, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > 122.0:
+		big -= 1
+	_text(card.title, Vector2(0, 169), big, Color.WHITE, UiTheme.TITLE_FONT)
+	_text(Cards.TYPE_NAMES[card.type], Vector2(0, 183), 13, UiTheme.SOFT)
+	_marks(199.0)
+
+
+## Flames of rarity, signs of elements and the level.
+func _marks(low: float) -> void:
 	var flames := card.rarity + 1
 	for i: int in flames:
-		_flame(Vector2(SHAPE.x * 0.5 + (i - (flames - 1) * 0.5) * 15.0, 201), 5.5)
+		_flame(Vector2(SHAPE.x * 0.5 + (i - (flames - 1) * 0.5) * 15.0, low), 5.5)
 	for i: int in card.elements.size():
 		if card.elements[i] != Elements.Kind.NONE:
 			_gem(Vector2(21 + i * 23, 21), card.elements[i])
@@ -97,10 +171,7 @@ func _draw() -> void:
 		var at := Vector2(SHAPE.x - 24, 24)
 		draw_circle(at, 15.5, UiTheme.NIGHT)
 		draw_arc(at, 14.0, 0, TAU, 24, UiTheme.GOLD, 2.5, true)
-		draw_string(UiTheme.TITLE_FONT, at + Vector2(-15, 8), str(level), HORIZONTAL_ALIGNMENT_CENTER, 30, 23, UiTheme.GOLD)
-	_edge(whole.grow(-1), 16.0, UiTheme.GOLD if chosen else color, 3.0)
-	if dimmed:
-		_shape(whole, 16.0, Color(0.04, 0.03, 0.10, 0.68))
+		_write(UiTheme.TITLE_FONT, at + Vector2(-15, 8), str(level), 30.0, 23, UiTheme.GOLD)
 
 
 static func _corners(box: Rect2, cut: float) -> PackedVector2Array:
@@ -125,7 +196,15 @@ func _edge(box: Rect2, cut: float, color: Color, width: float) -> void:
 
 
 func _text(words: String, at: Vector2, big: int, color: Color, font: Font = UiTheme.TEXT_FONT) -> void:
-	draw_string(font, at, words, HORIZONTAL_ALIGNMENT_CENTER, SHAPE.x, big, color)
+	_write(font, at, words, SHAPE.x, big, color)
+
+
+## Letters in their real size; scaled ones would be blurred on big cards.
+func _write(font: Font, at: Vector2, words: String, wide: float, big: int, color: Color) -> void:
+	var k := size.y / SHAPE.y
+	draw_set_transform(Vector2.ZERO)
+	draw_string(font, at * k, words, HORIZONTAL_ALIGNMENT_CENTER, wide * k, maxi(1, roundi(big * k)), color)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * k)
 
 
 func _flame(at: Vector2, r: float) -> void:

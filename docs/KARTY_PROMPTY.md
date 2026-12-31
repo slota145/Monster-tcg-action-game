@@ -3,7 +3,7 @@
 Każdy prompt jest pełny: wklej go w całości, bez dopisywania czegokolwiek. Jeden prompt = jeden obrazek.
 
 - Format: kwadrat 1:1, najlepiej 1024x1024 lub większy.
-- Nazwa pliku jest podana przy karcie, np. `iskrak.jpg` (może być też `.png`). Folder: `assets/cards/`.
+- Nazwa pliku jest podana przy karcie, np. `iskrak.jpg` (może być też `.png`). Folder: `art/karty/`, potem `tools/make_cards.py`.
   Gra sama pokaże obrazek zamiast modelu lub znaku.
 - Zacznij od 6 bohaterów i wybierz jeden, który najlepiej trafia w klimat. Przy kolejnych kartach możesz go
   dołączyć jako wzór stylu, wtedy cała talia będzie wyglądała jak od jednej ręki.

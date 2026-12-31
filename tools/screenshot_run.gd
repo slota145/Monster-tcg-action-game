@@ -45,6 +45,7 @@ func _ready() -> void:
 	if args[2].begins_with("land") and args[2] != "land_welcome":
 		await _land(menu, args[2])
 	match args[2]:
+		"card_near": _card_sizes(menu)
 		"stall":
 			Trade.restock(Session.game, 3)
 			var window := StallWindow.new()
@@ -179,3 +180,23 @@ func _land(land: Node, shot: String) -> void:
 			view.show_state(LandSim.STEP, 1.0)
 			land.call("_show_prize")
 		await get_tree().process_frame
+
+
+## One card in the sizes used by the game: above the whole picture, below the nearer part.
+func _card_sizes(menu: Node) -> void:
+	var back := ColorRect.new()
+	back.color = UiTheme.NIGHT
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu.add_child(back)
+	for near: int in 2:
+		var x := 30.0 + near * 625.0
+		for height: float in [560.0, 262.0, 145.0]:
+			var view := CardView.new(Cards.get_card(&"iskrak"), height)
+			view.level = 3
+			if near == 0:
+				view.part = Rect2(0, 0, 1, 1)
+			view.position = Vector2(x, 60.0 if height != 145.0 else 400.0)
+			if height == 145.0:
+				view.position.x = x - 170.0
+			back.add_child(view)
+			x += height * 150.0 / 210.0 + 22.0
