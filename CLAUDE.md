@@ -29,3 +29,8 @@
 - Paczka nie przenosi zmian w `project.godot`, `export_presets.cfg`, `src/core/updater.gd` ani wersji Godota.
   Przy takiej zmianie podbij `BASE_LEVEL` w `updater.gd`; gra poprosi wtedy o pełne pobranie. CI tego pilnuje.
 - Nie zmieniaj `package/unique_name` ani `custom_user_dir_name`: gracze straciliby zapisy.
+
+## Git
+
+- Autor dał ogólną zgodę na wypychanie na `main` bez pytania (2026-12-31). Push na `main` publikuje grę,
+  więc trafia tam tylko gotowa praca z zielonymi testami.
