@@ -1,0 +1,78 @@
+# Echa Kolosa (tytuł roboczy)
+
+Status: **do akceptacji autora**. „Ustalone” = decyzja autora. „Propozycja” = do potwierdzenia.
+
+## Gra w jednym zdaniu
+
+Mieszkasz na grzbiecie wędrującego olbrzyma, magiczną latarnią łapiesz echa istot
+z mijanych krain, a potem zmieniasz się w nie w widowiskowych walkach jak z anime.
+
+To oryginalna gra: własny świat, nazwy, postacie, wygląd kart, interfejs i muzyka.
+Cudze gry i seriale są tylko ogólną inspiracją; niczego z nich nie kopiujemy.
+
+## Ustalone
+
+- Godot 4.7.2 i Blender; telefon (Android) i PC. Tylko singleplayer.
+- Stylizowane low-poly 3D. Obrazki kart z Gemini, z pełnych promptów.
+- Menu i aktualizacje działające jak w NewHaven.
+- Hub: nocny targ na grzbiecie olbrzyma.
+- Walka zręcznościowa na arenie 3D, kamera zza pleców.
+- Gracz zmienia się w bohatera z karty. Bohaterowie: humanoidy, zwierzęta, potwory.
+- Tryby 1v1, 2v2, 3v3: sojusznicy i rywale to inni „gracze” sterowani przez AI.
+- Mecz: 3 bohaterów, do 2 wygranych, każdy bohater walczy najwyżej raz.
+- Atak podstawowy i 3-4 umiejętności; umiejętności są kartami dobieranymi do żywiołu.
+- Żywioły: ogień, woda, ziemia, powietrze, światło, ciemność. Karty mogą mieć 2, wyjątkowo 3.
+- Bardzo rzadkie umiejętności mają dawać prawdziwe poczucie mocy.
+- Skan nie ma jakości. Ponowne skany rozwijają kartę.
+- Broń i pojazdy są częścią walki.
+
+## Pętla gry
+
+Targ -> wyprawa do krainy -> skan -> nowa lub mocniejsza karta -> pojedynek
+-> nagrody i sojusznicy -> olbrzym rusza do kolejnej krainy.
+
+## Walka (propozycja)
+
+- Sterowanie: ruch, atak podstawowy, unik, 3 umiejętności, 1 supermoc. Namierzanie wroga pomaga celować.
+- Runda trwa około 60-90 sekund. Po upływie czasu wygrywa strona z większym procentem zdrowia.
+- W 2v2 i 3v3 każdy uczestnik ma własną trójkę bohaterów. Rundę wygrywa drużyna, która zostanie na arenie.
+- Przed rundą obie strony wybierają bohatera w ciemno, znając arenę.
+- Umiejętności mają czas odnowienia. Supermoc ładuje się zadawaniem i przyjmowaniem obrażeń.
+- Supermoc: krótka scenka, zmiana otoczenia i wielki efekt. Atak jest zapowiadany i można go uniknąć.
+  Scenkę można pominąć.
+- Broń: jeden slot, zmienia atak podstawowy. Pojazd: jeden slot, przyzwanie raz na rundę na kilkanaście sekund.
+
+### Żywioły
+
+- Woda > ogień > powietrze > ziemia > woda. Światło i ciemność są mocne przeciw sobie nawzajem.
+- Przewaga: +25% obrażeń. Słabszy żywioł: -20%. Światło i ciemność: +25% w obie strony.
+- Bohater używa umiejętności wszystkich swoich żywiołów oraz neutralnych.
+- Przy kilku żywiołach celu mnożniki się mnożą.
+- Arena może wzmacniać wybrany żywioł.
+
+### Karty
+
+- Rodzaje: bohater, umiejętność, supermoc, broń, pojazd.
+- Rzadkości: zwykła, rzadka, epicka, legendarna.
+
+## Wyprawy i latarnia (propozycja)
+
+- Gracz podkrada się, wabi albo uspokaja istotę, a potem utrzymuje na niej światło latarni.
+  Każdy gatunek wymaga innego podejścia.
+- Pierwszy skan daje kartę. Kolejne dają poziomy (1-5) i odblokowują wersję wyglądu.
+- Rozumne istoty mogą zażądać przysługi lub pojedynku, zanim zgodzą się na skan.
+
+## Pierwsza grywalna wersja (propozycja)
+
+Mały targ, 1 kraina, 1 arena, 1v1, 8 bohaterów na 2 szkieletach (humanoid i czworonóg),
+około 20 umiejętności, 2 supermoce, 3 bronie, 1 pojazd i 4 rywali.
+
+## Kolejność prac (propozycja)
+
+1. Szkielet projektu: menu, zapis, aktualizacje, kompilacje na Androida i PC.
+2. Prototyp 1v1 na prostych bryłach. Idziemy dalej dopiero, gdy walka bawi na telefonie.
+3. Jedna supermoc w docelowej jakości, jako test widowiskowości i wydajności.
+4. Karty, składanie zestawu i mecz do 2 wygranych.
+5. Kraina i skanowanie.
+6. Targ, rywale i reszta zawartości pierwszej wersji.
+7. 2v2, potem 3v3. Następnie kolejne krainy i fabuła.
