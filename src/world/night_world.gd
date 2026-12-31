@@ -28,7 +28,7 @@ func _ready() -> void:
 	_lamp(colossus, Vector3(-5.0, 18.3, 3.0), 10.0, 4.0)
 	_lamp(colossus, Vector3(20.5, 22.0, 3.5), 9.0, 2.5)
 	# z of the strip, its depth, height of the hills, color, trees
-	_strip(-2.0, 44.0, 1.4, Color(0.10, 0.13, 0.24), 70)
+	_strip(12.0, 72.0, 1.4, Color(0.10, 0.13, 0.24), 70)
 	_strip(-52.0, 40.0, 13.0, Color(0.11, 0.11, 0.27), 90)
 	_strip(-105.0, 50.0, 34.0, Color(0.15, 0.11, 0.31), 0)
 	_mist(9.0, 7.0, 0.55, 0.012)
@@ -190,7 +190,7 @@ func _forest(z: float, depth: float, tall: float, count: int) -> MultiMesh:
 	for i: int in count:
 		var x := dice.randf() * LENGTH
 		var pz := z + dice.randf_range(-0.45, 0.45) * depth
-		if absf(pz) < 11.0:
+		if absf(pz) < 11.0 or pz > 19.0:
 			pz = -11.0 - dice.randf() * 10.0
 		var size := dice.randf_range(0.5, 1.2)
 		var turn := Basis(Vector3.UP, dice.randf() * TAU).scaled(Vector3.ONE * size)
