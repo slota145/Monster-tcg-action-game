@@ -25,6 +25,9 @@ Cudze gry i seriale są tylko ogólną inspiracją; niczego z nich nie kopiujemy
 - Żywioły: ogień, woda, ziemia, powietrze, światło, ciemność. Karty mogą mieć 2, wyjątkowo 3.
 - Bardzo rzadkie umiejętności mają dawać prawdziwe poczucie mocy.
 - Skan nie ma jakości. Ponowne skany rozwijają kartę.
+- Ramki kart: wspólny kształt, a każdy żywioł ma własny materiał i ozdoby (`docs/RAMKI_PROMPTY.md`).
+- Na później: każdy bohater ma pasywną właściwość, a niektórzy unikalną kartę umiejętności lub broni.
+- Kolejność: grafiki kart, ładne modele obecnych bohaterów, potem nowi bohaterowie.
 - Zestaw bohatera: broń, 3 umiejętności i 1 supermoc. **Bez pojazdów**: dublowałyby umiejętności.
 
 ## Pętla gry
