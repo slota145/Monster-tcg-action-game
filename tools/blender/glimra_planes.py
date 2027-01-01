@@ -3,61 +3,15 @@ import math
 import numpy as np
 import glimra_sculpt as G
 from glimra_sculpt import AT, EYE, BALL, GOLD, LEATHER, S, WORN, h, skeleton  # noqa: F401 (make_planes.py takes skeleton)
-from sculpt import F, Shape, frame, mix, noise, rgb, sheet, smooth, spline, tube, unit, vec
+from planes_kit import Piece, cloth, light, rope
+from sculpt import F, Shape, frame, mix, rgb, smooth, tube, unit, vec
 
+HELD = {"gem fore_r": ("arms", "claws")}  # what a hand holds must not go through it
 G.PLAIN = True
 G.BELT = 0.006
 Shape.push = lambda self, *_: self  # no small folds and strands
 SKIN, PALE = rgb("#85756e"), rgb("#d0beb0")
 CLOTH, LIT = rgb("#c98a1c"), rgb("#f2b838")
-
-
-class Piece:
-    """Points and faces with a colour for each face; part = whose bones it follows."""
-    def __init__(self, part, v, f, c, glow=False):
-        self.part, self.v, self.f, self.glow = part, np.asarray(v, F), [tuple(int(i) for i in one) for one in f], glow
-        self.c = np.broadcast_to(np.asarray(c, F), (len(self.f), 3))
-
-
-def rope(points, sides, steps=1, flat=1.0, side=None, turn=0.0):
-    """A tube with `sides` flat sides along (x, y, z, radius). Gives points, faces and where along it each face is (0-1)."""
-    p = spline(points, steps) if steps > 1 and len(points) > 2 else np.array(points, F)
-    at, r = p[:, :3], p[:, 3]
-    way = np.gradient(at, axis=0)
-    a = None
-    v, f, t = [], [], []
-    for i in range(len(p)):
-        d = unit(way[i])
-        up = vec(*side) if side is not None else (a if a is not None else (vec(0, 0, 1) if abs(d[2]) < 0.9 else vec(1, 0, 0)))
-        a = unit(up - d * float(up @ d))
-        b = np.cross(d, a)
-        for k in range(sides):
-            q = (k + turn) / sides * math.tau
-            v.append(at[i] + (a * math.cos(q) * flat + b * math.sin(q)) * r[i])
-    for i in range(len(p) - 1):
-        for k in range(sides):
-            f.append((i * sides + k, i * sides + (k + 1) % sides, (i + 1) * sides + (k + 1) % sides, (i + 1) * sides + k))
-            t.append((i + 0.5) / (len(p) - 1))
-    last = (len(p) - 1) * sides
-    f += [tuple(range(sides))[::-1], tuple(range(last, last + sides))]
-    return v, f, np.array(t + [0.0, 1.0], F)
-
-
-def cloth(part, f, nu, rows, thick, face, inside, edge, turned=False, rim=0.0):
-    """Cloth of flat panels; rows = where v is cut; the outermost strips (rim wide in u) are the hem."""
-    us = np.linspace(rim, 1 - rim, nu - 1 if rim else nu + 1)
-    us = np.concatenate([[0.0], us, [1.0]]) if rim else us
-    rows = np.array(rows, F)
-    def g(u, v):
-        return f(np.interp(u * (len(us) - 1), np.arange(len(us)), us).astype(F), np.interp(v * (len(rows) - 1), np.arange(len(rows)), rows).astype(F))
-    p, q, uv, back = sheet(g, len(us), len(rows), thick)
-    back = 1 - back if turned else back
-    middle = np.array([uv[i].mean(0) for i in q])
-    column, row = np.floor(middle[:, 0] * (len(us) - 1)), np.floor(middle[:, 1] * (len(rows) - 1))
-    hem = (row >= len(rows) - 2) | (bool(rim) & ((column <= 0) | (column >= len(us) - 2)))
-    behind = np.array([back[i].mean() for i in q])
-    c = np.where((behind > 0.9)[:, None], inside, np.where(hem[:, None] | (behind > 0.1)[:, None], edge, face))
-    return Piece(part, p, q, c)
 
 
 def eyes():
@@ -106,24 +60,6 @@ def face(skin):
     for line, c in zip(skin.lips, ("#70403f", "#8a5450")):
         v, f, t = rope([(*h(*p[:3]), p[3] * S * 1.15) for p in line[::2]], 5, 1, 0.9, (1, 0, 0))
         out.append(Piece("eyes", v, f, rgb(c)))
-    return out
-
-
-def light(part, lines, near, r):
-    """Cracks: thin ridges that shine, laid on the planes; near(part, point) -> the closest place there and its normal."""
-    out = []
-    for line in lines:
-        steps = np.linalg.norm(np.diff(line, axis=0), axis=1)
-        if steps.max() > 0.07:  # missed the skin
-            line = line[:int(np.argmax(steps > 0.07)) + 1]
-        if len(line) < 2:
-            continue
-        line = np.array([near(part, a + (b - a) * t) for a, b in zip(line[:-1], line[1:]) for t in (0.0, 0.5)] + [near(part, line[-1])], F)
-        line, normal = line[:, 0], line[:, 1]
-        line = line + normal * r * 0.25
-        size = r * np.interp(np.linspace(0, 1, len(line)), [0, 0.4, 1], [0.8, 1.0, 0.35])
-        v, f, t = rope([(*p, q) for p, q in zip(line, size)], 3, 1, 0.8, normal.mean(0))
-        out.append(Piece(part, v, f, GOLD, True))
     return out
 
 
@@ -205,8 +141,8 @@ def parts():
         made.append(cloth("collar", f, 4, (0, 0.3, 0.6, 0.9, 1), 0.014, LEATHER * 1.7, LEATHER, WORN, s > 0, 0.12))
     made.append(cloth("sash_tail", G.sash_tail(), 5, (0, 0.12, 0.26, 0.40, 0.54, 0.68, 0.82, 0.94, 1), 0.009, CLOTH * 1.1, CLOTH * 0.62, LIT, True))
     def last(near):
-        return light("skin", skin.cracks, near, 0.0040) + light("arms", arms.cracks, near, 0.0036)
-    return shapes, made, last, arms, base
+        return light("skin", skin.cracks, near, 0.0040, GOLD) + light("arms", arms.cracks, near, 0.0036, GOLD)
+    return shapes, made, last, G.crystals(arms, base)
 
 
 def colour(part, p, n):

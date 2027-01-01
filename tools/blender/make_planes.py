@@ -101,7 +101,7 @@ def planes(hero):
     global SHAPES
     bpy.ops.wm.read_factory_settings(use_empty=True)
     G = importlib.import_module(hero + "_planes")
-    SHAPES, made, last, arms, hair = G.parts()
+    SHAPES, made, last, gems = G.parts()
     keep_at, old = os.environ.get("KEEP"), {}  # a file with the heavy forms; FRESH=skin,coat sculpts only those again
     if keep_at and os.path.exists(keep_at):
         with open(keep_at, "rb") as file:
@@ -125,6 +125,22 @@ def planes(hero):
         return tuple(place), tuple(normal)
     for p in made + last(near):
         pieces.append((p.part, p.v, p.f, p.c, p.glow))
+    solids = {}
+    for part, v, f, _, _ in pieces:
+        solids.setdefault(part, []).append((v, f))
+    for one in gems:
+        solids.setdefault("gem " + str(one[0]), []).append((one[1], one[2]))
+    def cuts(held, hands):
+        trees = [[BVHTree.FromPolygons(np.asarray(v).tolist(), [tuple(k) for k in f]) for part in names for v, f in solids[part]] for names in ((held,), hands)]
+        return sum(len(a.overlap(b)) for a in trees[0] for b in trees[1])
+    for held, hands in G.HELD.items():
+        say("HELD:", held, "cuts into the hand in", cuts(held, hands), "places")
+    for part, v, f, _, _ in [p for p in pieces if p[0] in getattr(G, "ICE", ())]:  # forms that are crystals too
+        o = thing(part, v, f)
+        n = np.array([p.normal for p in o.data.vertices], F)
+        gems.append((G.weights(part, v), v, f, G.colour(part, v, n)))
+        bpy.data.objects.remove(o)
+    pieces = [p for p in pieces if p[0] not in getattr(G, "ICE", ())]
     # all in one mesh
     points, faces, colours, parts, glows, depth = [], [], [], [], [], []
     start = 0
@@ -189,27 +205,30 @@ def planes(hero):
             for i, k in enumerate(np.broadcast_to(w, b - a).tolist()):
                 if k > 0.004:
                     groups[bone].add([a + i], k, "REPLACE")
-    look, gems = bpy.data.materials.new("crystal"), []
-    hands = [BVHTree.FromPolygons(np.asarray(v).tolist(), f) for part, v, f, _, _ in pieces if part == "arms"] + [BVHTree.FromPolygons(p.v.tolist(), p.f) for p in made if p.part == "claws"]
-    for bone, v, f, c in G.G.crystals(arms, hair):
+    look, made = bpy.data.materials.new("crystal"), []
+    for bone, v, f, c in gems:
         o = thing("gem", v, f)
-        if bone.startswith("fore"):
-            gem = BVHTree.FromPolygons(v.tolist(), [tuple(one) for one in f])
-            say("HELD CRYSTAL cuts into the hand in", sum(len(gem.overlap(one)) for one in hands), "places")
+        turn_out(o.data)
         o.data.color_attributes.new("Col", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.hstack([c, np.ones((len(c), 1))]).astype(F).ravel())
-        o.vertex_groups.new(name=bone).add(list(range(len(v))), 1.0, "REPLACE")
+        for name, w in (bone if isinstance(bone, dict) else {bone: 1.0}).items():
+            group = o.vertex_groups.new(name=name)
+            for i, k in enumerate(np.broadcast_to(w, len(v)).tolist()):
+                if k > 0.004:
+                    group.add([i], k, "REPLACE")
         o.data.materials.append(look)
-        gems.append(o)
-    select(*gems)
-    bpy.ops.object.join()
-    gems = bpy.context.object
-    gems.name = "crystals"
-    for o in (whole, gems):
+        made.append(o)
+    meshes = [whole]
+    if made:
+        select(*made)
+        bpy.ops.object.join()
+        meshes.append(bpy.context.object)
+        meshes[1].name = "crystals"
+    for o in meshes:
         o.parent = rig
         o.modifiers.new("bones", "ARMATURE").object = rig
-    select(whole, gems, rig)
+    select(*meshes, rig)
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, hero + ".glb"), export_format="GLB", use_selection=True, export_animations=False)
-    say("TRIANGLES", [sum(len(p.vertices) - 2 for p in o.data.polygons) for o in (whole, gems)], "BONES", len(joints))
+    say("TRIANGLES", [sum(len(p.vertices) - 2 for p in o.data.polygons) for o in meshes], "BONES", len(joints))
 
 
 for hero in sys.argv[sys.argv.index("--") + 1:]:

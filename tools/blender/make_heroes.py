@@ -9,7 +9,6 @@ import kit
 from kit import chunk, grow, hand, lean, lit, lump, plate, shade, sheet, skirt, solid, spike, stone, tube
 
 from guests import fulmi, giant, kettlo, velmo
-from wave3 import basalda, rimvald
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "models", "heroes")
 FIRE = ["#fff0a0", "#ffd95a", "#ffb02e", "#ff7a1c", "#e8481a"]
@@ -835,7 +834,7 @@ def umbrelle():
 
 
 HEROES = {"iskrak": iskrak, "glazomir": glazomir, "szkwalia": szkwalia, "perlosz": perlosz, "switka": switka, "zgliszcz": zgliszcz,
-    "velmo": velmo, "fulmi": fulmi, "kettlo": kettlo, "rootusk": rootusk, "umbrelle": umbrelle, "basalda": basalda, "rimvald": rimvald, "kettlo_olbrzym": giant}
+    "velmo": velmo, "fulmi": fulmi, "kettlo": kettlo, "rootusk": rootusk, "umbrelle": umbrelle, "kettlo_olbrzym": giant}
 os.makedirs(OUT, exist_ok=True)
 for hero in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else HEROES):
     kit.start()

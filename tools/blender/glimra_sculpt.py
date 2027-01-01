@@ -1,6 +1,7 @@
 """Glimra, sculpted after her card: one soft skin under a real coat. The forms for glimra_planes.py."""
 import math
 import numpy as np
+from planes_kit import band, flat_sole, hand, prism, ring
 from sculpt import F, Shape, ball, box, frame, line_distance, loft, mix, noise, rgb, sheet, smooth, spline, tube, unit, vec
 
 SKIN, PALE, DARK = rgb("#8d7d74"), rgb("#cfbeb0"), rgb("#4c403c")
@@ -305,41 +306,6 @@ def side_of(name):
     return 1 if name == "l" else -1
 
 
-def hand(s, wrist, d, n, curls, spread, thumb, size=1.22):
-    """Palm and five fingers; d = where the fingers go, n = where the palm looks. Gives the tips for the claws."""
-    side = 1 if wrist[1] > 0 else -1
-    d, a, n = frame(d, n)
-    a = a * side * (1 if thumb > 0 else -1)
-    k = size
-    c = wrist + d * 0.050 * k
-    s.add(tube([(*(wrist - d * 0.03), 0.026), (*(wrist + d * 0.015), 0.025 * k)], 1), 0.02)
-    s.add(ball(c, (0.046 * k, 0.040 * k, 0.019 * k), (d, a, n)), 0.02)
-    s.add(ball(c + d * 0.018 * k, (0.030 * k, 0.041 * k, 0.017 * k), (d, a, n)), 0.012)
-    tips = []
-    for i, (long, r) in enumerate(((0.070, 0.0108), (0.080, 0.0112), (0.074, 0.0106), (0.058, 0.0094))):
-        t = (i - 1.5) / 1.5
-        root = c + a * (-t * 0.032 * k) + d * (0.036 - 0.006 * abs(t)) * k
-        w = unit(d - a * t * spread[i] )
-        line = [(*(root - w * 0.02 * k), r * k)]
-        at, bend = root, 0.0
-        line.append((*at, r * 1.12 * k))
-        for part, c1 in zip((0.44, 0.31, 0.25), curls[i]):
-            bend += c1
-            way = w * math.cos(bend) + n * math.sin(bend)
-            at = at + way * long * part * k
-            line.append((*at, r * k * (1.06 if part > 0.3 else 0.72)))
-        s.add(tube(line, 4), 0.006)
-        tips.append((at, way, r * k))
-    w = unit(d * 0.55 + a * 0.85 + n * 0.25)
-    root = c + a * 0.026 * k - d * 0.020 * k
-    mid = root + w * 0.040 * k
-    w2 = unit(d * 0.85 + a * 0.30 + n * 0.50)
-    tip = mid + w2 * 0.042 * k
-    s.add(tube([(*(root - w * 0.01), 0.016 * k), (*root, 0.0165 * k), (*mid, 0.0128 * k), (*tip, 0.0082 * k)], 4), 0.010)
-    tips.append((tip, w2, 0.0095 * k))
-    return tips, c, n
-
-
 def arms_shape():
     s = Shape("arms", step=0.0026)
     s.tips = []
@@ -456,27 +422,6 @@ def coat_shape():
     s.paint = leather(seams)
     s.f = f
     return s
-
-
-def ring(c, n, big, small, wide=1.0):
-    """A thick ring around n; wide = its second half-axis."""
-    c, n = vec(*c), unit(n)
-    def f(p):
-        q = p - c
-        t = q @ n
-        r = np.sqrt(np.maximum(((q - t[:, None] * n) ** 2).sum(1), 0)) - big
-        return np.sqrt(r * r + t * t) - small
-    return f, c - big - small, c + big + small
-
-
-def band(rows, thick, z_of, high):
-    """A strap around the body: rows = the loft under it, z_of(angle) = its middle, high = half its width."""
-    f0, low, top = loft(rows)
-    def f(p):
-        a = np.arctan2(p[:, 1], p[:, 0])
-        return np.maximum(np.maximum(f0(p) - thick, -(f0(p) + 0.012)), np.abs(p[:, 2] - z_of(a)) - high)
-    z = z_of(np.linspace(-3.2, 3.2, 40))
-    return f, vec(low[0] - thick, low[1] - thick, z.min() - high), vec(top[0] + thick, top[1] + thick, z.max() + high)
 
 
 WAIST = [(0.88, 0.140, 0.190, -0.006), (0.99, 0.137, 0.187, -0.008), (1.05, 0.124, 0.160, -0.003), (1.12, 0.108, 0.140, 0.002), (1.20, 0.112, 0.146, 0.006)]
@@ -604,19 +549,6 @@ def boots_shape():
         return c, mix(r, 0.8, m), mt, g
     s.paint = paint
     return s
-
-
-def flat_sole(line):
-    def f(p):
-        best = np.full(len(p), 9, F)
-        for a, b in zip(line[:-1], line[1:]):
-            d = vec(b[0] - a[0], b[1] - a[1])
-            q = p[:, :2] - vec(*a[:2])
-            t = np.clip(q @ d / float(d @ d), 0, 1)
-            best = np.minimum(best, np.linalg.norm(q - t[:, None] * d, axis=1) - (a[2] + (b[2] - a[2]) * t) - 0.007)
-        heel = np.where((p[:, 0] > 0.008) & (p[:, 0] < 0.055), 0.009, 0.0)  # an arch behind the heel
-        return np.maximum(np.maximum(best, p[:, 2] - 0.021), heel - p[:, 2])
-    return f
 
 
 # --- cloth: points, faces and colours made straight from a map (u, v)
@@ -774,47 +706,6 @@ def all_parts():
         made.append(cloth(*(sheet if s < 0 else turned_sheet)(lapel(coat, s), 60, 120, 0.009), rim_colour(0.09, 0.28), 0.45))
     return head_parts() + [arms, claws_shape(arms.tips), coat, sash_shape(), belts_shape(), metal_shape(coat), legs_shape(), boots_shape(),
         cloth_shape("tails", tails()), cloth_shape("collar", *made, *straps()), cloth_shape("sash_tail", sash_tail())]
-
-
-def prism(root, way, tall, fat, look, seed, foot=0.62):
-    """A cut crystal: six bevelled sides, a slanted point. Gives points, faces and colours; the game adds the shine."""
-    rng = np.random.default_rng(seed)
-    d = unit(way)
-    a = unit(np.cross(d, vec(0.31, 0.52, 0.79)))
-    b = np.cross(d, a)
-    n = 6
-    turn = rng.uniform(0, 1)
-    wide = [fat * rng.uniform(0.82, 1.12) for _ in range(n)]
-    tip = a * fat * rng.uniform(-0.3, 0.3) + b * fat * rng.uniform(-0.3, 0.3)
-    points, colours = [], []
-    for t, k, c in ((0.0, foot, 0), (0.10, max(foot, 0.95), 0), (0.70, 1.0, 1), (0.74, 0.93, 1)):
-        for i in range(n):
-            for e in (-0.11, 0.11):  # two points at each edge: a narrow bevel that catches light
-                q = (i + 0.5 + e + turn) / n * math.tau
-                h_ = t + (0.05 * math.sin(i * 2.1 + seed) if t > 0.5 else 0)
-                points.append(root + d * tall * h_ + (a * math.cos(q) + b * math.sin(q)) * wide[i] * k)
-                colours.append(look[c])
-    m = 2 * n
-    for i in range(n):
-        for e in (-0.11, 0.11):
-            q = (i + 0.5 + e + turn) / n * math.tau
-            points.append(root + d * tall * 0.985 + tip + (a * math.cos(q) + b * math.sin(q)) * fat * 0.07)
-            colours.append(look[2])
-    points.append(root + d * tall + tip)
-    colours.append(look[2])
-    faces = []
-    if foot == 1.0:
-        m = 2 * n
-        points.append(root - d * tall * 0.24 - tip)
-        colours.append(look[2])
-        for i in range(m):
-            faces.append((i, 5 * m + 1, (i + 1) % m))
-    for r_ in range(4):
-        for i in range(m):
-            faces.append((r_ * m + i, r_ * m + (i + 1) % m, (r_ + 1) * m + (i + 1) % m, (r_ + 1) * m + i))
-    for i in range(m):
-        faces.append((4 * m + i, 4 * m + (i + 1) % m, 5 * m))
-    return np.array(points, F), faces, np.array(colours, F)
 
 
 GREEN = [rgb("#0a5a3c"), rgb("#1fb673"), rgb("#9dffd2")]
