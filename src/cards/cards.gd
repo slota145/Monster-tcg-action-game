@@ -34,7 +34,7 @@ class Card:
 const EXTRA_NAMES: Dictionary[Skill.Trick, String] = {Skill.Trick.STICK: "Wybuch", Skill.Trick.SHELL: "Odłamki", Skill.Trick.SHATTER: "Kawałek skały",
 	Skill.Trick.RETURN: "Powrót", Skill.Trick.FINALE: "Finał", Skill.Trick.ANSWER: "Perła", Skill.Trick.CARRY: "O ścianę", Skill.Trick.SWARM: "Rozbłysk",
 	Skill.Trick.LIFE_BALL: "Oddaje Ci", Skill.Trick.RING: "Za przekroczenie", Skill.Trick.WATCH: "Za ukradzioną sekundę", Skill.Trick.EXPRESS: "Za paczkę", Skill.Trick.CROWN: "Iskra", Skill.Trick.PAL: "Skok głazu",
-	Skill.Trick.PINCH: "Leczy Cię o", Skill.Trick.NONE: "Drugi błysk"}
+	Skill.Trick.PINCH: "Leczy Cię o", Skill.Trick.FOREST: "Żar co pół sekundy", Skill.Trick.NONE: "Drugi błysk"}
 
 static var _all: Dictionary[StringName, Card] = {}
 
@@ -89,7 +89,7 @@ static func details(card: Card, level := 1) -> String:
 	if s.element == Elements.Kind.WATER and s.pool > 0.0 and s.pool_damage <= 0.0:
 		facts.append(Lang.t("Woda na ziemi %s s") % _seconds(s.pool))
 	if s.rocks_for > 0.0:
-		facts.append(Lang.t("Skały stoją %s s") % _seconds(s.rocks_for))
+		facts.append((Lang.t("Poroża stoją %s s") if s.trick == Skill.Trick.ANTLERS else Lang.t("Skały stoją %s s")) % _seconds(s.rocks_for))
 	if s.heal > 0.0:
 		facts.append(Lang.t("Leczy %d") % roundi(s.heal))
 	if s.drain > 0.0:
@@ -217,6 +217,10 @@ static func _skills() -> void:
 	_only_for(&"kettlo", &"gwizdek", e.WATER)
 	_ultimate(&"wrzatek", e.WATER, r.LEGENDARY, "Wrzątek", "Arenę zalewa para, a z niej spadają pięści olbrzyma. Każda zostawia wrzącą kałużę.", {"kind": k.RAIN, "trick": t.FISTS, "damage": 165.0, "windup": 0.35, "reach": 9.0, "radius": 2.6, "count": 5, "delay": 0.65, "spread": 3.0, "gap": 0.42, "stun": 0.25, "pool": 3.0, "pool_radius": 2.5, "pool_damage": 36.0, "pool_slow": true})
 	_only_for(&"kettlo", &"wrzatek", e.FIRE)
+	_skill(&"poroze_z_popiolu", e.DARK, r.EPIC, "Poroże z popiołu", "Płonące poroża wyrastają z ziemi jedno za drugim i zostają jako ściana. Im mniej masz życia, tym dalej sięgają.", {"kind": k.LINE, "trick": t.ANTLERS, "damage": 126.0, "cooldown": 6.0, "windup": 0.15, "reach": 6.5, "radius": 1.15, "count": 5, "delay": 0.25, "stun": 0.5, "knock": 4.0, "rocks_for": 2.2, "rock_radius": 0.55})
+	_only_for(&"zgliszcz", &"poroze_z_popiolu", e.FIRE)
+	_ultimate(&"las_pamieta", e.DARK, r.EPIC, "Las pamięta", "Spalony las zamyka wroga w kręgu, pali i się zaciska. Wyrwie się tylko unikiem, ale drzewa go poparzą. Gdy już raz wstaniesz z popiołu, las jest większy.", {"kind": k.BLAST, "trick": t.FOREST, "damage": 470.0, "extra": 52.0, "windup": 0.35, "reach": 8.0, "radius": 4.3, "delay": 2.6, "slow": 1.0, "drain": 0.25})
+	_only_for(&"zgliszcz", &"las_pamieta", e.FIRE)
 	# weapons
 	_add(&"widly_mgiel", Type.WEAPON, r.RARE, [e.NONE], "Widły mgieł", "Strzelcy wypuszczają dwa słabsze pociski naraz. Walczący z bliska sięgają dalej.").weapon = {"twin": true}
 	_add(&"mlot_dzwonnika", Type.WEAPON, r.RARE, [e.NONE], "Młot dzwonnika", "Atak podstawowy jest wolniejszy, ale mocny i odpycha.").weapon = {"damage": 1.48, "cooldown": 1.5, "knock": 5.0}

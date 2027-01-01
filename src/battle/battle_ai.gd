@@ -160,6 +160,8 @@ func _avoid() -> bool:
 		me.move = out
 		if zone.armed > 0.0:
 			continue  # other dangers come first
+		if zone.skill.trick == Skill.Trick.FOREST and zone.wait < zone.total - BattleSim.FOREST_SHUTS and zone.radius - from.length() < 2.0 and _sim.ready(me, BattleSim.DODGE):
+			return _sim.cast(me, BattleSim.DODGE, out)
 		var needs := (zone.radius + BattleSim.BODY - from.length()) / me.hero.speed
 		if (zone.lasts > 0.0 or needs > zone.wait) and _sim.ready(me, BattleSim.DODGE) and (zone.lasts > 0.0 or zone.wait < 0.3):
 			return _sim.cast(me, BattleSim.DODGE, out)
@@ -296,7 +298,7 @@ func _worth(skill: Skill, foe: BattleSim.Fighter, far: float) -> bool:
 		Skill.Kind.BLAST, Skill.Kind.RAIN:
 			return far < skill.reach + skill.radius * 0.4
 		Skill.Kind.LINE:
-			return far < skill.reach * 0.75
+			return far < _sim.line_reach(me, skill) * 0.75
 		Skill.Kind.NOVA:
 			if skill.pool_heal > 0.0 and me.part() < 0.7 and far > 3.0:
 				return true
@@ -324,7 +326,7 @@ static func lead(from: BattleSim.Fighter, foe: BattleSim.Fighter, skill: Skill, 
 		Skill.Kind.SHOT:
 			wait += minf(to.length() / skill.speed, 0.4 if skill.trick == Skill.Trick.TWISTER else 0.8)
 		Skill.Kind.BLAST, Skill.Kind.LINE, Skill.Kind.RAIN, Skill.Kind.BLINK:
-			wait += skill.delay * 0.6
+			wait += (skill.delay if skill.trick != Skill.Trick.FOREST else BattleSim.FOREST_SHUTS) * 0.6
 			if skill.trick == Skill.Trick.TRAP:  # on their way
 				if moving.length() < 1.0:
 					return to * 0.6

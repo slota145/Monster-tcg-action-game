@@ -52,6 +52,8 @@ enum Trick {
 	PAL,       ## a small boulder walks with the hero and jumps at the enemy
 	WOLVES,    ## beasts that run after the enemy, over rocks; the hero runs faster with them
 	PINCH,     ## holds the enemy; what it caught heals the hero
+	ANTLERS,   ## the line gets longer with every wound of its hero
+	FOREST,    ## trees shut a circle around the enemy and close in; only a dodge leads out
 	LURE,      ## a lantern that draws the enemy for a while, then flashes
 }
 

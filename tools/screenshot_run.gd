@@ -307,6 +307,10 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 	if s.trick == Skill.Trick.WATCH:
 		me.stolen = 3
 		times = [end - 0.35, end - 0.05, end + 0.1, end + 0.3]
+	if s.trick == Skill.Trick.FOREST:
+		times = [s.windup + 0.35, s.windup + 1.2, end - 0.1, end + 0.12]
+	if s.trick == Skill.Trick.ANTLERS:
+		times = [end + 0.05, end + 0.3, end + 0.7, end + 1.6]
 	if s.trick == Skill.Trick.CROWN:
 		times = [end + 0.05, end + 0.5, end + 1.0, end + 1.5]
 	if s.trick == Skill.Trick.PAL:

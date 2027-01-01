@@ -97,6 +97,39 @@ func _unique() -> void:
 	check(b.at.x > 3.6 and b.part() == 1.0, "Do światła!: the enemy is drawn to the lantern")
 	_go(0.8)
 	check(b.part() < 1.0 and b.slow > 0.0, "and blinded at the end")
+	_duel(&"poroze_z_popiolu", 9.0)
+	_use()
+	_go(1.2)
+	check(b.part() == 1.0 and sim.rocks.size() == 3, "Poroże z popiołu: too far for a healthy hero, but a wall stands")
+	_go(2.8)
+	check(sim.rocks.is_empty(), "and falls apart")
+	_duel(&"poroze_z_popiolu", 9.0)
+	a.health = a.hero.health * 0.1
+	_use()
+	_go(1.2)
+	check(b.part() < 1.0 and sim.rocks.size() > 3, "wounds make it longer")
+	_duel(&"las_pamieta", 5.0)
+	_use(Vector2.ZERO, 4)
+	_go(1.2)
+	b.move = Vector2.RIGHT
+	_go(1.4)
+	check(b.at.x < 2.5 + 4.3 and b.part() < 1.0, "Las pamięta: nobody walks out, and it burns")
+	var before := b.part()
+	_go(0.6)
+	check(before - b.part() > 0.1, "then it closes")
+	_duel(&"las_pamieta", 5.0)
+	_use(Vector2.ZERO, 4)
+	_go(1.1)
+	b.move = Vector2.RIGHT
+	_go(0.5)
+	sim.cast(b, BattleSim.DODGE, Vector2.RIGHT)
+	_go(2.5)
+	check(b.part() > 0.8 and b.part() < 0.96, "a dodge leads out, through the fire (%.2f left, %.1f away)" % [b.part(), b.at.x - 2.5])
+	_duel(&"las_pamieta", 5.0)
+	a.risen = true
+	_use(Vector2.ZERO, 4)
+	_go(0.5)
+	check(sim.zones[0].radius > 5.0, "who got up from the ashes has a bigger forest")
 
 
 func _fire() -> void:

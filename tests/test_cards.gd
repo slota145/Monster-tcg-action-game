@@ -45,7 +45,7 @@ func _collection() -> void:
 	check(Collection.hero(game, &"glazomir").skills[0].damage > plain and Heroes.get_hero(&"glazomir").skills[0].damage == plain, "a weapon changes only the armed hero")
 	check(Collection.equip(game, &"glazomir", 4, &"") and Collection.slots(game, &"glazomir")[4] == &"", "a weapon can be taken off")
 	var news := Collection.add(game, &"zgliszcz")
-	check(news.size() == 4 and Collection.slots(game, &"zgliszcz").size() == 5, "a new hero brings new cards and has a set")
+	check(news.size() == 6 and Collection.slots(game, &"zgliszcz").size() == 5, "a new hero brings new cards and has a set")
 	Collection.set_hero(game, 0, &"zgliszcz")
 	Collection.set_hero(game, 0, &"szkwalia")
 	check(str(Collection.team(game)) == str([&"szkwalia", &"glazomir", &"zgliszcz"]), "heroes in the team change places")

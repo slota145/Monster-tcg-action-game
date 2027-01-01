@@ -32,6 +32,15 @@ const SPARKS_FAR := 8.0
 const PAL_REST := 1.7
 const PAL_FAR := 7.5
 const PAL_JUMP := 0.5
+## Trick.ANTLERS: so many more for a hero who has almost no health left.
+const ANTLERS_MORE := 3
+## Trick.FOREST: the time to run out before it shuts, how often it burns, how small it gets, how much it grows after Passives.RISE.
+const FOREST_SHUTS := 0.65
+const FOREST_BURNS := 0.5
+const FOREST_END := 0.55
+const FOREST_RISEN := 1.2
+## Whoever breaks out is burnt as by so many of these at once.
+const FOREST_WAY_OUT := 2.5
 ## In a bush you are seen only from this close, or while attacking.
 const BUSH_SIGHT := 2.6
 
@@ -167,6 +176,9 @@ class Zone:
 	var power := 1.0
 	## Trap: how long it still waits for somebody.
 	var armed := 0.0
+	## Trick.FOREST: who is shut in, and how wide it was at first.
+	var caught: Array[int] = []
+	var wide := 0.0
 	## Leaves a rock behind, maybe a bit farther than the blast.
 	var rock := false
 	var rock_at := Vector2.ZERO
@@ -224,6 +236,8 @@ class Rock:
 	extends RefCounted
 	var id := 0
 	var at := Vector2.ZERO
+	## Where its hero stood when it grew.
+	var from := Vector2.ZERO
 	var radius := 1.0
 	var health := 320.0
 	## Rocks made by a skill go away; 0 = part of the arena.
@@ -587,6 +601,10 @@ func _release(f: Fighter, skill: Skill) -> void:
 			if skill.trick == Skill.Trick.WATCH:
 				zone.power = 1.0 + f.stolen * skill_part(skill)
 				f.stolen = 0
+			if skill.trick == Skill.Trick.FOREST:
+				zone.radius *= FOREST_RISEN if f.risen else 1.0
+				zone.wide = zone.radius
+				zone.tick = FOREST_BURNS
 			if skill.trick == Skill.Trick.TRAP:
 				zone.armed = skill.lasts
 				var mine := zones.filter(func(z: Zone) -> bool: return z.armed > 0.0 and z.by == f.id)
@@ -595,7 +613,7 @@ func _release(f: Fighter, skill: Skill) -> void:
 		Skill.Kind.LINE:
 			var hit: Array[int] = []
 			var middle := f.at + way * clampf(f.aim.length(), 2.0, skill.reach)
-			for i: int in skill.count:
+			for i: int in line_count(f, skill):
 				var at := f.at + way * (1.5 + (skill.reach - 1.5) * i / (skill.count - 1))
 				var wait := skill.delay + i * 0.09
 				if skill.across:
@@ -1031,6 +1049,8 @@ func _step_zone(zone: Zone) -> void:
 	if zone.wait > 0.0:
 		if skill.trick in [Skill.Trick.SUCTION, Skill.Trick.LURE]:
 			_pull(zone.at, zone.radius + 2.0, skill, by)
+		elif skill.trick == Skill.Trick.FOREST:
+			_shut_in(zone, by)
 		return
 	zones.erase(zone)
 	_tell("blast", {"at": zone.at, "skill": skill, "radius": zone.radius, "inner": zone.inner})
@@ -1041,6 +1061,47 @@ func _step_zone(zone: Zone) -> void:
 		_help(by, skill, zone.at)
 	if skill.pool > 0.0 and skill.trick != Skill.Trick.STICK and not (skill.kind == Skill.Kind.BLAST and skill.element == Elements.Kind.WATER):
 		_pool(by, skill, zone.at)
+
+
+## How many blasts a line has.
+func line_count(f: Fighter, skill: Skill) -> int:
+	return skill.count + (roundi((1.0 - f.part()) * ANTLERS_MORE) if skill.trick == Skill.Trick.ANTLERS else 0)
+
+
+func line_reach(f: Fighter, skill: Skill) -> float:
+	return skill.reach + (skill.reach - 1.5) / (skill.count - 1) * (line_count(f, skill) - skill.count)
+
+
+## The trees hold whoever was inside when they shut. A dodge, a rush or a blink leads out.
+func _shut_in(zone: Zone, by: Fighter) -> void:
+	var age := zone.total - zone.wait
+	if age < FOREST_SHUTS:
+		return
+	if age - STEP < FOREST_SHUTS:
+		for o: Fighter in rivals(by):
+			if o.at.distance_to(zone.at) < zone.radius:
+				zone.caught.append(o.id)
+		_tell("shut", {"at": zone.at, "radius": zone.radius, "skill": zone.skill})
+	zone.radius = zone.wide * lerpf(1.0, FOREST_END, (age - FOREST_SHUTS) / (zone.total - FOREST_SHUTS))
+	zone.tick -= STEP
+	var burns := zone.tick <= 0.0
+	if burns:
+		zone.tick = FOREST_BURNS
+	for o: Fighter in rivals(by):
+		if o.id not in zone.caught or o.safe > 0.0:
+			continue
+		var from := o.at - zone.at
+		if from.length() > zone.radius + 0.5:
+			zone.caught.erase(o.id)  # through the burning trees
+			o.burn = Passives.BURNS
+			_hurt(o, by, zone.skill, Vector2.ZERO, skill_part(zone.skill) * FOREST_WAY_OUT, true)
+			continue
+		if from.length() > zone.radius - BODY:
+			o.at = zone.at + from.normalized() * (zone.radius - BODY)
+			_keep_in(o)
+		if burns:
+			o.burn = Passives.BURNS
+			_hurt(o, by, zone.skill, Vector2.ZERO, skill_part(zone.skill), true)
 
 
 ## One at a time: a new one takes the place of the old one.
@@ -1117,6 +1178,7 @@ func _grow_rock(zone: Zone) -> void:
 	rock.id = _id()
 	rock.at = zone.rock_at
 	rock.skill = zone.skill
+	rock.from = fighters[zone.by].at
 	rock.radius = zone.skill.rock_radius
 	rock.health = 200.0
 	rock.left = zone.skill.rocks_for

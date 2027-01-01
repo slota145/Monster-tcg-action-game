@@ -31,6 +31,7 @@ Pilnuje tego `tests/test_skills.gd`.
   Gwizdek to chmura, w której nie widać Kettlo. Wrzątek to pięści olbrzyma. „To chyba Twoje?” oddaje skradzione sekundy.
   Gorąca głowa to ognisko, które strzela. Kamienny kumpel to chodząca skała. Wietrzna sfora skręca za wrogiem.
   Wielkie szczypce leczą tym, co wycisną. Do światła! wabi, a potem oślepia.
+  Poroże z popiołu rośnie z ranami Ashorna. Las pamięta zamyka wroga w kręgu.
 
 ## Zasady wspólne
 

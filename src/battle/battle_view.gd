@@ -244,8 +244,9 @@ func show_aim(skill: Skill, aim: Vector2) -> void:
 			quad.size = Vector2.ONE * (clampf(aim.length(), 2.5, skill.reach) + 0.6 if skill.trick == Skill.Trick.STICK else skill.reach) * 2.0
 		Skill.Kind.SHOT, Skill.Kind.LINE, Skill.Kind.RUSH:
 			look.set_shader_parameter("shape", 2)
-			quad.size = Vector2(skill.reach, skill.radius * 2.0)
-			at += way * skill.reach * 0.5
+			var long := sim.line_reach(me, skill) if skill.kind == Skill.Kind.LINE else skill.reach
+			quad.size = Vector2(long, skill.radius * 2.0)
+			at += way * long * 0.5
 	_aim.position = to_3d(at, 0.06)
 	_aim.rotation.y = -way.angle()
 
@@ -356,6 +357,9 @@ func handle(event: Dictionary) -> void:
 			create_tween().tween_property(node, "position:y", 0.0, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 		"spark":
 			_flare(to_3d(event["at"], 1.5), EMBER, 1.1, 0.2, 6)
+		"shut":
+			_ring(to_3d(event["at"], 0.2), EMBER, event["radius"], 0.3)
+			shake(0.3)
 		"helper_end":
 			_helper_gone(event["at"], event["skill"])
 		"gift":
@@ -662,6 +666,8 @@ func _show_zones() -> void:
 		var node := _zones[zone.id]
 		node.position = to_3d(zone.at, 0.07)
 		(node.material_override as ShaderMaterial).set_shader_parameter("fill", 1.0 - zone.wait / zone.total if zone.total > 0.0 else 1.0)
+		if zone.wide > 0.0:
+			node.scale = Vector3.ONE * zone.radius / zone.wide
 		if zone.skill.trick == Skill.Trick.WAVES:  # the ring that comes next is the bright one
 			(node.material_override as ShaderMaterial).set_shader_parameter("strength", 1.0 if zone.wait < 0.3 or zone.inner <= 0.0 else 0.3)
 		elif zone.skill.trick == Skill.Trick.CHASE and mine:
@@ -687,6 +693,8 @@ func _zone_body(zone: BattleSim.Zone, mine: bool) -> MeshInstance3D:
 	add_child(mark)
 	if zone.lasts > 0.0:
 		_storm(mark, zone.radius)
+	elif zone.skill.trick == Skill.Trick.FOREST:
+		_forest(zone)
 	elif (zone.skill.ultimate and zone.skill.kind == Skill.Kind.BLAST) or zone.skill.kind == Skill.Kind.RAIN:
 		_falling(zone.at, zone.skill, zone.total)
 	elif zone.skill.trick == Skill.Trick.WATCH:
@@ -893,6 +901,12 @@ func _block(look: Material, at: Vector3) -> void:
 func _rock(rock: BattleSim.Rock) -> void:
 	var node := Node3D.new()
 	node.position = to_3d(rock.at)
+	if rock.skill and rock.skill.trick == Skill.Trick.ANTLERS:
+		node.rotation.y = -(rock.at - rock.from).angle() + 0.4 + _dice.randf_range(-0.15, 0.15)  # one behind another, each can be seen
+		_antlers(node, 1.0 + _dice.randf_range(0.0, 0.2))
+		add_child(node)
+		_rocks[rock.id] = node
+		return
 	var look := StandardMaterial3D.new()
 	look.albedo_color = sim.arena.walls.lightened(0.12) if rock.left <= 0.0 else Color("#a08a72")
 	look.roughness = 1.0

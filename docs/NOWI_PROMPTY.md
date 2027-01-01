@@ -116,8 +116,7 @@ Square 1:1 illustration of an original fantasy magic power for a video game: two
 ## Karty unikalne Ashorna
 
 Jeden arkusz, sześć pól: u góry trzy ujęcia umiejętności „Poroże z popiołu”, na dole trzy ujęcia supermocy „Las pamięta”.
-Autor wybiera po jednym z rzędu. Dołącz `docs/ramki/szablon_arkusz.png`. Nazwy i działanie to propozycje (`BOHATEROWIE.md`).
-Plik: `art/arkusze/arkusz_ashorn.jpg` (wpis w `SHEETS` z nazwami kart dojdzie po wyborze).
+Dołącz `docs/ramki/szablon_arkusz.png`. Plik: `art/arkusze/arkusz_ashorn.jpg`. W grze są pola 2 i 5; zmiana wyboru: `CHOSEN` w `tools/make_cards.py`.
 
 ```text
 Horizontal 3:2 image: a sheet of six separate square illustrations for a video game, in a regular grid of three columns and two rows. The attached picture is the exact layout: replace each grey square with one illustration and keep the size and position of all squares. The straight bands between the squares and around them stay one completely flat, even, pure magenta (#FF00FF) colour; no glow, light, shadow or object crosses them, and magenta is not used inside the illustrations. Every square is its own finished picture with its own background, cut off sharply at the edge of the square. The six pictures are not connected and do not form one scene. Squares 1 to 3 are three different ideas for one picture, squares 4 to 6 are three different ideas for another one, so make them clearly different in composition.

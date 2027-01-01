@@ -9,6 +9,9 @@ import numpy as np
 from PIL import Image
 from make_sheet_prompts import SHEETS
 
+# Sheets with several tries for one card: only the chosen ones are used.
+CHOSEN = {"arkusz_ashorn": [None, "poroze_z_popiolu", None, None, "las_pamieta", None]}
+
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "assets", "cards")
 SIZE = (720, 960)
@@ -156,7 +159,8 @@ def sheet(source, cards):
         across, down = line[rows].mean(axis=0), line[:, cols].mean(axis=1)
         trim = w // 250  # the soft edge of the line
         box = (x - edge(across, x, -1) + trim, y - edge(down, y, -1) + trim, x + edge(across, x, 1) - trim, y + edge(down, y, 1) - trim)
-        art(p.crop(box), card)
+        if card:
+            art(p.crop(box), card)
 
 
 def names(folder):
@@ -165,6 +169,6 @@ def names(folder):
 
 
 for name, path in names("arkusze"):
-    sheet(path, SHEETS[name][1])
+    sheet(path, CHOSEN[name] if name in CHOSEN else SHEETS[name][1])
 for name, path in names("karty"):
     art(Image.open(path).convert("RGB"), name)

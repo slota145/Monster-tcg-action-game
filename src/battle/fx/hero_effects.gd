@@ -307,6 +307,84 @@ func _helper_gone(at: Vector2, skill: Skill) -> void:
 		_chunks(to_3d(at, 0.5), Color("#4a3a44"), 14, 2.5, 0.9, 0.4, Vector3.UP, Bits.Kind.SMOKE)
 
 
+## A bent piece of burnt wood between two points.
+func _wood(from: Vector3, to: Vector3, low: float, high: float, look: Material, where: Node3D) -> void:
+	var piece := _put(HeroBody._cone(low, high, from.distance_to(to) * 1.08, 5), look, (from + to) * 0.5, where)
+	var up := (to - from).normalized()
+	var side := up.cross(Vector3(0.1, 0.2, 1.0)).normalized()
+	piece.basis = Basis(side, up, side.cross(up))
+
+
+## Two burning antlers that came out of the ground, as on the card of Ashorn.
+func _antlers(where: Node3D, size: float) -> void:
+	var node := Node3D.new()
+	node.scale = Vector3(0.68, 1.35, 0.8) * size
+	where.add_child(node)
+	var bark := _plain(Color("#4a3028"), 0.2)
+	var hot := _glow(EMBER, 1.3)
+	for side: float in [-1.0, 1.0]:
+		var spots: Array[Vector3] = [Vector3(side * 0.12, -0.2, 0), Vector3(side * 0.5, 0.75, 0), Vector3(side * 0.85, 1.5, 0), Vector3(side * 0.6, 2.35, 0)]
+		for i: int in 2:
+			_wood(spots[i], spots[i + 1], 0.2 - i * 0.05, 0.15 - i * 0.04, bark, node)
+		_wood(spots[2], spots[3], 0.11, 0.0, hot, node)
+		for twig: Array in [[spots[1], Vector3(side * 0.95, 1.1, 0.25)], [spots[1], Vector3(side * 0.15, 1.5, 0.1)], [spots[2], Vector3(side * 1.3, 2.1, 0)]]:
+			var middle := ((twig[0] as Vector3) + (twig[1] as Vector3)) * 0.5
+			_wood(twig[0], middle, 0.11, 0.08, bark, node)
+			_wood(middle, twig[1], 0.085, 0.0, hot, node)
+	var scar := _ground_mark(0.95, 5, Color("#9a48ff"))
+	scar.position.y = 0.03
+	where.add_child(scar)
+	_rising(where, FIRE, 0.4, 5, 0.14)
+
+
+## A dead tree with embers in the trunk, bent towards x.
+func _dead_tree(where: Node3D, tall: float) -> void:
+	var bark := _plain(Color("#3a2830"), 0.25)
+	var hot := _glow(EMBER, 1.3)
+	var spots: Array[Vector3] = [Vector3(0, -0.2, 0), Vector3(-0.15, tall * 0.4, 0), Vector3(0.35, tall * 0.75, 0), Vector3(1.1, tall, 0)]
+	for i: int in 3:
+		_wood(spots[i], spots[i + 1], 0.36 - i * 0.1, 0.27 - i * 0.1, bark, where)
+	for side: float in [-1.0, 1.0]:
+		var bough := Vector3(0.5, tall * 0.85, side * 0.95)
+		_wood(spots[1], bough, 0.17, 0.09, bark, where)
+		_wood(bough, bough + Vector3(0.5, 0.35, side * 0.1), 0.09, 0.0, hot, where)
+		_wood(bough, bough + Vector3(0.0, 0.7, side * 0.35), 0.09, 0.0, hot, where)
+		_wood(spots[2], spots[2] + Vector3(-0.1, 0.9, side * 0.5), 0.12, 0.0, hot, where)
+	for i: int in 2:
+		var seam := _put(Shapes.spindle(0.13, 0.0), hot, Vector3(0.24 - i * 0.05, tall * (0.2 + i * 0.25), 0.1), where)
+		seam.rotation.z = 1.4
+
+
+## The burnt forest: grows around the circle, closes in with it, and falls to ashes after the blow.
+func _forest(zone: BattleSim.Zone) -> void:
+	var grove := Node3D.new()
+	grove.position = to_3d(zone.at)
+	add_child(grove)
+	var count := 11
+	var trees: Array[Node3D] = []
+	for i: int in count:
+		var a := i * TAU / count + 0.2
+		var turn := Node3D.new()
+		turn.rotation.y = -a + PI  # they all bend to the middle
+		grove.add_child(turn)
+		var near := sin(a) > 0.4  # lower in front, so the fight can be seen
+		_dead_tree(turn, (1.9 if near else 3.3) + _dice.randf() * 0.5)
+		trees.append(turn)
+	_rising(grove, FIRE, zone.wide * 0.7, 22, 0.16)
+	var tween := grove.create_tween()
+	tween.tween_method(func(age: float) -> void:
+		var shut := clampf((age - BattleSim.FOREST_SHUTS) / (zone.total - BattleSim.FOREST_SHUTS), 0.0, 1.0)
+		var far := zone.wide * lerpf(1.0, BattleSim.FOREST_END, shut)
+		for i: int in count:
+			var a := i * TAU / count + 0.2
+			var up := clampf((age - i * 0.03) / 0.3, 0.0, 1.0)
+			trees[i].position = Vector3(cos(a) * far, -4.2 * pow(1.0 - up, 2.0), sin(a) * far), 0.0, zone.total, zone.total)
+	tween.tween_property(grove, "scale", Vector3(0.75, 1.0, 0.75), 0.1)
+	tween.tween_interval(0.25)
+	tween.tween_property(grove, "position:y", -4.5, 0.5).set_ease(Tween.EASE_IN)
+	tween.tween_callback(grove.queue_free)
+
+
 # --- unique cards
 
 func _blast(skill: Skill, at: Vector2, radius: float, inner := 0.0) -> float:
@@ -339,6 +417,21 @@ func _blast(skill: Skill, at: Vector2, radius: float, inner := 0.0) -> float:
 			_wall(spot, Elements.COLORS[WATER], 0.5, radius, 0.9, 0.35, 0.5)
 			_bits(WATER, spot + Vector3.UP * 1.6, 30, 6.0, 0.7, 0.14)
 			return 0.3
+		Skill.Trick.ANTLERS:
+			_burst_of_flames(spot, radius * 0.6, 5, 1.3)
+			_rubble(spot, 10, 6.0, 0.6, 0.22)
+			_bits(DARK, spot, 8, 5.0, 0.6, 0.25)
+			_crack(at, radius, Color("#9a48ff"))
+			return 0.3
+		Skill.Trick.FOREST:
+			_wall(spot, EMBER, radius * 1.3, 0.5, 2.4, 0.3, 0.5)
+			_ring(spot + Vector3.UP * 0.2, Color("#9a48ff"), radius * 1.4, 0.4)
+			_burst_of_flames(spot, radius, 18, 2.6)
+			_bits(FIRE, spot, 40, 11.0, 1.0, 0.28)
+			_bits(DARK, spot, 22, 8.0, 1.0, 0.4)
+			_flash_at(spot + Vector3.UP * 2.0, EMBER, 9.0)
+			_crack(at, radius, EMBER)
+			return 1.0
 		Skill.Trick.LURE:
 			_flare(spot + Vector3.UP * 1.9, GOLD, 2.8, 0.45, 8)
 			_wall(spot, GOLD, 0.4, radius, 1.6, 0.4, 0.5)

@@ -56,7 +56,7 @@ W grze (`owner` w `cards.gd`):
 - Zakładanie nie jest obowiązkowe. Nie jest silniejsza od innych kart, tylko lepiej pasuje do pasywki.
 - Docelowo każdy bohater ma jedną unikalną umiejętność, a epicki i legendarny także unikalną supermoc.
 
-Karty pierwszej szóstki (piątka jest w grze):
+Karty pierwszej szóstki (wszystkie są w grze):
 
 | Bohater | Karta | Działanie |
 |---|---|---|
@@ -65,8 +65,8 @@ Karty pierwszej szóstki (piątka jest w grze):
 | Squalia | Wietrzna sfora | dwie bestie z wiatru gonią wroga i przeskakują skały, Squalia biegnie szybciej |
 | Perlok | Wielkie szczypce | wodne szczypce łapią wroga i leczą |
 | Lumoth | Do światła! | latarnia ze skrzydłami wabi wroga, a na koniec oślepia |
-| Ashorn | Poroże z popiołu (propozycja) | płonące poroża wyrastają z ziemi w linii, podrzucają wroga i na chwilę zostają jako ściana; im mniej życia ma Ashorn, tym dalej sięgają |
-| Ashorn | Las pamięta (supermoc, propozycja) | spalony las zamyka wroga w kręgu, pali i na koniec się zaciska; większy, jeśli Ashorn już raz wstał z popiołu |
+| Ashorn | Poroże z popiołu | płonące poroża wyrastają z ziemi w linii, ogłuszają i na chwilę zostają jako ściana; im mniej życia ma Ashorn, tym dalej sięgają |
+| Ashorn | Las pamięta (supermoc) | spalony las zamyka wroga w kręgu, pali i się zaciska; wyrwać się można tylko unikiem i z oparzeniem; większy, jeśli Ashorn już raz wstał z popiołu |
 
 ## Kto jest kim
 

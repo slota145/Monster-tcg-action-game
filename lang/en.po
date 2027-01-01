@@ -1436,3 +1436,21 @@ msgstr "“Mind your pockets in the valley. Somebody in a mask is very fond of o
 
 msgid "„Obcy? Wszyscy już są Twoi. Aż nie mam o czym plotkować.”"
 msgstr "“Strangers? They are all yours already. I have nothing left to gossip about.”"
+
+msgid "Żar co pół sekundy"
+msgstr "Embers every half second"
+
+msgid "Poroża stoją %s s"
+msgstr "Antlers stand for %s s"
+
+msgid "Poroże z popiołu"
+msgstr "Antlers of Ash"
+
+msgid "Płonące poroża wyrastają z ziemi jedno za drugim i zostają jako ściana. Im mniej masz życia, tym dalej sięgają."
+msgstr "Burning antlers burst from the ground one after another and stay as a wall. The less health you have, the farther they reach."
+
+msgid "Las pamięta"
+msgstr "The Forest Remembers"
+
+msgid "Spalony las zamyka wroga w kręgu, pali i się zaciska. Wyrwie się tylko unikiem, ale drzewa go poparzą. Gdy już raz wstaniesz z popiołu, las jest większy."
+msgstr "A burnt forest shuts the enemy in, burns them and closes in. Only a dodge leads out, and the trees still burn. Once you have risen from the ashes, the forest is bigger."
