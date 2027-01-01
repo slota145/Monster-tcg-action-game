@@ -25,6 +25,9 @@ func run() -> void:
 	_tarkana()
 	_sirrok()
 	_ossandra()
+	_benthra()
+	_aurelin()
+	_morvane()
 	_unique()
 
 
@@ -501,6 +504,116 @@ func _ossandra() -> void:
 	check(_lost(b) > held + 30.0, "else it closes at the end")
 
 
+func _benthra() -> void:
+	var lost: Array[float] = []
+	for part: float in [1.0, 0.39]:
+		_duel(&"benthra", &"iskrak", 4.0)
+		b.health = b.hero.health * part
+		var before := b.health
+		sim._hurt(b, a, a.hero.skills[2], Vector2.RIGHT, 1.0)
+		lost.append(before - b.health)
+	check(absf(lost[1] - lost[0] * Passives.ARIA) < 0.5, "Ostatnia aria: more for who is nearly beaten %s" % [lost])
+	var sung: Array[float] = []
+	for hold: float in [0.4, 3.0]:
+		_duel(&"benthra", &"iskrak", 3.0)
+		a.holds = true
+		sim.cast(a, 1, Vector2.RIGHT)
+		_go(hold)
+		sim.let_go(a)
+		_go(0.1)
+		sung.append(_lost(b))
+		check((b.stun > 0.0 or _heard("sung") == 1) and a.note == null, "Wysokie C: the note ends")
+	check(sung[0] > 0.0 and sung[1] > sung[0] * 1.5, "the longer, the stronger %s" % [sung])
+	_duel(&"benthra", &"iskrak", 5.5)
+	a.holds = true
+	sim.cast(a, 1, Vector2.RIGHT)
+	_go(0.5)
+	sim.let_go(a)
+	_go(0.2)
+	check(_lost(b) == 0.0, "a short note does not reach far")
+	_duel(&"benthra", &"iskrak", 5.0)
+	a.holds = true
+	sim.cast(a, 1, Vector2.RIGHT)
+	_go(0.5)
+	sim._hurt(a, b, Cards.get_card(&"slup_zaru").skill, Vector2.LEFT, 1.0)
+	_go(1.6)
+	check(_heard("note_breaks") == 1 and _lost(b) == 0.0, "a strong hit breaks it")
+
+
+func _aurelin() -> void:
+	var colours: Array[int] = []
+	_duel(&"aurelin", &"iskrak", 4.0)
+	a.health *= 0.5
+	var healed := false
+	for i: int in 4:
+		colours.append(a.colour)
+		var had := a.health
+		a.waits[3] = 0.0
+		b.at = a.at + Vector2(2.5, 0)
+		sim.cast(a, 3, Vector2.RIGHT)
+		_go(0.8)
+		if i == 0:
+			healed = a.health > had + 20.0
+		elif i == 1:
+			check(b.slow > 0.0, "the blue one slows")
+	check(colours == [0, 1, 2, 0] and healed, "Trzy barwy: in turns, the green one heals %s" % [colours])
+	for tint: int in 3:
+		_duel(&"aurelin", &"iskrak", 4.0)
+		a.health *= 0.5
+		a.colour = tint
+		sim.cast(a, 1, Vector2.RIGHT)
+		_go(0.8)
+		var hit := _lost(b)
+		var had := a.health
+		a.at = b.at + Vector2(-0.3, 1.0)
+		_go(1.0)
+		check((a.health > had + 5.0) == (tint == 0) and (b.slow > 0.0) == (tint == 1) and (_lost(b) > hit + 5.0) == (tint == 2), "Pociągnięcie pędzla: colour %d does its own thing" % tint)
+	_duel(&"aurelin", &"glazomir", 5.0)
+	a.charge = 100.0
+	sim.cast(a, 4, b.at - a.at)
+	_go(1.6)
+	var first := _lost(b)
+	_go(1.4)
+	check(first > 0.0 and _lost(b) > first + 50.0, "Wernisaż: the end hurts once more")
+
+
+func _morvane() -> void:
+	_duel(&"morvane", &"iskrak", 9.0)
+	_go(5.0)
+	check(b.fear == 0.0, "Zły sen: nobody is afraid from afar")
+	b.at = a.at + Vector2(2.2, 0)
+	_go(Passives.FEAR_GROWS + 0.1)
+	check(b.fear >= 1.0 and b.flee <= 0.0, "near him fear grows")
+	sim.cast(a, 0, Vector2.RIGHT)
+	_go(0.3)
+	var far := a.at.distance_to(b.at)
+	check(b.flee > 0.0 and not sim.cast(b, 1, Vector2.LEFT), "then a hit makes them run")
+	_go(0.5)
+	check(a.at.distance_to(b.at) > far + 0.5, "away from him")
+	_go(0.5)
+	check(b.flee <= 0.0 and b.fear == 0.0 and b.waits[1] > 0.0, "not for long, not again at once, and the skill they wanted comes after")
+	var hits: Array[float] = []
+	for turns: bool in [false, true]:
+		_duel(&"morvane", &"iskrak", 5.0)
+		b.facing = Vector2.LEFT
+		sim.cast(a, 1, b.at - a.at)
+		_go(0.25)
+		check(a.gone() and not sim.sees(b, a), "Szpony snu: only smoke")
+		_go(0.3)
+		if turns:
+			b.facing = (a.at - b.at).normalized()
+		_go(0.6)
+		hits.append(_lost(b))
+	check(hits[1] > 0.0 and hits[0] > hits[1] * 1.4, "weaker when somebody turns around %s" % [hits])
+	_duel(&"morvane", &"glazomir", 5.0)
+	a.charge = 100.0
+	sim.cast(a, 4, Vector2.RIGHT)
+	_go(0.8)
+	check(sim.in_night(b) and not sim.in_night(a) and not sim.sees(b, a) and sim.sees(a, b), "Najdłuższa noc: dark only for the rival")
+	_go(4.5)
+	check(_heard("eyes") == 3 and _heard("leap") == 3 and _heard("dawn") == 1 and _lost(b) > 100.0 and not sim.in_night(b), "three leaps, each after a flash of the eyes, then it is day")
+
+
 func _unique() -> void:
 	var fine := true
 	var all: Array[StringName] = []
@@ -511,7 +624,7 @@ func _unique() -> void:
 		all.append(id)
 		for hero: StringName in Heroes.IDS:
 			fine = fine and Cards.fits(card, hero) == (hero == card.owner)
-	check(fine and all.size() == 23, "unique cards are only for their heroes %s" % [all])
+	check(fine and all.size() == 28, "unique cards are only for their heroes %s" % [all])
 	var game := {}
 	Collection.prepare(game)
 	var news := Collection.add(game, &"fulmi")

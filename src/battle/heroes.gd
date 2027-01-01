@@ -41,7 +41,7 @@ class Hero:
 const LEVEL_HEALTH := 0.02
 const LEVEL_POWER := 0.0125
 
-const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"velmo", &"fulmi", &"kettlo", &"rootusk", &"umbrelle", &"basalda", &"rimvald", &"glimra", &"tarkana", &"sirrok", &"ossandra"]
+const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"velmo", &"fulmi", &"kettlo", &"rootusk", &"umbrelle", &"basalda", &"rimvald", &"glimra", &"tarkana", &"sirrok", &"ossandra", &"benthra", &"aurelin", &"morvane"]
 ## Live in the valley and can be scanned; the others only pass through (src/land/strangers.gd).
 const WILD: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"rootusk"]
 
@@ -164,3 +164,12 @@ static func _make_all() -> void:
 	_add(&"ossandra", "Ossandra", "Prowadzi bal, z którego nikt nie wraca sam. Ubiera się w to, co zostało po gościach.", [e.DARK, e.EARTH], r.RARE, p.LEFTOVERS, 2420.0, 5.1, 4.0,
 		[&"ostatni_taniec", &"kolec_nocy", &"toczacy_glaz", &"zacmienie"],
 		{"title": "Żebro", "about": "Ostra kość z wachlarza", "kind": k.SHOT, "damage": 50.0, "cooldown": 0.5, "windup": 0.07, "reach": 7.0, "speed": 18.0, "radius": 0.4})
+	_add(&"benthra", "Benthra", "Diwa z najgłębszej części oceanu. Każdy pamięta jej koncert, bo dla większości był ostatni.", [e.WATER, e.DARK], r.COMMON, p.ARIA, 2720.0, 4.7, 3.4,
+		[&"wysokie_c", &"harpun_fali", &"kolec_nocy", &"wielka_fala"],
+		{"title": "Pojedynczy ton", "about": "Szeroki krąg dźwięku", "kind": k.SHOT, "damage": 57.0, "cooldown": 0.6, "windup": 0.09, "reach": 6.5, "speed": 16.0, "radius": 0.6})
+	_add(&"aurelin", "Aurelin", "Maluje zorze na zamówienie. Twierdzi, że wojna to tylko źle dobrane kolory.", [e.AIR, e.LIGHT], r.EPIC, p.COLOURS, 2160.0, 5.2, 5.6,
+		[&"pociagniecie_pedzla", &"promien_switu", &"podmuch", &"wernisaz"],
+		{"title": "Kropla farby", "about": "Szybki chlapnięty kleks", "kind": k.SHOT, "damage": 46.0, "cooldown": 0.47, "windup": 0.06, "reach": 7.5, "speed": 19.0, "radius": 0.38})
+	_add(&"morvane", "Morvane", "Przychodzi, gdy gasną światła. Niczego nie zabiera, tylko zostaje w pamięci.", [e.DARK, e.AIR], r.EPIC, p.FEAR, 2260.0, 5.4, 2.3,
+		[&"szpony_snu", &"szpon_cienia", &"podmuch", &"najdluzsza_noc"],
+		{"title": "Pazury", "about": "Szybkie cięcie szponami", "kind": k.SLASH, "damage": 66.0, "cooldown": 0.56, "windup": 0.08, "reach": 3.0, "spread": 105.0})

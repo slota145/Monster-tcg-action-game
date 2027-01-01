@@ -146,6 +146,9 @@ func _bodies() -> void:
 		&"glimra": ["arm_l", "fore_r", "leg_l", "shin_r", "cloth_bl", "fan", "float_0"],
 		&"tarkana": ["arm_l", "fore_r", "leg_l", "shin_r", "cloth_f", "hair_0", "halo"],
 		&"sirrok": ["neck_0", "neck_3", "hood", "coil_0", "coil_9"],
+		&"benthra": ["arm_l", "fore_r", "coil_0", "tress_0"],
+		&"aurelin": ["arm_l", "fore_r", "hang_l", "shin_r", "aurora_l", "cloth_fl"],
+		&"morvane": ["arm_l", "fore_r", "pinion_l", "pinion_r"],
 		&"ossandra": ["arm_l", "fore_r", "leg_l", "shin_r", "gown_f", "gown_l"],
 	}
 	for id: StringName in Heroes.IDS:

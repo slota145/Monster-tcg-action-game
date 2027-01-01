@@ -143,6 +143,8 @@ func _screen(at: Vector2, up: float) -> Vector2:
 
 
 func _draw_creature(c: LandSim.Creature) -> void:
+	if c.card == &"morvane" and c.running:  # where he is now, everybody has to find out alone
+		return
 	var color := Cards.get_card(c.card).color()
 	var at := _screen(c.at, 2.9 if not c.wisp else 2.1)
 	var box := Rect2(46.0, 110.0, size.x - 92.0, size.y - 156.0)
@@ -181,6 +183,14 @@ func _draw_creature(c: LandSim.Creature) -> void:
 				words = Lang.t("błyśnij!") if c.aiming > 0.0 and c.aiming < LandSim.BLINK else Lang.t("czekaj…") if c.aiming > 0.0 else Lang.t("ha!") if c.dazzled > 0.0 else ""
 			elif c.card == &"ossandra":
 				words = "%d / %d" % [c.row, LandSim.STEPS] if sim.dance.is_finite() else ""
+			elif c.card == &"benthra":
+				words = Lang.t("słuchaj…") if c.tune > 0.0 and not c.listens else Lang.t("powtórz światłem!") if c.listens and c.answer <= 0.0 else Lang.t("trzymaj…") if c.answer > 0.0 else ""
+			elif c.card == &"aurelin" and c.row < c.order.size():
+				var wants := c.order[c.row]
+				words = [Lang.t("zielony!"), Lang.t("niebieski!"), Lang.t("fioletowy!")][wants]
+				tint = Passives.TINTS[wants]
+			elif c.card == &"morvane":
+				words = "!" if not c.lit and c.at.distance_to(sim.at) < 4.0 else ""
 			elif c.card in [&"zgliszcz", &"kettlo"]:
 				words = "" if c.willing else "?"
 	if words in ["!", Lang.t("zamknięte"), Lang.t("zaraz wykipi!"), Lang.t("błyśnij!")]:

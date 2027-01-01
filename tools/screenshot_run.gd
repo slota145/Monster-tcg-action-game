@@ -31,7 +31,7 @@ func _ready() -> void:
 	if args[2].begins_with("land"):
 		_trip(args[2])
 	if args[2] == "cards":
-		for id: StringName in [&"velmo", &"fulmi", &"kettlo", &"zgliszcz", &"switka", &"perlosz", &"rootusk", &"umbrelle", &"basalda", &"rimvald", &"glimra", &"tarkana", &"sirrok", &"ossandra", &"krag_ognia", &"mlot_dzwonnika", &"echo", &"lyk_z_targu"]:
+		for id: StringName in [&"velmo", &"fulmi", &"kettlo", &"zgliszcz", &"switka", &"perlosz", &"rootusk", &"umbrelle", &"basalda", &"rimvald", &"glimra", &"tarkana", &"sirrok", &"ossandra", &"benthra", &"aurelin", &"morvane", &"krag_ognia", &"mlot_dzwonnika", &"echo", &"lyk_z_targu"]:
 			Collection.add(Session.game, id)
 		Collection.set_hero(Session.game, 0, &"zgliszcz")
 		Collection.set_hero(Session.game, 1, &"kettlo")
@@ -359,6 +359,22 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 			bone.left = 9.0
 			sim.bones.append(bone)
 		times = [s.windup + 0.12, s.windup + 0.4, s.windup + 1.1, s.windup + s.lasts + 0.35]
+	if s.trick == Skill.Trick.NOTE:
+		foe.at = me.at + Vector2(4.6, 0.3)
+		foe.health *= 0.5
+		times = [0.3, 0.9, s.windup + s.lasts - 0.06, s.windup + s.lasts + 0.06]
+	if s.trick == Skill.Trick.STROKE:
+		me.colour = OS.get_environment("COLOUR").to_int()
+	if s.trick == Skill.Trick.VERNISSAGE:
+		times = [end - 0.25, end + 0.06, end + BattleSim.BAND_GAP * 2.0 + 0.3, end + BattleSim.BAND_GAP * 2.0 + BattleSim.BANDS_END + 0.06]
+	if s.trick == Skill.Trick.CLAWS:
+		foe.fear = 0.8
+		times = [s.windup + 0.08, s.windup + BattleSim.SMOKE + 0.1, s.windup + BattleSim.SMOKE + s.delay + 0.05, s.windup + BattleSim.SMOKE + s.delay + 0.3]
+	if s.trick == Skill.Trick.NIGHT:
+		foe.at = me.at + Vector2(4.2, 0.3)
+		foe.fear = 1.0
+		var first := s.windup + BattleSim.NIGHT_FIRST
+		times = [first + 0.3, first + BattleSim.NIGHT_WARNS + 0.07, first + BattleSim.NIGHT_WARNS + 0.25, first + 2.0 * BattleSim.NIGHT_WARNS + BattleSim.NIGHT_GAP + 0.07]
 	if s.trick == Skill.Trick.EXPRESS:
 		times = [0.05, end + 0.04, end + 0.15, end + 0.35]
 	if s.trick in [Skill.Trick.BILL, Skill.Trick.FISTS]:
@@ -451,6 +467,20 @@ func _land(land: Node, shot: String) -> void:
 			sim.light(false)
 			sim.at = c.at + Vector2(-2.6, 1.6)
 			c.row = 3
+		elif id == &"benthra":
+			sim.light(false)
+			c.row = 2
+			c.tune = 1.5
+			c.voice = 1.5
+			c.listens = true
+			c.asked = true
+			c.answer = 0.4
+			c.left = 4.0
+		elif id == &"aurelin":
+			sim.at = c.at + Vector2(-2.2, 1.9)
+			sim.tint = c.order[0]
+		elif id == &"morvane":
+			sim.facing = sim.beam
 		elif id == &"rimvald":
 			sim.at = sim.floes[8].at
 			sim.floes[3].broken = 5.0

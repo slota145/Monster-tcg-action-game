@@ -66,6 +66,11 @@ enum Trick {
 	QUICKSAND, ## dives into the ground and comes out at the chosen spot; a funnel stays there and draws in
 	DANCE,     ## a chain ties the enemy to the hero; only a dodge breaks it, and its end hurts
 	HALVES,    ## one half of the circle goes off, then the other, then the first again
+	NOTE,      ## a note held as long as the button: the longer, the wider and stronger the ring; a strong hit breaks it
+	STROKE,    ## paints the ground in the colour of the hero (Passives.COLOURS): one heals, one slows, one hurts
+	VERNISSAGE, ## three bands of aurora fall one by one, each with its colour, then all burst at once
+	CLAWS,     ## vanishes and strikes from behind; weaker when the enemy has turned around in time
+	NIGHT,     ## the enemy sees only what is near; three leaps out of the dark, each after a flash of the eyes
 }
 
 ## The card it comes from; empty for a basic attack.
@@ -120,6 +125,8 @@ var pool_hole := 0.0
 var across := false
 var rocks_for := 0.0
 var rock_radius := 0.7
+## Passives.COLOURS: which colour this copy of the skill has, or -1.
+var tint := -1
 
 ## Values that grow with the level of a hero.
 const POWER: Array[StringName] = [&"damage", &"heal", &"extra", &"pool_damage", &"pool_heal"]

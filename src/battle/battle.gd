@@ -10,12 +10,13 @@ const VOICES: Dictionary[Elements.Kind, String] = {Elements.Kind.FIRE: "fire", E
 ## Unique cards (and not only the element) decide how these sound.
 const OWN_SOUNDS: Dictionary[Skill.Trick, String] = {Skill.Trick.EXPRESS: "thunder", Skill.Trick.BILL: "thunder", Skill.Trick.CLOUD: "steam", Skill.Trick.WATCH: "stolen", Skill.Trick.SWAP: "swap",
 	Skill.Trick.THIN_ICE: "ice_crack", Skill.Trick.ZERO: "absolute_zero",
-	Skill.Trick.DARE: "shield_up", Skill.Trick.QUICKSAND: "sand_dive", Skill.Trick.DANCE: "bone_chain"}
+	Skill.Trick.DARE: "shield_up", Skill.Trick.QUICKSAND: "sand_dive", Skill.Trick.DANCE: "bone_chain",
+	Skill.Trick.NOTE: "high_note", Skill.Trick.STROKE: "brush_stroke", Skill.Trick.VERNISSAGE: "aurora_falls", Skill.Trick.CLAWS: "dream_claws", Skill.Trick.NIGHT: "night_falls"}
 ## Everything from a crystal.
 const CRYSTAL_SOUNDS: Array[String] = ["crystal_lands", "crystal_split", "crystal_shatter", "crystal_rays"]
 ## What passives play.
 const PASSIVE_SOUNDS: Dictionary[Passives.Kind, String] = {Passives.Kind.PARCELS: "thunder", Passives.Kind.POCKET: "stolen", Passives.Kind.RISE: "rise", Passives.Kind.KETTLE: "boil",
-	Passives.Kind.CRUST: "lava_cools", Passives.Kind.FROZEN: "ice_shatter", Passives.Kind.CHEER: "sun_burst", Passives.Kind.LEFTOVERS: "bones_return"}
+	Passives.Kind.CRUST: "lava_cools", Passives.Kind.FROZEN: "ice_shatter", Passives.Kind.CHEER: "sun_burst", Passives.Kind.LEFTOVERS: "bones_return", Passives.Kind.FEAR: "nightmare"}
 
 static var mine: Heroes.Hero
 static var theirs: Heroes.Hero
@@ -62,6 +63,7 @@ func _ready() -> void:
 	hud.me = me
 	hud.view = view
 	hud.used.connect(_on_used)
+	hud.let_go.connect(_let_go)
 	add_child(hud)
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -156,7 +158,7 @@ func _news() -> void:
 			"release":
 				var skill: Skill = event["skill"]
 				if OWN_SOUNDS.has(skill.trick):
-					if skill.trick != Skill.Trick.BILL:
+					if skill.trick not in [Skill.Trick.BILL, Skill.Trick.CLAWS]:  # heard later: when they strike
 						UiSound.play(OWN_SOUNDS[skill.trick])
 				elif not VOICES.has(skill.element):
 					UiSound.play("swing")
@@ -178,6 +180,13 @@ func _news() -> void:
 				var many := skill.kind in [Skill.Kind.LINE, Skill.Kind.RAIN]
 				if skill.trick == Skill.Trick.BILL or (event["half"] and event["night"]):
 					UiSound.play("thunder", -2.0)
+				elif skill.trick == Skill.Trick.VERNISSAGE:
+					if not event["night"]:
+						UiSound.play("cast_lumen", -6.0, 1.0 + skill.tint * 0.12)
+					elif skill.tint == 0:  # all three at once
+						UiSound.play("aurora_burst")
+				elif skill.trick in [Skill.Trick.NOTE, Skill.Trick.STROKE, Skill.Trick.CLAWS, Skill.Trick.NIGHT]:
+					pass  # heard already
 				elif skill.trick == Skill.Trick.LADLE:
 					UiSound.play("lava_splash")
 				elif skill.trick == Skill.Trick.THIN_ICE:
@@ -195,6 +204,18 @@ func _news() -> void:
 					UiSound.play("burst")
 				else:
 					UiSound.play(("boom_%s" if skill.ultimate else "blast_%s") % VOICES[skill.element], -4.0 if many else 0.0)
+			"sung":
+				UiSound.play("note_burst", lerpf(-6.0, 0.0, event["held"]), lerpf(1.2, 0.95, event["held"]))
+			"note_breaks":
+				UiSound.play("deflect", -2.0, 0.7)
+			"blink" when (event["skill"] as Skill).trick == Skill.Trick.CLAWS:
+				UiSound.play("dream_claws")
+			"eyes":
+				UiSound.play("night_eyes")
+			"leap":
+				UiSound.play("dream_claws", -1.0, 0.85)
+			"scared":
+				UiSound.play("nightmare")
 			"split":
 				UiSound.play("crystal_split", -6.0, 1.0 if event["ways"] < 5 else 0.86)
 			"rays":
@@ -272,7 +293,8 @@ static func sounds(fighters: Array[BattleSim.Fighter]) -> Array[String]:
 		for skill: Skill in f.hero.skills:
 			if OWN_SOUNDS.has(skill.trick) and OWN_SOUNDS[skill.trick] not in list:
 				list.append(OWN_SOUNDS[skill.trick])
-			for own: Array in [[Skill.Trick.FURROW, "roots"], [Skill.Trick.LADLE, "lava_splash"], [Skill.Trick.ZERO, "ice_shatter"], [Skill.Trick.THIN_ICE, "ice_crack"], [Skill.Trick.DARE, "sun_fist"], [Skill.Trick.QUICKSAND, "sand_burst"]]:
+			for own: Array in [[Skill.Trick.FURROW, "roots"], [Skill.Trick.LADLE, "lava_splash"], [Skill.Trick.ZERO, "ice_shatter"], [Skill.Trick.THIN_ICE, "ice_crack"], [Skill.Trick.DARE, "sun_fist"], [Skill.Trick.QUICKSAND, "sand_burst"],
+					[Skill.Trick.NOTE, "note_burst"], [Skill.Trick.VERNISSAGE, "aurora_burst"], [Skill.Trick.NIGHT, "night_eyes"], [Skill.Trick.NIGHT, "dream_claws"]]:
 				if skill.trick == own[0] and own[1] not in list:
 					list.append(own[1])
 			if skill.trick == Skill.Trick.HALVES and "thunder" not in list:
@@ -322,7 +344,13 @@ func _on_used(slot: int, aim: Vector2, by_hand: bool) -> void:
 		sim.cast(me, slot, aim if aim.length() > 0.1 else me.facing)
 		return
 	var skill := me.skill(slot)
+	if skill.trick == Skill.Trick.NOTE:
+		me.holds = true  # until let_go
 	sim.cast(me, slot, aim * (skill.reach if skill.is_placed() else 1.0) if by_hand else auto_aim(skill))
+
+
+func _let_go() -> void:
+	sim.let_go(me)
 
 
 func _mouse_aim() -> Vector2:
@@ -372,7 +400,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if slot == 5:
 			sim.cast(me, BattleSim.DODGE, me.move if me.move.length() > 0.1 else _mouse_aim())
 		elif slot > 0:
+			me.holds = me.holds or me.skill(slot).trick == Skill.Trick.NOTE
 			sim.cast(me, slot, _mouse_aim() if _mouse_seen else auto_aim(me.skill(slot)))
+	elif event is InputEventKey and not event.is_pressed():
+		var slot := [KEY_Q, KEY_E, KEY_R].find((event as InputEventKey).physical_keycode) + 1
+		if slot > 0 and me.skill(slot).trick == Skill.Trick.NOTE:
+			_let_go()
 
 
 func _say(words: String, seconds: float, color := UiTheme.GOLD) -> void:

@@ -1787,3 +1787,156 @@ msgstr "“The sand in the valley moves by itself. That's Sirrok changing his su
 
 msgid "„Ossandra znów szuka partnera do tańca. Poprzedni? Nie pytaj. Tylko pilnuj kroku!”"
 msgstr "“Ossandra is looking for a dance partner again. The last one? Don't ask. Just mind your step!”"
+
+msgid "Krótka nuta"
+msgstr "Short note"
+
+msgid "Gdy wróg patrzy"
+msgstr "If the enemy is looking"
+
+msgid "Zielona leczy %d/s, fioletowa boli %d/s, przez %s s"
+msgstr "Green heals %d/s, violet hurts %d/s, for %s s"
+
+msgid "Wysokie C"
+msgstr "High C"
+
+msgid "Trzymaj przycisk, a Benthra trzyma nutę. Im dłużej, tym szerszy i mocniejszy krąg, a cała nuta ogłusza. Mocny cios wroga przerywa śpiew."
+msgstr "Hold the button and Benthra holds the note. The longer, the wider and stronger the ring, and a full note stuns. A strong enemy blow breaks the song."
+
+msgid "Pociągnięcie pędzla"
+msgstr "Brushstroke"
+
+msgid "Malujesz na ziemi smugę w barwie, na którą przyszła kolej. Zielona leczy Cię, gdy po niej chodzisz, niebieska spowalnia wroga, fioletowa go parzy."
+msgstr "You paint a streak on the ground in the colour whose turn it is. Green heals you while you walk on it, blue slows the enemy, violet burns them."
+
+msgid "Wernisaż"
+msgstr "Opening Night"
+
+msgid "Zorza spada na arenę w trzech pasach: zielony leczy Ciebie, niebieski spowalnia, fioletowy boli najmocniej. Na koniec wybuchają wszystkie naraz."
+msgstr "The aurora falls on the arena in three bands: green heals you, blue slows, violet hurts the most. At the end they all burst at once."
+
+msgid "Szpony snu"
+msgstr "Dream Claws"
+
+msgid "Rozpływasz się w dym i wychodzisz wrogowi za plecami. Jeśli zdąży się odwrócić i spojrzeć na Ciebie, szpony są słabsze."
+msgstr "You melt into smoke and step out behind the enemy. If they manage to turn around and look at you, the claws are weaker."
+
+msgid "Najdłuższa noc"
+msgstr "The Longest Night"
+
+msgid "Gaśnie światło i wróg widzi tylko to, co tuż obok. Chodzisz niewidzialny i trzy razy skaczesz na niego z mroku. Przed każdym skokiem błysną Twoje oczy."
+msgstr "The light goes out and the enemy sees only what is right beside them. You walk unseen and leap at them out of the dark three times. Your eyes flash before every leap."
+
+msgid "Strach!"
+msgstr "Fear!"
+
+msgid "Widzę Cię!"
+msgstr "I see you!"
+
+msgid "Fałsz!"
+msgstr "Off key!"
+
+msgid "Diwa z najgłębszej części oceanu. Każdy pamięta jej koncert, bo dla większości był ostatni."
+msgstr "A diva from the deepest part of the ocean. Everybody remembers her concert, because for most it was the last."
+
+msgid "Pojedynczy ton"
+msgstr "Single Tone"
+
+msgid "Szeroki krąg dźwięku"
+msgstr "A wide ring of sound"
+
+msgid "Maluje zorze na zamówienie. Twierdzi, że wojna to tylko źle dobrane kolory."
+msgstr "Paints auroras to order. Claims that war is only badly matched colours."
+
+msgid "Kropla farby"
+msgstr "Drop of Paint"
+
+msgid "Szybki chlapnięty kleks"
+msgstr "A quick splash of paint"
+
+msgid "Przychodzi, gdy gasną światła. Niczego nie zabiera, tylko zostaje w pamięci."
+msgstr "Comes when the lights go out. Takes nothing, only stays in your memory."
+
+msgid "Pazury"
+msgstr "Talons"
+
+msgid "Szybkie cięcie szponami"
+msgstr "A quick slash of the claws"
+
+msgid "Ostatnia aria"
+msgstr "Final Aria"
+
+msgid "Trzy barwy"
+msgstr "Three Colours"
+
+msgid "Zły sen"
+msgstr "Bad Dream"
+
+msgid "Gdy wrogowi zostaje mniej niż 40% zdrowia, wszystko, co śpiewa Benthra, boli go o jedną piątą mocniej."
+msgstr "When an enemy has less than 40% health left, everything Benthra sings hurts them a fifth more."
+
+msgid "Każda umiejętność ma inną barwę, zawsze po kolei. Zielona po trafieniu leczy Aurelina, niebieska spowalnia wroga, fioletowa boli mocniej."
+msgstr "Every skill has another colour, always in turn. When it hits, green heals Aurelin, blue slows the enemy, violet hurts more."
+
+msgid "Kto stoi blisko Morvane'a, ten coraz bardziej się boi. Gdy strach jest pełny, następny cios sprawia, że wróg przez chwilę ucieka."
+msgstr "Whoever stands near Morvane grows more and more afraid. When the fear is full, the next blow makes the enemy run away for a moment."
+
+msgid "Ze stawu dobiega śpiew. Woda drży od każdej nuty…"
+msgstr "Singing comes from the pond. The water trembles with every note…"
+
+msgid "Nad drzewami wisi zorza. Ktoś właśnie ją maluje…"
+msgstr "An aurora hangs over the trees. Somebody is painting it right now…"
+
+msgid "Robi się ciemniej. Coś na Ciebie patrzy…"
+msgstr "It is getting darker. Something is looking at you…"
+
+msgid "Czysto! %d z %d."
+msgstr "In tune! %d of %d."
+
+msgid "Nikt nie odpowiedział. Diwa nie lubi ciszy."
+msgstr "Nobody answered. The diva does not like silence."
+
+msgid "Za długo! Zgaś latarnię, gdy krąg się wypełni."
+msgstr "Too long! Put out the lantern when the ring is full."
+
+msgid "Za krótko! Trzymaj światło, aż krąg się wypełni."
+msgstr "Too short! Hold the light until the ring is full."
+
+msgid "Dopadł Cię! Szukaj oczu w ciemności i świeć, zanim podejdzie."
+msgstr "Got you! Look for the eyes in the dark and shine before they come close."
+
+msgid "słuchaj…"
+msgstr "listen…"
+
+msgid "powtórz światłem!"
+msgstr "answer with light!"
+
+msgid "trzymaj…"
+msgstr "hold…"
+
+msgid "zielony!"
+msgstr "green!"
+
+msgid "niebieski!"
+msgstr "blue!"
+
+msgid "fioletowy!"
+msgstr "violet!"
+
+msgid "Śpiewa nutę i czeka na odpowiedź. Trzymaj światło tak długo, jak trwała nuta, aż krąg się wypełni. Cztery razy."
+msgstr "She sings a note and waits for an answer. Hold the light as long as the note lasted, until the ring is full. Four times."
+
+msgid "Maluje trzema kolorami. Przejdź przez zasłonę w kolorze, o który prosi, i oświetl go zabarwioną latarnią."
+msgstr "He paints with three colours. Walk through the veil of the colour he asks for and shine the coloured lantern on him."
+
+msgid "Skrada się w ciemności i boi się światła. Szukaj jego oczu, odwróć się do niego i świeć, zanim podejdzie."
+msgstr "He creeps in the dark and is afraid of light. Look for his eyes, turn to him and shine before he comes close."
+
+msgid "„Ze stawu słychać operę! Benthra szuka kogoś, kto utrzyma nutę. Odpowiadaj jej światłem, tylko nie fałszuj.”"
+msgstr "“There is opera coming from the pond! Benthra is looking for somebody who can hold a note. Answer her with light, just stay in tune.”"
+
+msgid "„Ktoś rozwiesił zorzę między drzewami jak pranie. To Aurelin. Chce portretu i jest bardzo wybredny co do kolorów.”"
+msgstr "“Somebody hung an aurora between the trees like laundry. That's Aurelin. He wants a portrait and is very picky about colours.”"
+
+msgid "„W dolinie zrobiło się jakoś ciemniej. Jeśli poczujesz na karku czyjś wzrok, to Morvane. Odwróć się i świeć!”"
+msgstr "“It has got darker in the valley somehow. If you feel eyes on the back of your neck, that's Morvane. Turn around and shine!”"

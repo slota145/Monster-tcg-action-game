@@ -38,6 +38,9 @@ Pilnuje tego `tests/test_skills.gd`.
   Błyskotka zostaje na arenie i dzieli strzał na pięć. Arcydzieło puszcza światło przez wszystkie kryształy, a potem wszystko pęka naraz.
   Pokaż, co potrafisz! to czekanie na cios z otwartymi ramionami: im mocniejszy, tym mocniejsza odpowiedź. Lotne piaski to nurkowanie pod ziemią i lej, który wciąga.
   Ostatni taniec wiąże dwoje łańcuchem; zerwie go tylko unik wroga.
+  Wysokie C trwa tak długo, jak trzymasz przycisk: im dłużej, tym szerszy i mocniejszy krąg. Pociągnięcie pędzla ma działanie barwy, na którą przyszła kolej.
+  Wernisaż to trzy barwne pasy po kolei i wspólny finał. Szpony snu są słabsze, gdy wróg zdąży spojrzeć za siebie. Najdłuższa noc zabiera wrogowi wzrok,
+  ale przed każdym z trzech skoków błyskają oczy i widać pas na ziemi.
 
 ## Zasady wspólne
 

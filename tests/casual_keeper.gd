@@ -15,6 +15,7 @@ var _stuck := 0.0
 var _side := 1.0
 var _baited := -99.0
 var _wait := 0.0
+var _error := 0.0
 var _floe: LandSim.Floe
 
 
@@ -139,6 +140,35 @@ func step() -> bool:
 				return true
 			stop = 4.5
 			shine = false
+		&"benthra":  # holds the light about as long as she sang
+			stop = 5.5
+			shine = false
+			if _target.listens:
+				_wait -= LandSim.STEP
+				shine = _wait <= 0.0 and _target.answer < _target.tune + _error
+			else:
+				_wait = _dice.randf_range(0.3, 0.7)
+				_error = _dice.randf_range(-0.45, 0.45)
+		&"aurelin":
+			if not _sim.veils.is_empty() and _sim.tint != _target.order[_target.row]:
+				_walk(_sim.veils[_target.order[_target.row]] - _sim.at)
+				_sim.light(false)
+				return true
+			stop = 5.0
+		&"morvane":  # turns to the eyes, a little late
+			if _target.running:
+				_wait = _dice.randf_range(0.3, 0.9)
+				_sim.move = Vector2.ZERO
+				_sim.light(false)
+				return true
+			_wait -= LandSim.STEP
+			if _wait > 0.0:
+				_sim.move = Vector2.ZERO
+				return true
+			stop = 4.0
+			shine = far < 8.0 and absf(_sim.facing.angle_to(to)) < 1.0
+			if absf(_sim.facing.angle_to(to)) > 0.8:
+				stop = 0.0
 		&"kettlo":
 			stop = 3.5
 			if _target.asked and not _target.willing:

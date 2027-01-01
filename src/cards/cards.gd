@@ -34,7 +34,8 @@ class Card:
 const EXTRA_NAMES: Dictionary[Skill.Trick, String] = {Skill.Trick.STICK: "Wybuch", Skill.Trick.SHELL: "Odłamki", Skill.Trick.SHATTER: "Kawałek skały",
 	Skill.Trick.RETURN: "Powrót", Skill.Trick.FINALE: "Finał", Skill.Trick.ANSWER: "Perła", Skill.Trick.CARRY: "O ścianę", Skill.Trick.SWARM: "Rozbłysk",
 	Skill.Trick.LIFE_BALL: "Oddaje Ci", Skill.Trick.RING: "Za przekroczenie", Skill.Trick.WATCH: "Za ukradzioną sekundę", Skill.Trick.EXPRESS: "Za paczkę", Skill.Trick.CROWN: "Iskra", Skill.Trick.PAL: "Skok głazu",
-	Skill.Trick.PINCH: "Leczy Cię o", Skill.Trick.FOREST: "Żar co pół sekundy", Skill.Trick.FURROW: "Korzenie", Skill.Trick.SWAP: "Wybuch ciemności", Skill.Trick.LADLE: "Stopiona skała", Skill.Trick.MASTERPIECE: "Gdy pęka", Skill.Trick.NONE: "Drugi błysk"}
+	Skill.Trick.PINCH: "Leczy Cię o", Skill.Trick.FOREST: "Żar co pół sekundy", Skill.Trick.FURROW: "Korzenie", Skill.Trick.SWAP: "Wybuch ciemności", Skill.Trick.LADLE: "Stopiona skała", Skill.Trick.MASTERPIECE: "Gdy pęka", Skill.Trick.NONE: "Drugi błysk",
+	Skill.Trick.NOTE: "Krótka nuta", Skill.Trick.VERNISSAGE: "Finał", Skill.Trick.CLAWS: "Gdy wróg patrzy"}
 
 static var _all: Dictionary[StringName, Card] = {}
 
@@ -76,15 +77,17 @@ static func details(card: Card, level := 1) -> String:
 	if s.kind == Skill.Kind.SHIELD:
 		facts.append(Lang.t("Tarcza %d") % roundi(s.damage))
 	elif s.damage > 0.0:
-		var times := s.count if s.kind in [Skill.Kind.SHOT, Skill.Kind.RAIN] and s.count > 1 else (2 if s.trick == Skill.Trick.REPEAT else 3 if s.trick == Skill.Trick.HALVES else 1)
+		var times := s.count if s.kind in [Skill.Kind.SHOT, Skill.Kind.RAIN] and s.count > 1 else (2 if s.trick == Skill.Trick.REPEAT else 3 if s.trick in [Skill.Trick.HALVES, Skill.Trick.NIGHT, Skill.Trick.VERNISSAGE] else 1)
 		if s.kind == Skill.Kind.STORM:
 			times = roundi(s.lasts / BattleSim.TICK)
 		facts.append(Lang.t("Obrażenia %s%d%s") % [Lang.t("co chwilę ") if s.trick == Skill.Trick.TWISTER else "", roundi(s.damage), " × %d" % times if times > 1 else ""])
 	if s.extra > 0.0:
 		facts.append("%s %d" % [Lang.t(EXTRA_NAMES.get(s.trick, "Potem")), roundi(s.extra)])
-	if s.pool_damage > 0.0:
+	if s.trick == Skill.Trick.STROKE:
+		facts.append(Lang.t("Zielona leczy %d/s, fioletowa boli %d/s, przez %s s") % [roundi(s.pool_heal), roundi(s.pool_damage), _seconds(s.pool)])
+	elif s.pool_damage > 0.0:
 		facts.append(Lang.t("%s pali %d/s przez %s s") % [Lang.t("Para") if s.trick in [Skill.Trick.CLOUD, Skill.Trick.FISTS] else Lang.t("Ogień") if s.pool_hole > 0.0 or not (s.ultimate or s.trick == Skill.Trick.LADLE) else Lang.t("Lawa"), roundi(s.pool_damage), _seconds(s.pool)])
-	if s.pool_heal > 0.0:
+	if s.pool_heal > 0.0 and s.trick != Skill.Trick.STROKE:
 		facts.append(Lang.t("Krąg leczy %d/s przez %s s") % [roundi(s.pool_heal), _seconds(s.pool)])
 	if s.element == Elements.Kind.WATER and s.pool > 0.0 and s.pool_damage <= 0.0:
 		facts.append((Lang.t("Lód na ziemi %s s") if s.trick == Skill.Trick.THIN_ICE else Lang.t("Woda na ziemi %s s")) % _seconds(s.pool))
@@ -245,6 +248,16 @@ static func _skills() -> void:
 	_only_for(&"sirrok", &"lotne_piaski", e.AIR)
 	_skill(&"ostatni_taniec", e.DARK, r.RARE, "Ostatni taniec", "Łańcuch kręgów wiąże Cię z wrogiem. Żadne nie odejdzie dalej, niż on pozwala, a na koniec się zaciska. Wróg zerwie go tylko unikiem.", {"kind": k.SHOT, "trick": t.DANCE, "damage": 80.0, "extra": 75.0, "cooldown": 7.0, "windup": 0.12, "reach": 7.5, "speed": 18.0, "radius": 0.5, "lasts": 2.8})
 	_only_for(&"ossandra", &"ostatni_taniec", e.EARTH)
+	_skill(&"wysokie_c", e.WATER, r.COMMON, "Wysokie C", "Trzymaj przycisk, a Benthra trzyma nutę. Im dłużej, tym szerszy i mocniejszy krąg, a cała nuta ogłusza. Mocny cios wroga przerywa śpiew.", {"kind": k.NOVA, "trick": t.NOTE, "damage": 185.0, "extra": 70.0, "cooldown": 7.0, "windup": 0.08, "radius": 5.6, "lasts": 1.4, "knock": 7.0})
+	_only_for(&"benthra", &"wysokie_c", e.DARK)
+	_skill(&"pociagniecie_pedzla", e.LIGHT, r.EPIC, "Pociągnięcie pędzla", "Malujesz na ziemi smugę w barwie, na którą przyszła kolej. Zielona leczy Cię, gdy po niej chodzisz, niebieska spowalnia wroga, fioletowa go parzy.", {"kind": k.LINE, "trick": t.STROKE, "damage": 92.0, "cooldown": 6.0, "windup": 0.12, "reach": 8.0, "radius": 1.2, "count": 6, "delay": 0.15, "pool": 4.0, "pool_radius": 1.35, "pool_damage": 46.0, "pool_heal": 38.0, "pool_slow": true})
+	_only_for(&"aurelin", &"pociagniecie_pedzla", e.AIR)
+	_ultimate(&"wernisaz", e.LIGHT, r.EPIC, "Wernisaż", "Zorza spada na arenę w trzech pasach: zielony leczy Ciebie, niebieski spowalnia, fioletowy boli najmocniej. Na koniec wybuchają wszystkie naraz.", {"kind": k.BLAST, "trick": t.VERNISSAGE, "damage": 170.0, "extra": 300.0, "windup": 0.35, "reach": 8.5, "radius": 1.45, "delay": 0.7, "knock": 4.0})
+	_only_for(&"aurelin", &"wernisaz", e.AIR)
+	_skill(&"szpony_snu", e.DARK, r.EPIC, "Szpony snu", "Rozpływasz się w dym i wychodzisz wrogowi za plecami. Jeśli zdąży się odwrócić i spojrzeć na Ciebie, szpony są słabsze.", {"kind": k.BLINK, "trick": t.CLAWS, "damage": 138.0, "extra": 66.0, "cooldown": 7.0, "windup": 0.05, "reach": 7.0, "radius": 2.1, "delay": 0.18})
+	_only_for(&"morvane", &"szpony_snu", e.AIR)
+	_ultimate(&"najdluzsza_noc", e.DARK, r.EPIC, "Najdłuższa noc", "Gaśnie światło i wróg widzi tylko to, co tuż obok. Chodzisz niewidzialny i trzy razy skaczesz na niego z mroku. Przed każdym skokiem błysną Twoje oczy.", {"kind": k.NOVA, "trick": t.NIGHT, "damage": 165.0, "count": 3, "windup": 0.35, "radius": 1.45, "slow": 0.7})
+	_only_for(&"morvane", &"najdluzsza_noc", e.AIR)
 	# weapons
 	_add(&"widly_mgiel", Type.WEAPON, r.RARE, [e.NONE], "Widły mgieł", "Strzelcy wypuszczają dwa słabsze pociski naraz. Walczący z bliska sięgają dalej.").weapon = {"twin": true}
 	_add(&"mlot_dzwonnika", Type.WEAPON, r.RARE, [e.NONE], "Młot dzwonnika", "Atak podstawowy jest wolniejszy, ale mocny i odpycha.").weapon = {"damage": 1.48, "cooldown": 1.5, "knock": 5.0}

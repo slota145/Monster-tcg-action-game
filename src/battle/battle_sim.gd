@@ -69,6 +69,29 @@ const DIVE_LEAST := 0.28
 const CHAIN := 3.4
 const CHAIN_LEADS := 0.25
 const CHAIN_SNAP := 4.0
+## Trick.NOTE: no note is shorter; where its ring begins; how she walks meanwhile; a hit this strong breaks it; a whole one stuns.
+const NOTE_LEAST := 0.3
+const NOTE_FROM := 1.9
+const NOTE_PACE := 0.3
+const NOTE_BREAKS := 80.0
+const NOTE_STUNS := 0.7
+## Trick.VERNISSAGE: half of the length of a band, time between two of them, and from the last one to the end of the show.
+const BAND := 5.2
+const BAND_GAP := 0.28
+const BANDS_END := 0.95
+const BAND_HEALS := 90.0
+## Trick.CLAWS: how long he is only smoke, from where somebody sees him coming (radians), and the fear it brings.
+const SMOKE := 0.4
+const LOOKS := 1.15
+const CLAWS_FEAR := 0.35
+## Trick.NIGHT: how far one sees, time to the first flash and between them, from a flash to the leap, half of its length.
+const NIGHT_SIGHT := 3.6
+const NIGHT_FIRST := 0.5
+const NIGHT_GAP := 0.45
+const NIGHT_WARNS := 0.55
+const NIGHT_LEAP := 3.6
+## He leaps where the enemy will be: part of their way until then.
+const NIGHT_LEADS := 0.6
 ## In a bush you are seen only from this close, or while attacking.
 const BUSH_SIGHT := 2.6
 
@@ -177,6 +200,27 @@ class Fighter:
 	var tied_skill: Skill
 	## Passives.LEFTOVERS: skills that have not hit anybody yet.
 	var throws: Array[Throw] = []
+	## Trick.NOTE: is singing, and still holds it (let_go() ends it).
+	var note: Zone
+	var holds := true
+	## Passives.COLOURS: the colour of the next skill, and the skills in each colour ("slot:colour").
+	var colour := 0
+	var painted: Dictionary[String, Skill] = {}
+	## Passives.FEAR: 0-1, when it can grow again, runs away for so long and from whom.
+	var fear := 0.0
+	var brave := 0.0
+	var flee := 0.0
+	var flee_from := -1
+	## Trick.CLAWS: is smoke for so long.
+	var smoke := 0.0
+	var smoke_skill: Skill
+	## Behind whom he comes out (-1 = nobody), and on which side of them: where their back was at the start.
+	var smoke_to := -1
+	var smoke_side := Vector2.ZERO
+	## Trick.NIGHT: leaps that are left, and when the eyes flash again.
+	var night_skill: Skill
+	var leaps := 0
+	var leap_wait := 0.0
 
 	func alive() -> bool:
 		return health > 0.0
@@ -190,6 +234,10 @@ class Fighter:
 	## Slot 0-4; the giant hits with his own fists.
 	func skill(slot: int) -> Skill:
 		return hero.giant if slot == 0 and giant > 0.0 else hero.skills[slot]
+
+	## Cannot be seen or touched: only smoke, or somewhere in the night.
+	func gone() -> bool:
+		return smoke > 0.0 or night_skill != null
 
 	## Distance the AI likes to keep.
 	func likes() -> float:
@@ -254,9 +302,17 @@ class Zone:
 	var night := false
 	## Trick.MASTERPIECE: the crystal that breaks here.
 	var gem := 0
+	## Not a circle but a band: from its middle to one end; `radius` is half of its width.
+	var band := Vector2.ZERO
+	## Trick.NOTE: 0-1, how long it has been held.
+	var held := 0.0
 	## Leaves a rock behind, maybe a bit farther than the blast.
 	var rock := false
 	var rock_at := Vector2.ZERO
+
+	## The middle of the zone; of a band: the nearest point of its axis.
+	func near(spot: Vector2) -> Vector2:
+		return Geometry2D.get_closest_point_to_segment(spot, at - band, at + band) if band else at
 
 
 ## Something that stays on the ground: fire, lava, water, warm light.
@@ -431,12 +487,22 @@ func rivals(f: Fighter) -> Array[Fighter]:
 func sees(viewer: Fighter, other: Fighter) -> bool:
 	if viewer.blind > 0.0 and other.team != viewer.team:
 		return false
+	if other.team != viewer.team:
+		if other.gone():
+			return false
+		if viewer.at.distance_to(other.at) > NIGHT_SIGHT and in_night(viewer):
+			return false
 	if other.team == viewer.team or other.revealed > 0.0 or viewer.at.distance_to(other.at) < BUSH_SIGHT:
 		return true
 	for bush: Vector3 in bushes:
 		if other.at.distance_to(Vector2(bush.x, bush.y)) < bush.z:
 			return false
 	return not in_steam(other)
+
+
+## Somebody made it dark for them (Trick.NIGHT).
+func in_night(f: Fighter) -> bool:
+	return fighters.any(func(o: Fighter) -> bool: return o.team != f.team and o.night_skill != null)
 
 
 ## Trick.CLOUD hides the hero who made it.
@@ -469,7 +535,7 @@ func ready(f: Fighter, slot: int) -> bool:
 func cast(f: Fighter, slot: int, aim: Vector2) -> bool:
 	if over or not f.alive():
 		return false
-	var busy := f.stun > 0.0 or f.rush_left > 0.0 or (f.casting >= 0 and (slot != DODGE or f.casting == 4)) or f.dive > 0.0 or (f.dare > 0.0 and slot != DODGE)
+	var busy := f.stun > 0.0 or f.rush_left > 0.0 or (f.casting >= 0 and (slot != DODGE or f.casting == 4)) or f.dive > 0.0 or (f.dare > 0.0 and slot != DODGE) or ((f.note != null or f.flee > 0.0) and slot != DODGE) or f.gone()
 	if busy or not ready(f, slot):
 		if f.waits[slot] <= BUFFER and (slot != 4 or f.charge >= FULL):
 			f.next_slot = slot
@@ -494,6 +560,9 @@ func cast(f: Fighter, slot: int, aim: Vector2) -> bool:
 		if f.has(Passives.Kind.CRUMBLE):
 			f.crumble = DODGE_TIME + Passives.CRUMBLE_TIME
 		f.dare = 0.0
+		f.flee = 0.0
+		if f.note:
+			_sing_out(f)
 		if f.tied_to >= 0:
 			_untie(f, true)
 		_tell("dodge", {"who": f.id})
@@ -510,6 +579,11 @@ func cast(f: Fighter, slot: int, aim: Vector2) -> bool:
 		f.safe = maxf(f.safe, skill.windup)  # nobody loses an ultimate halfway
 	_tell("cast", {"who": f.id, "slot": slot})
 	return true
+
+
+## The button of Trick.NOTE is not held any more.
+func let_go(f: Fighter) -> void:
+	f.holds = false
 
 
 func step() -> void:
@@ -587,6 +661,17 @@ func _step_fighter(f: Fighter) -> void:
 		if not f.alive():
 			return
 	_step_throws(f)
+	_step_fear(f)
+	if f.note:
+		_step_note(f)
+	if f.smoke > 0.0:
+		f.smoke -= STEP
+		f.safe = maxf(f.safe, STEP * 2.0)
+		if f.smoke <= 0.0:
+			_out_of_smoke(f)
+		return
+	if f.night_skill:
+		_step_night(f)
 	if f.dive > 0.0:  # under the ground nothing stops him
 		f.dive -= STEP
 		f.at = f.dive_from.lerp(f.dive_to, clampf(1.0 - f.dive / f.dive_total, 0.0, 1.0))
@@ -627,7 +712,10 @@ func _step_fighter(f: Fighter) -> void:
 		_step_rush(f)
 	else:
 		var way := f.move.limit_length(1.0)
-		var pace := f.hero.speed * (0.6 if f.slow > 0.0 else 1.0) * (0.45 if f.casting >= 0 else 1.0) * (f.haste if f.shield > 0.0 else 1.0) * (f.quick if f.quick_left > 0.0 else 1.0) * (Passives.GIANT_PACE if f.giant > 0.0 else 1.0) * (1.0 - ZERO_MOST * f.chill) * (ICE_SKATES if ice < 0 else 1.0) * (0.45 if f.dare > 0.0 else 1.0)
+		if f.flee > 0.0:
+			f.flee -= STEP
+			way = (f.at - fighters[f.flee_from].at).normalized()
+		var pace := f.hero.speed * (0.6 if f.slow > 0.0 else 1.0) * (0.45 if f.casting >= 0 else 1.0) * (f.haste if f.shield > 0.0 else 1.0) * (f.quick if f.quick_left > 0.0 else 1.0) * (Passives.GIANT_PACE if f.giant > 0.0 else 1.0) * (1.0 - ZERO_MOST * f.chill) * (ICE_SKATES if ice < 0 else 1.0) * (0.45 if f.dare > 0.0 else 1.0) * (NOTE_PACE if f.note else 1.0) * (1.25 if f.night_skill else 1.0)
 		if f.root > 0.0:
 			pace = 0.0
 		f.glide = f.glide.move_toward(way * pace, ICE_GRIP * STEP) if f.sliding else way * pace
@@ -641,7 +729,7 @@ func _step_fighter(f: Fighter) -> void:
 				f.casting = -1
 				f.rush_slot = slot
 				var from := f.at
-				_release(f, f.skill(slot))
+				_release(f, _painted(f, slot))
 				if f.has(Passives.Kind.SHADE) and slot in [1, 2, 3] and f.skill(slot).trick != Skill.Trick.SWAP:
 					_shade(f, slot, from)
 		elif way.length() > 0.1:
@@ -703,6 +791,7 @@ func _stun(o: Fighter, seconds: float) -> void:
 	var longest := maxf(o.stun, minf(seconds, MOST_STUN - o.stunned))
 	o.stun = longest
 	o.casting = -1
+	_break_note(o)
 
 
 func _slam(o: Fighter, by: Fighter, skill: Skill, way: Vector2) -> void:
@@ -724,7 +813,7 @@ func _keep_in(f: Fighter) -> void:
 func _part_bodies() -> void:
 	for a: Fighter in fighters:
 		for b: Fighter in fighters:
-			if a.id >= b.id or not a.alive() or not b.alive() or a.rush_left > 0.0 or b.rush_left > 0.0 or a.dive > 0.0 or b.dive > 0.0:
+			if a.id >= b.id or not a.alive() or not b.alive() or a.rush_left > 0.0 or b.rush_left > 0.0 or a.dive > 0.0 or b.dive > 0.0 or a.gone() or b.gone():
 				continue
 			var away := b.at - a.at
 			var over_by := BODY * 2.0 - away.length()
@@ -745,6 +834,28 @@ func _release(f: Fighter, skill: Skill, quiet := false) -> void:
 			_throw(f, skill)
 	if skill.heal > 0.0 and skill.kind != Skill.Kind.SHIELD:
 		_heal(f, skill.heal)
+	match skill.trick:
+		Skill.Trick.NOTE:
+			_sing(f, skill)
+			return
+		Skill.Trick.VERNISSAGE:
+			_vernissage(f, skill, way)
+			return
+		Skill.Trick.NIGHT:
+			f.night_skill = skill
+			f.leaps = skill.count
+			f.leap_wait = NIGHT_FIRST
+			_tell("night", {"who": f.id})
+			return
+		Skill.Trick.CLAWS:
+			f.smoke = SMOKE
+			f.smoke_skill = skill
+			f.push = Vector2.ZERO
+			var foe := nearest_seen(f)
+			f.smoke_to = foe.id if foe and foe.at.distance_to(f.at) < skill.reach + 1.5 and absf(f.aim.angle_to(foe.at - f.at)) < 1.2 else -1
+			f.smoke_side = -foe.facing if foe else Vector2.ZERO
+			_tell("smoke", {"who": f.id, "at": f.at})
+			return
 	match skill.kind:
 		Skill.Kind.SHOT:
 			_shoot(f, skill, way)
@@ -1057,10 +1168,7 @@ func _blink(f: Fighter, skill: Skill) -> void:
 	if skill.trick == Skill.Trick.BEHIND:
 		var foe := nearest_seen(f)
 		if foe and foe.at.distance_to(f.at) < skill.reach + 1.5 and absf(f.aim.angle_to(foe.at - f.at)) < 1.0:  # aimed elsewhere it is a way out
-			for turn: float in [0.0, 0.8, -0.8, 1.5, -1.5]:  # a wall behind them? then at their side
-				to = foe.at + (foe.at - from).normalized().rotated(turn) * (BODY * 2.0 + 0.25)
-				if has_room(to):
-					break
+			to = _spot_at(foe, (foe.at - from).normalized())
 			f.facing = (foe.at - to).normalized()
 			f.aim = f.facing
 	f.at = to
@@ -1074,6 +1182,16 @@ func _blink(f: Fighter, skill: Skill) -> void:
 		var left := _zone(f, skill, from, skill.delay + 0.1, [])
 		left.power = skill.extra / skill.damage
 		left.night = skill.trick == Skill.Trick.SWAP
+
+
+## Right next to somebody on this side; a wall there? then a bit around them.
+func _spot_at(foe: Fighter, side: Vector2) -> Vector2:
+	var to := foe.at
+	for turn: float in [0.0, 0.8, -0.8, 1.5, -1.5]:
+		to = foe.at + side.rotated(turn) * (BODY * 2.0 + 0.25)
+		if has_room(to):
+			break
+	return to
 
 
 func _zone(f: Fighter, skill: Skill, at: Vector2, wait: float, hit: Array[int]) -> Zone:
@@ -1287,12 +1405,16 @@ func _step_zone(zone: Zone) -> void:
 		return
 	if skill.trick in [Skill.Trick.GEM, Skill.Trick.MASTERPIECE]:
 		by.passive_wait = 0.5  # it leaves its own crystal
-	_tell("blast", {"at": zone.at, "skill": skill, "radius": zone.radius, "inner": zone.inner, "half": zone.half, "night": zone.night})
+	if skill.trick == Skill.Trick.CLAWS:
+		_claws(zone, by)
+	_tell("blast", {"at": zone.at, "skill": skill, "radius": zone.radius, "inner": zone.inner, "half": zone.half, "night": zone.night, "band": zone.band, "power": zone.power, "by": zone.by})
 	if skill.trick == Skill.Trick.LADLE:
 		_melt(zone, by)
 	_burst(zone, by)
 	if skill.trick == Skill.Trick.ZERO:
 		_send_back(zone, by)
+	elif skill.trick == Skill.Trick.NIGHT:
+		_leapt(zone, by)
 	if zone.rock:
 		_grow_rock(zone)
 	if skill.trick == Skill.Trick.GEM and by.alive():
@@ -1401,15 +1523,20 @@ func has_pal(f: Fighter) -> bool:
 
 func _burst(zone: Zone, by: Fighter) -> void:
 	for o: Fighter in rivals(by):
-		var to := o.at - zone.at
+		var to := o.at - zone.near(o.at)
 		if to.length() < zone.radius + o.body * 0.6 and to.length() > zone.inner - BODY * 0.6 and (zone.skill.kind == Skill.Kind.STORM or o.id not in zone.hit) and not (zone.half and to.dot(zone.half) < -o.body * 0.3):
 			zone.hit.append(o.id)
 			if zone.skill.root > 0.0 and o.safe <= 0.0 and o.shield <= 0.0:
 				o.root = zone.skill.root
 				_tell("rooted", {"who": o.id})
+			var hits := o.safe <= 0.0 and o.shield <= 0.0
 			_hurt(o, by, zone.skill, to.normalized() if to.length() > 0.1 else by.facing, zone.power)
+			if hits and zone.skill.trick == Skill.Trick.NOTE and zone.held >= 1.0:
+				_stun(o, NOTE_STUNS)
+			elif hits and zone.skill.trick == Skill.Trick.VERNISSAGE and not zone.night:
+				_colour_hits(by, o, zone.skill.tint, BAND_HEALS)
 	for rock: Rock in rocks.duplicate():
-		if rock.skill != zone.skill and rock.at.distance_to(zone.at) < zone.radius + rock.radius * 0.5:
+		if rock.skill != zone.skill and rock.at.distance_to(zone.near(rock.at)) < zone.radius + rock.radius * 0.5:
 			_hurt_rock(rock, zone.skill.damage * zone.power)
 
 
@@ -1492,7 +1619,7 @@ func _step_pool(pool: Pool) -> void:
 			o.shield -= taken
 			_tell("seep", {"who": o.id, "amount": amount, "skill": skill})
 			_lose(o, amount - taken)
-	if skill.pool_heal > 0.0 and by.alive() and pool.holds(by.at) and by.health < by.hero.health:
+	if skill.pool_heal > 0.0 and by.alive() and pool.holds(by.at) and by.health < by.hero.health and not pools.any(func(other: Pool) -> bool: return other.id < pool.id and other.skill == skill and other.by == pool.by and other.holds(by.at)):
 		by.health = minf(by.hero.health, by.health + skill.pool_heal * TICK)
 		_tell("warm", {"who": by.id, "amount": skill.pool_heal * TICK})
 
@@ -1552,10 +1679,14 @@ func _hurt(o: Fighter, by: Fighter, skill: Skill, way: Vector2, power := 1.0, pl
 	if skill.drain > 0.0 and by.alive():
 		_heal(by, (amount - taken) * skill.drain)
 	_lose(o, amount - taken - _freeze(o, amount - taken))
+	if o.note and skill.card and not plain and amount - taken >= NOTE_BREAKS:
+		_break_note(o)
+	if by.has(Passives.Kind.FEAR) and not plain and o.fear >= 1.0 and o.shield <= 0.0 and o.alive():
+		_scare(o, by)
 	if skill.card and Elements.Kind.FIRE in skill.elements():
 		o.burn = Passives.BURNS
 	if skill.card and not plain and by.passive_wait <= 0.0 and by.alive():
-		_passive_hit(by, o)
+		_passive_hit(by, o, skill)
 	if skill.trick == Skill.Trick.SWARM and not plain and o.alive():
 		o.marks += 1
 		o.marks_left = 4.0
@@ -1603,6 +1734,10 @@ func _passive_power(by: Fighter, o: Fighter, skill: Skill) -> float:
 		out *= 1.0 + Passives.FAR * clampf((by.at.distance_to(o.at) - Passives.FAR_FROM) / Passives.FAR_MORE, 0.0, 1.0)
 	if by.has(Passives.Kind.RUNNING):
 		out *= 1.0 + Passives.RUNNING * by.run
+	if by.has(Passives.Kind.ARIA) and o.part() < Passives.ARIA_UNDER:
+		out *= Passives.ARIA
+	if skill.tint == 2:
+		out *= Passives.VIOLET
 	if o.has(Passives.Kind.ROCK) and near_rock(o):
 		out *= Passives.ROCK
 	if o.crumble > 0.0:
@@ -1660,7 +1795,7 @@ func _shade_strikes(f: Fighter, skill: Skill, from: Vector2, spot: Vector2) -> v
 
 
 ## A skill of `by` landed.
-func _passive_hit(by: Fighter, o: Fighter) -> void:
+func _passive_hit(by: Fighter, o: Fighter, skill: Skill) -> void:
 	by.passive_wait = 0.5
 	match by.hero.passive:
 		Passives.Kind.WIND:
@@ -1685,6 +1820,9 @@ func _passive_hit(by: Fighter, o: Fighter) -> void:
 				wait += 0.12
 		Passives.Kind.FROZEN:
 			_break_ice(by, o)
+		Passives.Kind.COLOURS:
+			if skill.trick != Skill.Trick.VERNISSAGE:
+				_colour_hits(by, o, skill.tint, Passives.GREEN_HEALS)
 		Passives.Kind.SPLIT:  # between them, where the next shot will fly
 			var to := by.at - o.at
 			_plant(by, o.at + to.normalized() * minf(2.4, to.length() * 0.5), 3)
@@ -2165,6 +2303,175 @@ func _call_bones(by: Fighter, o: Fighter) -> void:
 		shot.left = to.length() + 0.6
 		shot.homing = 5.0
 		shot.power = 1.0 + Heroes.LEVEL_POWER * (by.hero.level - 1)
+
+
+# --- Benthra: a note as long as the button is held (Trick.NOTE)
+
+func _sing(f: Fighter, skill: Skill) -> void:
+	f.note = _zone(f, skill, f.at, skill.lasts, [])
+	f.note.radius = NOTE_FROM
+	f.note.power = skill_part(skill)
+	_tell("note", {"who": f.id, "skill": skill})
+
+
+func _step_note(f: Fighter) -> void:
+	var zone := f.note
+	var skill := zone.skill
+	zone.at = f.at
+	zone.held = clampf((skill.lasts - zone.wait) / (skill.lasts - 0.1), 0.0, 1.0)
+	zone.radius = lerpf(NOTE_FROM, skill.radius, zone.held)
+	zone.power = lerpf(skill_part(skill), 1.0, zone.held)
+	if zone.held >= 1.0 or (not f.holds and skill.lasts - zone.wait >= NOTE_LEAST):
+		_sing_out(f)
+
+
+## The ring goes off now.
+func _sing_out(f: Fighter) -> void:
+	f.note.wait = 0.0
+	_tell("sung", {"who": f.id, "held": f.note.held})
+	f.note = null
+	f.holds = true
+
+
+func _break_note(f: Fighter) -> void:
+	if f.note:
+		zones.erase(f.note)
+		f.note = null
+		f.holds = true
+		_tell("note_breaks", {"who": f.id, "at": f.at})
+
+
+# --- Aurelin: three colours (Passives.COLOURS) and the show of them all (Trick.VERNISSAGE)
+
+## A skill in the colour whose turn it is.
+func _painted(f: Fighter, slot: int) -> Skill:
+	var skill := f.skill(slot)
+	if not f.has(Passives.Kind.COLOURS) or slot not in [1, 2, 3]:
+		return skill
+	var tint := f.colour
+	f.colour = (f.colour + 1) % 3
+	_tell("colour", {"who": f.id, "colour": f.colour})
+	return in_colour(f, skill, tint)
+
+
+static func in_colour(f: Fighter, skill: Skill, tint: int) -> Skill:
+	var key := "%s:%d" % [skill.card, tint]
+	if not f.painted.has(key):
+		var out := skill.copy()
+		out.tint = tint
+		if skill.trick == Skill.Trick.STROKE:
+			out.pool_heal = skill.pool_heal if tint == 0 else 0.0
+			out.pool_slow = tint == 1
+			out.pool_damage = skill.pool_damage if tint == 2 else 0.0
+		f.painted[key] = out
+	return f.painted[key]
+
+
+func _colour_hits(by: Fighter, o: Fighter, tint: int, heals: float) -> void:
+	if tint == 0 and by.alive():
+		_heal(by, heals)
+	elif tint == 1:
+		o.slow = maxf(o.slow, Passives.BLUE_SLOWS)
+
+
+## The bands hang across the throw, side by side; the end hurts everybody once.
+func _vernissage(f: Fighter, skill: Skill, way: Vector2) -> void:
+	var middle := (f.at + f.aim.limit_length(skill.reach)).clamp(-HALF, HALF)
+	var end: Array[int] = []
+	for i: int in 3:
+		for last: bool in [false, true]:
+			var own: Array[int] = []
+			var band := _zone(f, in_colour(f, skill, i), middle + way * (i - 1) * skill.radius * 1.9, skill.delay + (BAND_GAP * 2.0 + BANDS_END if last else i * BAND_GAP), end if last else own)
+			band.band = way.orthogonal() * BAND
+			band.night = last
+			if last:
+				band.power = skill_part(skill)
+
+
+# --- Morvane: fear (Passives.FEAR), claws out of smoke (Trick.CLAWS) and the night (Trick.NIGHT)
+
+func _step_fear(f: Fighter) -> void:
+	f.brave = maxf(0.0, f.brave - STEP)
+	var near := false
+	for o: Fighter in rivals(f):
+		near = near or (o.has(Passives.Kind.FEAR) and o.at.distance_to(f.at) < Passives.FEAR_NEAR)
+	if near and f.brave <= 0.0:
+		f.fear = minf(1.0, f.fear + STEP / Passives.FEAR_GROWS)
+	elif f.fear < 1.0 or not near:
+		f.fear = maxf(0.0, f.fear - STEP / Passives.FEAR_FADES)
+
+
+func _scare(o: Fighter, by: Fighter) -> void:
+	o.fear = 0.0
+	o.brave = Passives.FEAR_REST
+	o.flee = Passives.FLEE
+	o.flee_from = by.id
+	o.casting = -1
+	_break_note(o)
+	_tell("scared", {"who": o.id, "by": by.id})
+
+
+## Behind the back of the enemy (whoever turned around meanwhile looks at him now), or where he aimed.
+func _out_of_smoke(f: Fighter) -> void:
+	var skill := f.smoke_skill
+	var from := f.at
+	f.at += f.aim.limit_length(skill.reach)
+	if f.smoke_to >= 0 and fighters[f.smoke_to].alive():
+		var foe := fighters[f.smoke_to]
+		f.at = _spot_at(foe, f.smoke_side)
+		f.facing = (foe.at - f.at).normalized()
+		f.aim = f.facing
+	_keep_in(f)
+	f.before = f.at
+	f.revealed = 1.0
+	_tell("blink", {"who": f.id, "from": from, "to": f.at, "skill": skill})
+	_zone(f, skill, f.at, skill.delay, [])
+
+
+## Does somebody look towards a spot?
+static func looks_at(f: Fighter, spot: Vector2) -> bool:
+	return absf(f.facing.angle_to(spot - f.at)) < LOOKS
+
+
+func _claws(zone: Zone, by: Fighter) -> void:
+	for o: Fighter in rivals(by):
+		if o.at.distance_to(zone.at) < zone.radius + o.body:
+			if looks_at(o, by.at):
+				zone.power = skill_part(zone.skill)
+				_tell("seen", {"who": o.id})
+			elif o.brave <= 0.0 and o.safe <= 0.0:
+				o.fear = minf(1.0, o.fear + CLAWS_FEAR)
+
+
+## He walks unseen; every now and then his eyes flash on his side of the enemy, and then he leaps through them.
+func _step_night(f: Fighter) -> void:
+	f.safe = maxf(f.safe, STEP * 2.0)
+	f.leap_wait -= STEP
+	if f.leap_wait > 0.0:
+		return
+	var foe: Fighter
+	for o: Fighter in rivals(f):
+		if foe == null or o.at.distance_to(f.at) < foe.at.distance_to(f.at):
+			foe = o
+	if f.leaps <= 0 or foe == null:
+		f.night_skill = null
+		_tell("dawn", {"who": f.id, "at": f.at})
+		return
+	f.leaps -= 1
+	f.leap_wait = NIGHT_WARNS + NIGHT_GAP if f.leaps else NIGHT_WARNS + STEP * 2.0
+	var spot := foe.at + (foe.at - foe.before).limit_length(foe.hero.speed * STEP) / STEP * NIGHT_WARNS * NIGHT_LEADS
+	var way := (spot - f.at).normalized() if spot.distance_to(f.at) > 0.3 else f.facing
+	var leap := _zone(f, f.night_skill, spot + way * 0.5, NIGHT_WARNS, [])
+	leap.band = way * NIGHT_LEAP
+	_tell("eyes", {"who": f.id, "at": leap.at - leap.band, "way": way})
+
+
+func _leapt(zone: Zone, by: Fighter) -> void:
+	by.at = zone.at + zone.band
+	_keep_in(by)
+	by.before = by.at
+	by.facing = zone.band.normalized()
+	_tell("leap", {"who": by.id, "from": zone.at - zone.band, "to": by.at})
 
 
 func my_parcels(f: Fighter) -> Array[Parcel]:

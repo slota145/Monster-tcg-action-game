@@ -39,6 +39,14 @@ var _lamps: Array[Array] = []
 ## Of Umbrelle, when she is here.
 var _shade: Node3D
 var _shade_ring: MeshInstance3D
+## Of Benthra: how long her note was, and how long the answer is.
+var _note_mark: MeshInstance3D
+var _answer_mark: MeshInstance3D
+## Of Aurelin, and the colour of the lantern without them.
+var _veils: Array[Node3D] = []
+var _plain_light := Color.BLACK
+## How dark Morvane makes it, 0-1.
+var _gloom := 0.0
 ## Of Ossandra: the next step.
 var _step_mark: MeshInstance3D
 var _look_at := Vector3.ZERO
@@ -108,6 +116,8 @@ func show_state(delta: float, part: float) -> void:
 	_show_floes()
 	_show_prisms(delta)
 	_show_dance()
+	_show_veils()
+	_show_gloom(delta)
 	for tree: MeshInstance3D in _trees:  # a tree in front of the keeper bows
 		var off := Vector2(tree.position.x, tree.position.z) - spot
 		var low := absf(off.x) < 1.9 and off.y > 0.2 and off.y < 4.4
@@ -154,13 +164,19 @@ func _show_creature(c: LandSim.Creature, delta: float, part: float) -> void:
 			pose.streak = c.row
 			_dizzy_stars(node, c.dazzled > 0.0)
 			small = Vector3.ONE * (1.0 + 0.12 * absf(sin(_time * 14.0))) if c.aiming > 0.0 and c.aiming < LandSim.BLINK else Vector3(1.06, 0.9, 1.06) if c.aiming > 0.0 else Vector3.ONE
+		elif c.card == &"benthra":
+			_show_note(c)
+		elif c.card == &"morvane":
+			node.visible = not c.running
+			(node as HeroBody).fade(0.0 if c.lit else 0.45)
+			_show_eyes(node)
 		elif c.card == &"basalda":
 			_show_cauldron(c, node, delta)
 		elif c.mood == LandSim.Mood.EAT:
 			small = Vector3(1.0, 0.9 + sin(_time * 14.0) * 0.05, 1.0)
 		node.scale = node.scale.lerp(small, 1.0 - exp(-10.0 * delta))
 	var sign_mark := _signs[c.id]
-	sign_mark.visible = not (c.card == &"sirrok" and c.running)
+	sign_mark.visible = not (c.card in [&"sirrok", &"morvane"] and c.running)
 	sign_mark.position = to_3d(c.at, 0.05)
 	var look := sign_mark.material_override as ShaderMaterial
 	look.set_shader_parameter("fill", c.progress)
@@ -237,6 +253,79 @@ func _show_burrow(c: LandSim.Creature, node: Node3D) -> void:
 	tween.tween_interval(1.4)
 	tween.tween_property(lump, "position:y", -0.4, 0.6)
 	tween.tween_callback(lump.queue_free)
+
+
+## A ring as wide as her note was long; the light fills it.
+func _show_note(c: LandSim.Creature) -> void:
+	if _note_mark == null:
+		_note_mark = _mark(1.0, Color("#3fe8dc"), 0)
+		_answer_mark = _mark(1.0, Color("#ffd873"), 0)
+		for mark: MeshInstance3D in [_note_mark, _answer_mark]:
+			add_child(mark)
+			(mark.material_override as ShaderMaterial).set_shader_parameter("strength", 1.5)
+	_note_mark.visible = c.tune > 0.0
+	_answer_mark.visible = c.answer > 0.0
+	_note_mark.position = to_3d(c.at, 0.07)
+	_answer_mark.position = to_3d(c.at, 0.09)
+	_note_mark.scale = Vector3.ONE * (1.2 + minf(c.voice, c.tune) * 2.2)
+	_answer_mark.scale = Vector3.ONE * (1.2 + c.answer * 2.2)
+
+
+## Three curtains of aurora; the lantern keeps the colour of the last one.
+func _show_veils() -> void:
+	if sim.veils.is_empty():
+		for veil: Node3D in _veils:
+			veil.queue_free()
+		_veils.clear()
+	for i: int in sim.veils.size():
+		if i >= _veils.size():
+			var made := Node3D.new()
+			made.position = to_3d(sim.veils[i], 0.05)
+			made.add_child(SongAuroraNightEffects.curtain(Vector3.RIGHT * 1.9, 3.6, Passives.TINTS[i], 1.0, i * 2.1))
+			var light := OmniLight3D.new()
+			light.light_color = Passives.TINTS[i]
+			light.light_energy = 2.2
+			light.omni_range = 4.5
+			light.position.y = 1.2
+			made.add_child(light)
+			made.add_child(_mark(LandSim.VEIL_NEAR, Passives.TINTS[i], 0))
+			add_child(made)
+			_veils.append(made)
+		_veils[i].scale.y = 1.0 + 0.08 * sin(_time * 1.7 + i * 2.0)
+		_veils[i].rotation.y = 0.15 * sin(_time * 0.8 + i)
+	if _plain_light == Color.BLACK:
+		_plain_light = _spot.light_color
+	_spot.light_color = Passives.TINTS[sim.tint] if sim.tint >= 0 else _plain_light
+	_glow_light.light_color = _spot.light_color
+	(_cone_mark.material_override as ShaderMaterial).set_shader_parameter("color", Passives.TINTS[sim.tint] if sim.tint >= 0 else flame.lerp(Color.WHITE, 0.2))
+
+
+func _show_eyes(node: Node3D) -> void:
+	if node.has_node("eyes"):
+		return
+	var eyes := Node3D.new()
+	eyes.name = "eyes"
+	eyes.position = Vector3(0.45, 1.75, 0)
+	node.add_child(eyes)
+	for side: float in [-0.13, 0.13]:
+		var eye := MeshInstance3D.new()
+		eye.mesh = HeroBody._ball(0.085, 8)
+		eye.material_override = _glow(Color("#d8c8ff"), 2.0)
+		eye.position.z = side
+		eyes.add_child(eye)
+	var light := OmniLight3D.new()
+	light.light_color = Color("#8a5cff")
+	light.light_energy = 1.2
+	light.omni_range = 3.5
+	eyes.add_child(light)
+
+
+## It gets dark where Morvane is.
+func _show_gloom(delta: float) -> void:
+	var near := sim.creatures.any(func(c: LandSim.Creature) -> bool: return c.card == &"morvane" and c.here() and c.at.distance_to(sim.at) < 13.0)
+	if near or _gloom > 0.0:
+		_gloom = move_toward(_gloom, 1.0 if near else 0.0, delta * 0.8)
+		_environment.ambient_light_energy = lerpf(0.55, 0.22, _gloom)
 
 
 ## The next step of the dance: a circle that fills while it waits.
@@ -498,6 +587,27 @@ func handle(event: Dictionary) -> void:
 		"step_made":
 			_ring(to_3d(event["at"], 0.15), Color("#c58aff"), 2.0, 0.35)
 			_chunks(to_3d(event["at"], 0.3), Color("#e8ccff"), 16, 4.0, 0.7, 0.14)
+		"in_tune":
+			_ring(to_3d(event["at"], 0.2), Color("#3fe8dc"), 4.5, 0.5)
+			_ring(to_3d(event["at"], 0.3), Color.WHITE, 3.0, 0.4)
+			_chunks(to_3d(event["at"], 1.2), Color("#8af4ec"), 24, 5.0, 0.8, 0.16)
+		"false_note":
+			_ring(to_3d(event["at"], 0.2), Color("#ff6a5a"), 2.2, 0.3)
+		"dipped":
+			_ring(to_3d(event["at"], 0.15), Passives.TINTS[event["tint"]], 2.2, 0.4)
+			_chunks(to_3d(event["at"], 1.2), Passives.TINTS[event["tint"]], 22, 4.0, 0.8, 0.16)
+		"painted":
+			_ring(to_3d(event["at"], 0.2), Passives.TINTS[event["tint"]], 3.0, 0.5)
+			_chunks(to_3d(event["at"], 1.5), Passives.TINTS[event["tint"]], 40, 6.0, 0.9, 0.18)
+			_flash_at(to_3d(event["at"], 2.0), Passives.TINTS[event["tint"]], 8.0)
+		"into_smoke":
+			_chunks(to_3d(event["at"], 0.9), Color("#2a1c46"), 34, 4.5, 0.8, 0.34, Vector3.ZERO, Bits.Kind.DUST)
+			_ring(to_3d(event["at"], 0.15), Color("#8a5cff"), 2.0, 0.35)
+		"eyes":
+			_chunks(to_3d(event["at"], 1.6), Color("#d8c8ff"), 8, 2.5, 0.5, 0.12)
+		"scares":
+			_ring(to_3d(event["at"], 0.3), Color("#8a5cff"), 3.0, 0.4)
+			_chunks(to_3d(event["at"], 1.2), Color("#2a1c46"), 30, 7.0, 0.7, 0.3, Vector3.ZERO, Bits.Kind.DUST)
 		"prism_points":
 			_ring(to_3d(event["at"], 0.2), CrystalEffects.EMERALD, 1.6, 0.3)
 			_chunks(to_3d(event["at"], 1.4), Color("#e8fff6"), 12, 3.0, 0.5, 0.12)

@@ -61,7 +61,8 @@ func _ready() -> void:
 			hud.say(Lang.t({&"velmo": "Ktoś się tu skrada…", &"fulmi": "Ktoś tu pędzi jak burza!", &"kettlo": "Z głębi doliny słychać gwizd czajnika…",
 				&"umbrelle": "Ktoś spaceruje z parasolem. Cienie są dwa…", &"basalda": "Ziemia drży od ciężkich kroków. Pachnie lawą…",
 				&"rimvald": "Staw zamarzł w jednej chwili. Ktoś chodzi po lodzie…", &"glimra": "Coś błyska między drzewami. Ktoś rozstawił kryształy…",
-				&"tarkana": "Ktoś śmieje się na całą dolinę i woła: kto następny?", &"sirrok": "Piasek szeleści, choć nie ma wiatru…", &"ossandra": "Słychać walca i cichy stukot kości…"}[trip.stranger]), 5.0)
+				&"tarkana": "Ktoś śmieje się na całą dolinę i woła: kto następny?", &"sirrok": "Piasek szeleści, choć nie ma wiatru…", &"ossandra": "Słychać walca i cichy stukot kości…",
+				&"benthra": "Ze stawu dobiega śpiew. Woda drży od każdej nuty…", &"aurelin": "Nad drzewami wisi zorza. Ktoś właśnie ją maluje…", &"morvane": "Robi się ciemniej. Coś na Ciebie patrzy…"}[trip.stranger]), 5.0)
 
 
 func _fit() -> void:
@@ -145,6 +146,23 @@ func _news() -> void:
 			"step_missed":
 				UiSound.play("bone_chain", -8.0)
 				hud.say(Lang.t("Zgubiony krok! Zaraz zacznie od nowa."))
+			"sings": UiSound.play("high_note", -7.0, lerpf(1.7, 1.0, inverse_lerp(LandSim.NOTE_LONG.x, LandSim.NOTE_LONG.y, event["long"])))
+			"in_tune":
+				UiSound.play("note_burst", -5.0, 0.85 + 0.12 * event["count"])
+				Settings.buzz(30)
+				if event["count"] < LandSim.NOTES:
+					hud.say(Lang.t("Czysto! %d z %d.") % [event["count"], LandSim.NOTES])
+			"false_note":
+				UiSound.play("deflect", -4.0, 0.7)
+				hud.say(Lang.t("Nikt nie odpowiedział. Diwa nie lubi ciszy.") if not event["sung"] else Lang.t("Za długo! Zgaś latarnię, gdy krąg się wypełni.") if event["off"] > 0.0 else Lang.t("Za krótko! Trzymaj światło, aż krąg się wypełni."))
+			"dipped": UiSound.play("brush_stroke", -3.0)
+			"painted": UiSound.play("aurora_burst", -7.0, 1.1)
+			"into_smoke": UiSound.play("dream_claws", -5.0)
+			"eyes": UiSound.play("night_eyes", -2.0)
+			"scares":
+				UiSound.play("nightmare")
+				Settings.buzz(70)
+				hud.say(Lang.t("Dopadł Cię! Szukaj oczu w ciemności i świeć, zanim podejdzie."))
 			"prism_turns": UiSound.play("step")
 			"prism_points": UiSound.play("crystal_split", -3.0, 1.15 if event["her"] else 0.95)
 			"huff": UiSound.play("stolen")

@@ -5,6 +5,8 @@ extends Control
 ## back to its middle = cancel). On a computer the buttons only show the keys.
 
 signal used(slot: int, aim: Vector2, by_hand: bool)
+## The button of Trick.NOTE is not held any more.
+signal let_go
 
 const KEYS: Array[String] = ["LPM", "Q", "E", "R", "F", "SPACJA"]
 const STICK := 85.0
@@ -34,6 +36,8 @@ var _ghost: Array[float] = [1.0, 1.0]
 ## How much the health bars jump after a blow, and how red the edges of the screen are after one that hit me.
 var _jolt: Array[float] = [0.0, 0.0]
 var _pain := 0.0
+## How dark it is around me (Trick.NIGHT), 0-1.
+var _night := 0.0
 var _font := UiTheme.TEXT_FONT
 var _title_font := UiTheme.TITLE_FONT
 var _free := Vector4.ZERO
@@ -54,6 +58,7 @@ func _process(delta: float) -> void:
 		_ghost[i] = move_toward(_ghost[i], sim.fighters[i].part(), delta * 0.25) if _ghost[i] > sim.fighters[i].part() else sim.fighters[i].part()
 		_jolt[i] = maxf(0.0, _jolt[i] - delta * 4.0)
 	_pain = maxf(0.0, _pain - delta * 2.0)
+	_night = move_toward(_night, 1.0 if sim.in_night(me) else 0.0, delta * 3.0)
 	queue_redraw()
 
 
@@ -78,6 +83,7 @@ func radius(slot: int) -> float:
 
 
 func release_all() -> void:
+	let_go.emit()
 	_fingers.clear()
 	_stick_finger = -1
 	move = Vector2.ZERO
@@ -107,7 +113,7 @@ func finger(event: InputEvent) -> bool:
 			var pull := (e.position - _from[e.index]).limit_length(DRAG) / DRAG
 			if pull.length() > DEAD:
 				_dragged[e.index] = true
-			if _dragged.get(e.index, false) and slot != BattleSim.DODGE:
+			if _dragged.get(e.index, false) and slot != BattleSim.DODGE and not _sings(slot):
 				aiming = slot
 				aim = pull
 			return true
@@ -121,6 +127,9 @@ func _press(index: int, at: Vector2) -> bool:
 			_fingers[index] = slot
 			_from[index] = at
 			_dragged[index] = false
+			if _sings(slot):
+				used.emit(slot, Vector2.ZERO, false)
+				return true
 			if slot == 0:
 				firing = true
 				tapped = true
@@ -134,6 +143,11 @@ func _press(index: int, at: Vector2) -> bool:
 	return false
 
 
+## The button works for as long as it is held, and is not aimed.
+func _sings(slot: int) -> bool:
+	return slot != BattleSim.DODGE and me.skill(slot).trick == Skill.Trick.NOTE
+
+
 func _lift(index: int, canceled: bool) -> bool:
 	if index == _stick_finger:
 		_stick_finger = -1
@@ -145,6 +159,8 @@ func _lift(index: int, canceled: bool) -> bool:
 	_fingers.erase(index)
 	if slot == 0:
 		firing = false
+	elif _sings(slot):
+		let_go.emit()
 	elif slot != BattleSim.DODGE and not canceled:
 		if not _dragged[index]:
 			used.emit(slot, Vector2.ZERO, false)
@@ -158,6 +174,7 @@ func _lift(index: int, canceled: bool) -> bool:
 func _draw() -> void:
 	if sim == null:
 		return
+	_draw_night()
 	_draw_pain()
 	_draw_bars()
 	if not active:
@@ -172,6 +189,23 @@ func _draw() -> void:
 		draw_circle(at + move * STICK, 38.0, Color(UiTheme.SOFT, 0.8 if _stick_finger >= 0 else 0.4))
 	for slot: int in 6:
 		_draw_button(slot)
+
+
+## Trick.NIGHT of a rival: a circle of sight around my hero; outside it is dark, but not black.
+func _draw_night() -> void:
+	if _night <= 0.0:
+		return
+	var at := view.camera.unproject_position(view.bodies[me.id].position + Vector3.UP * 0.5)
+	var edge := view.camera.unproject_position(view.bodies[me.id].position + Vector3(BattleSim.NIGHT_SIGHT, 0.5, 0))
+	var near := at.distance_to(edge) * lerpf(2.2, 1.0, _night)
+	var rings: Array[Vector2] = [Vector2(near * 0.8, 0.0), Vector2(near * 1.15, 0.5), Vector2(near * 1.8, 0.8), Vector2(size.length() * 1.5, 0.84)]
+	for r: int in rings.size() - 1:
+		var inner := Color(0.03, 0.02, 0.09, rings[r].y * _night)
+		var outer := Color(inner, rings[r + 1].y * _night)
+		for i: int in 40:
+			var a := Vector2.from_angle(TAU * i / 40.0)
+			var b := Vector2.from_angle(TAU * (i + 1) / 40.0)
+			draw_polygon(PackedVector2Array([at + a * rings[r].x, at + b * rings[r].x, at + b * rings[r + 1].x, at + a * rings[r + 1].x]), PackedColorArray([inner, inner, outer, outer]))
 
 
 ## Red at the edges only: the middle, where the fight is, stays clear.
@@ -229,14 +263,19 @@ func _draw_small_bar(f: BattleSim.Fighter) -> void:
 		var cold := box.size.x * minf(f.part(), f.frozen / f.hero.health)
 		draw_rect(Rect2(box.position.x + box.size.x * f.part() - cold, box.position.y, cold, box.size.y), Color("#8fdcff"))
 	_draw_passive(f, box)
-	var state := Lang.t("Ogłuszenie") if f.stun > 0.0 else Lang.t("W korzeniach") if f.root > 0.0 else Lang.t("Poślizg!") if f.sliding else (Lang.t("Spowolnienie") if f.slow > 0.0 else "")
+	var state := Lang.t("Strach!") if f.flee > 0.0 else Lang.t("Ogłuszenie") if f.stun > 0.0 else Lang.t("W korzeniach") if f.root > 0.0 else Lang.t("Poślizg!") if f.sliding else (Lang.t("Spowolnienie") if f.slow > 0.0 else "")
 	if state:
-		_words(_title_font, box.position + Vector2(-60, -7), state, 25, UiTheme.GOLD if f.stun > 0.0 else (Color("#9fdcff") if f.slow > 0.0 or f.sliding else Color("#ff9a50")), box.size.x + 120.0, HORIZONTAL_ALIGNMENT_CENTER)
+		_words(_title_font, box.position + Vector2(-60, -7), state, 25, Color("#c89aff") if f.flee > 0.0 else UiTheme.GOLD if f.stun > 0.0 else (Color("#9fdcff") if f.slow > 0.0 or f.sliding else Color("#ff9a50")), box.size.x + 120.0, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 ## What a passive has gathered: steam in the kettle (and how long the giant stays), or stolen seconds.
 func _draw_passive(f: BattleSim.Fighter, box: Rect2) -> void:
 	var at := box.position + Vector2(0, box.size.y + 4.0)
+	if f.fear > 0.05 and sim.fighters.any(func(o: BattleSim.Fighter) -> bool: return o.team != f.team and o.has(Passives.Kind.FEAR)):  # full: the next hit scares
+		var full := f.fear >= 1.0 and fmod(Time.get_ticks_msec() * 0.001, 0.3) < 0.15
+		draw_rect(Rect2(at, Vector2(box.size.x, 6.0)).grow(2), Color(UiTheme.NIGHT, 0.85))
+		draw_rect(Rect2(at, Vector2(box.size.x * f.fear, 6.0)), Color.WHITE if full else Color("#a45cff"))
+		at.y += 11.0
 	if f.has(Passives.Kind.KETTLE):
 		var part := f.giant / Passives.GIANT_TIME if f.giant > 0.0 else f.pressure / BattleSim.FULL
 		draw_rect(Rect2(at, Vector2(box.size.x, 6.0)).grow(2), Color(UiTheme.NIGHT, 0.85))
@@ -244,6 +283,12 @@ func _draw_passive(f: BattleSim.Fighter, box: Rect2) -> void:
 	elif f.has(Passives.Kind.FROZEN) and f.frozen_left > 0.0:  # time to break the ice
 		draw_rect(Rect2(at, Vector2(box.size.x, 6.0)).grow(2), Color(UiTheme.NIGHT, 0.85))
 		draw_rect(Rect2(at, Vector2(box.size.x * f.frozen_left / Passives.FROZEN_TIME, 6.0)), Color("#ff7a6a") if f.frozen_left < 1.2 else Color("#dff6ff"))
+	elif f.has(Passives.Kind.COLOURS):  # the colour of the next skill is the big one; over the bar, or they would hide his face
+		for i: int in 3:
+			var spot := box.position + Vector2(box.size.x * 0.5 + (i - 1) * 20.0, -13.0)
+			var next := i == f.colour
+			draw_circle(spot, 8.5 if next else 5.5, Color(UiTheme.NIGHT, 0.85))
+			draw_circle(spot, 6.5 if next else 3.5, Passives.TINTS[i] if next else Passives.TINTS[i].darkened(0.45))
 	elif f.has(Passives.Kind.POCKET):
 		for i: int in Passives.POCKET_MOST:
 			var spot := at + Vector2(8.0 + i * 18.0, 5.0)
@@ -271,6 +316,12 @@ func _draw_button(slot: int) -> void:
 	if me.rush_slot == slot and able and slot > 0 and me.skill(slot).trick == Skill.Trick.AGAIN:  # the second jump waits
 		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.016)
 		draw_arc(at, r + 5.0 + pulse * 5.0, 0, TAU, 48, Color(Elements.COLORS[Elements.Kind.AIR], 1.0 - pulse * 0.4), 6.0, true)
+	if me.has(Passives.Kind.COLOURS) and slot in [1, 2, 3]:  # all three wait in the same colour: the one used now gets it
+		var tint := Passives.TINTS[me.colour]
+		draw_arc(at, r + 7.0, 0, TAU, 48, Color(tint, 1.0 if able else 0.35), 6.0, true)
+	if me.note and _sings(slot):  # how long it has been held
+		draw_arc(at, r + 8.0, 0, TAU, 48, Color(UiTheme.NIGHT, 0.8), 12.0, true)
+		draw_arc(at, r + 8.0, -PI * 0.5, -PI * 0.5 + TAU * maxf(0.02, me.note.held), 48, Color("#3fe8dc").lerp(Color.WHITE, me.note.held * 0.6), 8.0, true)
 	draw_arc(at, r, 0, TAU, 48, Color.WHITE if held else (color if able else Color("#4a4668")), 5.0 if held else 3.0, true)
 	if picture == null:
 		SkillSymbol.draw(self, null if dodge else me.skill(slot), at, r * 0.5, Color.WHITE if able else Color(1, 1, 1, 0.35))

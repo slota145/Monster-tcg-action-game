@@ -60,12 +60,29 @@ func step() -> void:
 			return
 	if foe and _parcel(foe):
 		return
+	if me.note:
+		_hold_note(foe)
+		return
 	_think -= BattleSim.STEP
 	_rest -= BattleSim.STEP
 	if _think <= 0.0 and foe:
 		_think = 0.12
 		if _rest <= 0.0:
 			_attack(foe)
+
+
+## Trick.NOTE: lets it go when the enemy is inside the ring and about to run or to hit; waits for the whole note if nobody hurries.
+func _hold_note(foe: BattleSim.Fighter) -> void:
+	if foe == null:
+		return
+	var inside := foe.at.distance_to(me.at) < me.note.radius - 0.2
+	if not inside:
+		me.move = (foe.at - me.at).normalized()
+	elif foe.casting > 0 or foe.rush_left > 0.0:
+		if _dice.randf() < [0.02, 0.06, 0.15][_level]:
+			_sim.let_go(me)
+	elif _dice.randf() < [0.004, 0.01, 0.02][_level] or (_level != Level.EASY and (foe.at - foe.before).dot(foe.at - me.at) > 0.0 and foe.at.distance_to(me.at) > me.note.radius - 0.7 and me.note.held > 0.45):
+		_sim.let_go(me)
 
 
 ## Passives.PARCELS: dodges to leave a parcel, not only out of danger.
@@ -148,7 +165,7 @@ func _avoid() -> bool:
 	for zone: BattleSim.Zone in _sim.zones:
 		if _sim.fighters[zone.by].team == me.team:
 			continue
-		var from := me.at - zone.at
+		var from := me.at - zone.near(me.at)
 		if zone.half:  # only what comes next counts, and only on its side
 			if from.dot(zone.half) < -BattleSim.BODY or _sim.zones.any(func(z: BattleSim.Zone) -> bool: return z.by == zone.by and z.skill == zone.skill and z.wait < zone.wait):
 				continue
@@ -340,6 +357,10 @@ func _worth(skill: Skill, foe: BattleSim.Fighter, far: float) -> bool:
 				return far < 7.0
 			if skill.trick == Skill.Trick.SHATTER and far < 8.0 and _sim.near_rocks(me).size() == 2 and _dice.randf() < 0.04:
 				return true
+			if skill.trick == Skill.Trick.NIGHT:
+				return far < 9.0
+			if skill.trick == Skill.Trick.NOTE:
+				return far < skill.radius * (0.6 if foe.stun <= 0.0 and foe.slow <= 0.0 else 0.85)
 			if skill.trick == Skill.Trick.ZERO:
 				return far < skill.radius * 0.62
 			return far < skill.radius * (0.7 if skill.delay > 0.0 else 1.0)

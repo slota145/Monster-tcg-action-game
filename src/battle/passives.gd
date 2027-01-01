@@ -21,13 +21,17 @@ enum Kind {
 	CHEER,    ## Tarkana: three hits in a row and the sun bursts around her; only a skill of the enemy breaks the row
 	CRUMBLE,  ## Sirrok: falls apart into sand with a dodge, so blows right after it hurt less
 	LEFTOVERS, ## Ossandra: a skill that missed leaves a bone; the next hit calls all bones back, through the enemy
+	ARIA,     ## Benthra: hurts more somebody who has little health left
+	COLOURS,  ## Aurelin: skills take turns in three colours: heals, slows, hurts more
+	FEAR,     ## Morvane: fear grows in those who are near; at the top his hit makes them run away for a moment
 	SHADE,    ## Umbrelle: her shadow stays where she used a skill and repeats the next one from there
 }
 
 const TITLES: Dictionary[Kind, String] = {Kind.OIL: "Dolewanie oliwy", Kind.ROCK: "Plecy z kamienia", Kind.WIND: "Drugi wiatr", Kind.SPILL: "Z górką",
 	Kind.FAR: "Dalekowidz", Kind.RISE: "Jeszcze nie popiół", Kind.POCKET: "Kieszonkowiec", Kind.PARCELS: "Paczka pod drzwi", Kind.KETTLE: "Zagotowało się!",
 	Kind.RUNNING: "Z rozpędu", Kind.SHADE: "Cień ma swoje zdanie", Kind.CRUST: "Stygnie!", Kind.FROZEN: "Zimna krew", Kind.SPLIT: "Rozszczepienie",
-	Kind.CHEER: "Brawa!", Kind.CRUMBLE: "Rozsypka", Kind.LEFTOVERS: "Nic się nie marnuje"}
+	Kind.CHEER: "Brawa!", Kind.CRUMBLE: "Rozsypka", Kind.LEFTOVERS: "Nic się nie marnuje",
+	Kind.ARIA: "Ostatnia aria", Kind.COLOURS: "Trzy barwy", Kind.FEAR: "Zły sen"}
 const ABOUT: Dictionary[Kind, String] = {
 	Kind.OIL: "Zwykły atak boli o 25% mocniej kogoś, kto się pali.",
 	Kind.ROCK: "Stojąc przy skale, obrywa o jedną czwartą słabiej.",
@@ -46,6 +50,9 @@ const ABOUT: Dictionary[Kind, String] = {
 	Kind.CHEER: "Trzy trafienia z rzędu i wokół niej wybucha słońce: parzy i na chwilę oślepia. Serię przerywa tylko trafienie umiejętnością.",
 	Kind.CRUMBLE: "Przy uniku rozsypuje się w piasek i przez półtorej sekundy obrywa o 30% słabiej.",
 	Kind.LEFTOVERS: "Umiejętność, która chybiła, zostawia kość (najwyżej trzy). Następne trafienie przyciąga wszystkie z powrotem, a po drodze tną wroga.",
+	Kind.ARIA: "Gdy wrogowi zostaje mniej niż 40% zdrowia, wszystko, co śpiewa Benthra, boli go o jedną piątą mocniej.",
+	Kind.COLOURS: "Każda umiejętność ma inną barwę, zawsze po kolei. Zielona po trafieniu leczy Aurelina, niebieska spowalnia wroga, fioletowa boli mocniej.",
+	Kind.FEAR: "Kto stoi blisko Morvane'a, ten coraz bardziej się boi. Gdy strach jest pełny, następny cios sprawia, że wróg przez chwilę ucieka.",
 }
 
 const OIL := 1.25
@@ -117,6 +124,19 @@ const BONE_TIME := 14.0
 const BONE_DAMAGE := 36.0
 ## On the way back from the enemy to her.
 const BONE_BACK := 16.0
+const ARIA := 1.2
+const ARIA_UNDER := 0.4
+## Green, blue, violet.
+const TINTS: Array[Color] = [Color("#4dffa6"), Color("#4aa8ff"), Color("#c26bff")]
+const GREEN_HEALS := 42.0
+const BLUE_SLOWS := 1.5
+const VIOLET := 1.3
+## How near he has to be, seconds to the top there, seconds to calm down, and how long nobody can be scared again.
+const FEAR_NEAR := 4.5
+const FEAR_GROWS := 4.5
+const FEAR_FADES := 9.0
+const FEAR_REST := 5.0
+const FLEE := 0.85
 
 
 static func title(kind: Kind) -> String:

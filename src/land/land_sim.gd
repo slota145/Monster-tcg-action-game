@@ -41,6 +41,7 @@ const NEEDS: Dictionary[StringName, float] = {
 	&"velmo": 5.5, &"fulmi": 3.5, &"kettlo": 4.0, &"rootusk": 5.0, &"umbrelle": 4.5,
 	&"basalda": 6.0, &"rimvald": 5.0, &"glimra": 3.5,
 	&"sirrok": 4.8, &"tarkana": 3.0, &"ossandra": 3.0,
+	&"benthra": 3.0, &"aurelin": 3.3, &"morvane": 4.6,
 }
 const HINTS: Dictionary[StringName, String] = {
 	&"iskrak": "Lubi się bawić w berka: goni tego, kto ucieka. Odejdź od niego, a potem stań i zaświeć.",
@@ -59,6 +60,9 @@ const HINTS: Dictionary[StringName, String] = {
 	&"sirrok": "Gdy znudzi mu się jedno miejsce, sunie pod piaskiem w inne. Biegnij za śladem i świeć, kiedy się wygrzewa.",
 	&"tarkana": "Chce się sprawdzić! Zgaś latarnię, podejdź i błyśnij jej w oczy tuż przed ciosem. Trzy razy z rzędu.",
 	&"ossandra": "Zaprasza do tańca. Stawaj na fioletowych kręgach, zanim zgasną. Siedem kroków i karta jest Twoja.",
+	&"benthra": "Śpiewa nutę i czeka na odpowiedź. Trzymaj światło tak długo, jak trwała nuta, aż krąg się wypełni. Cztery razy.",
+	&"aurelin": "Maluje trzema kolorami. Przejdź przez zasłonę w kolorze, o który prosi, i oświetl go zabarwioną latarnią.",
+	&"morvane": "Skrada się w ciemności i boi się światła. Szukaj jego oczu, odwróć się do niego i świeć, zanim podejdzie.",
 	&"kettlo": "Legenda doliny. Ma dużo zdrowia, więc walczy z nim cała drużyna, bohater po bohaterze.",
 }
 const WISP_NEEDS := 2.6
@@ -113,6 +117,20 @@ const STEPS := 7
 const BEAT := 2.0
 const DANCE_FAR := 3.1
 const ON_STEP := 1.25
+## Benthra: notes to answer, how long they are, how exact the light has to be, and how long she waits for it.
+const NOTES := 4
+const NOTE_LONG := Vector2(0.6, 1.7)
+const IN_TUNE := 0.35
+const LISTENS := 4.0
+## Aurelin: how far from him the three veils hang, and how near one the lantern takes its colour.
+const VEILS_FAR := 4.2
+const VEIL_NEAR := 1.3
+## Morvane: where he comes out of the smoke, how fast he creeps, how long he stands the light, and how near he scares.
+const LURKS := 6.5
+const CREEPS := 2.2
+const STANDS_LIGHT := 1.6
+const SCARES := 1.75
+const SMOKE := 1.0
 const PARCELS := 3
 const DELIVERY := 40.0
 
@@ -156,8 +174,15 @@ class Creature:
 	var warming := 0.0
 	## Glimra: through how many crystals the light that reaches her has gone.
 	var colours := 0
-	## Tarkana: blows answered in a row. Ossandra: steps made.
+	## Tarkana: blows answered in a row. Ossandra: steps made. Benthra: notes answered. Aurelin: colours painted.
 	var row := 0
+	## Benthra: how long this note is, how long she has been singing it, and how long the light has answered.
+	var tune := 0.0
+	var voice := 0.0
+	var answer := 0.0
+	var listens := false
+	## Aurelin: the colours he wants, one after another.
+	var order: Array[int] = [0, 1, 2]
 
 	func here() -> bool:
 		return mood != Mood.SCANNED and mood != Mood.GONE
@@ -221,6 +246,9 @@ var spent := false
 var rested := 0.0
 ## And for how long it has been shining now.
 var shining := 0.0
+## Aurelin: his three veils (green, blue, violet), and the colour the lantern has taken from one of them (-1 = none).
+var veils: Array[Vector2] = []
+var tint := -1
 ## Ossandra: where the next step is (INF = none), and how long it waits.
 var dance := Vector2.INF
 var beat := 0.0
@@ -251,7 +279,7 @@ func _init(heroes: Array[StringName], wisps: Array[StringName], random_seed := 0
 	_dice.seed = random_seed if random_seed else randi()
 	_build()
 	for id: StringName in heroes:
-		_creature(id, PLACES[id] if PLACES.has(id) else Vector2(POND.x, POND.y) if id == &"rimvald" else _clearing() if id in [&"glimra", &"ossandra", &"tarkana"] else _free_spot(15.0))
+		_creature(id, PLACES[id] if PLACES.has(id) else Vector2(POND.x, POND.y) if id in [&"rimvald", &"benthra"] else _clearing() if id in [&"glimra", &"ossandra", &"tarkana", &"aurelin"] else _free_spot(15.0))
 		if id == &"fulmi":
 			_lose_parcels()
 		elif id == &"rimvald":
@@ -260,6 +288,8 @@ func _init(heroes: Array[StringName], wisps: Array[StringName], random_seed := 0
 			creatures[-1].left = BASKS
 		elif id == &"glimra":
 			_set_prisms(creatures[-1])
+		elif id == &"aurelin":
+			_hang_veils(creatures[-1])
 	for id: StringName in wisps:
 		_creature(id, _free_spot(9.0)).wisp = true
 
@@ -495,6 +525,124 @@ func _next_step(c: Creature) -> void:
 	beat = BEAT
 
 
+## She sings a note, and the light has to answer with one as long.
+func _benthra(c: Creature) -> void:
+	c.pace = 0.0
+	c.goal = c.at
+	var far := at.distance_to(c.at)
+	c.facing = Vector2.from_angle(rotate_toward(c.facing.angle(), (at - c.at).angle(), 3.0 * STEP))
+	if far > REACH + 0.5:
+		c.tune = 0.0
+		c.listens = false
+		return
+	if c.tune <= 0.0:
+		if c.left <= 0.0:
+			c.tune = _dice.randf_range(NOTE_LONG.x, NOTE_LONG.y)
+			c.voice = 0.0
+			c.answer = 0.0
+			_tell("sings", {"at": c.at, "long": c.tune})
+	elif not c.listens:
+		c.voice += STEP
+		if c.voice >= c.tune:
+			c.listens = true
+			c.asked = false
+			c.left = LISTENS
+	elif not c.asked:  # the lantern has to be dark first
+		c.asked = not light_on
+	elif light_on:
+		c.answer += STEP
+		if c.answer > c.tune + IN_TUNE:
+			_answered(c, false)
+	elif c.answer > 0.0:
+		_answered(c, absf(c.answer - c.tune) <= IN_TUNE)
+	elif c.left <= 0.0:
+		_answered(c, false)
+
+
+func _answered(c: Creature, well: bool) -> void:
+	c.row = c.row + 1 if well else maxi(0, c.row - 1)
+	c.progress = float(c.row) / NOTES
+	_tell("in_tune" if well else "false_note", {"at": c.at, "count": c.row, "off": c.answer - c.tune, "sung": c.answer > 0.0})
+	c.tune = 0.0
+	c.listens = false
+	c.asked = false
+	c.left = 1.1
+	if c.row >= NOTES:
+		_won(c)
+
+
+func _hang_veils(c: Creature) -> void:
+	var from := _dice.randf() * TAU
+	for i: int in 3:
+		veils.append(c.at + Vector2.from_angle(from + i * TAU / 3.0) * VEILS_FAR)
+	for i: int in [2, 1]:  # the colours he wants, in any order
+		var other := _dice.randi_range(0, i)
+		var had := c.order[i]
+		c.order[i] = c.order[other]
+		c.order[other] = had
+
+
+## He stands for his own portrait: light in the colour he wants, three times.
+func _aurelin(c: Creature) -> void:
+	c.pace = 0.0
+	c.goal = c.at
+	for i: int in veils.size():
+		if tint != i and at.distance_to(veils[i]) < VEIL_NEAR:
+			tint = i
+			_tell("dipped", {"at": veils[i], "tint": i})
+	if c.row >= c.order.size() or not c.lit or tint != c.order[c.row]:
+		return
+	c.progress += STEP / NEEDS[c.card]
+	if c.progress >= (c.row + 1.0) / c.order.size():
+		_tell("painted", {"at": c.at, "tint": tint})
+		c.row += 1
+		c.progress = float(c.row) / c.order.size()
+		tint = -1
+		if c.row >= c.order.size():
+			_won(c)
+
+
+## Creeps nearer as long as nobody shines on him; in the light he stands, but soon he is somewhere else.
+func _morvane(c: Creature) -> void:
+	c.pace = 0.0
+	c.goal = c.at
+	if c.running:  # only smoke
+		if c.left <= 0.0:
+			c.running = false
+			c.dazzled = 0.0
+			_tell("eyes", {"at": c.at})
+		return
+	var to := at - c.at
+	c.facing = to.normalized()
+	if c.lit:
+		c.dazzled += STEP
+		if c.dazzled > STANDS_LIGHT:
+			_into_smoke(c)
+	elif to.length() < SCARES:
+		push = to.normalized() * 15.0
+		energy *= 0.75
+		c.progress = maxf(0.0, c.progress - 0.2)
+		_tell("scares", {"at": at})
+		_into_smoke(c)
+	elif to.length() < 11.0:
+		c.goal = at
+		c.pace = CREEPS
+
+
+func _into_smoke(c: Creature) -> void:
+	_tell("into_smoke", {"at": c.at})
+	c.running = true
+	c.left = SMOKE
+	var from := (c.at - at).angle()
+	for i: int in 12:
+		var spot := at + Vector2.from_angle(from + _dice.randf_range(1.3, 3.1) * (1.0 if _dice.randf() < 0.5 else -1.0)) * LURKS
+		c.at = keep_in(spot, 0.7, false)
+		if c.at.distance_to(spot) < 0.1:
+			break
+	c.before = c.at
+	c.goal = c.at
+
+
 ## Nineteen floes: one in the middle and two rings.
 func _freeze_pond() -> void:
 	var middle := Vector2(POND.x, POND.y)
@@ -610,7 +758,7 @@ func _step_keeper() -> void:
 		track = Vector2.INF
 	var wanted := aim
 	if wanted == Vector2.ZERO:
-		if not light_on or _target == null or not _target.here() or _target.at.distance_to(at) > REACH + 3.0:
+		if not light_on or _target == null or not _target.here() or not _shows(_target) or _target.at.distance_to(at) > REACH + 3.0:
 			_target = _choose()
 		wanted = _target.at - at if _target else facing
 		if _target and _target.card == &"glimra":  # by itself the lantern looks for a crystal, not for her
@@ -644,13 +792,18 @@ func in_bush() -> bool:
 	return false
 
 
+## Morvane is not found by the lantern itself: first somebody has to turn to him.
+func _shows(c: Creature) -> bool:
+	return c.card != &"morvane" or (not c.running and absf(facing.angle_to(c.at - at)) < 1.1)
+
+
 ## The nearest one, rather in front of the keeper than behind, rather a hero than a wisp.
 func _choose() -> Creature:
 	var best: Creature = null
 	var least := INF
 	for c: Creature in creatures:
 		var to := c.at - at
-		if c.here() and to.length() < REACH + 3.0:
+		if c.here() and to.length() < REACH + 3.0 and _shows(c):
 			var worth := to.length() + absf(facing.angle_to(to)) * 1.5 + (2.0 if c.wisp else 0.0)
 			if worth < least:
 				least = worth
@@ -713,7 +866,7 @@ func open(c: Creature) -> bool:
 		return shines_on(c.shade)
 	if c.card == &"glimra":
 		return c.colours >= PRISMS
-	if c.card in [&"tarkana", &"ossandra"]:  # light alone is not what they came for
+	if c.card in [&"tarkana", &"ossandra", &"benthra", &"aurelin"]:  # light alone is not what they came for
 		return false
 	if c.card == &"rimvald":
 		return at.distance_to(c.at) < ICE_NEAR
@@ -733,7 +886,7 @@ func keep_in(spot: Vector2, body: float, bodies: bool) -> Vector2:
 				spot = prism.at + off.normalized() * (0.6 + body)
 		for c: Creature in creatures:
 			var off := spot - c.at
-			if c.here() and not c.wisp and not (c.card == &"sirrok" and c.running) and off.length() < body + 0.7 and off.length() > 0.01:
+			if c.here() and not c.wisp and not (c.card in [&"sirrok", &"morvane"] and c.running) and off.length() < body + 0.7 and off.length() > 0.01:
 				spot = c.at + off.normalized() * (body + 0.7)
 	return spot.clamp(-HALF, HALF)
 
@@ -770,6 +923,9 @@ func _step_creature(c: Creature) -> void:
 			&"sirrok": _sirrok(c)
 			&"tarkana": _tarkana(c)
 			&"ossandra": _ossandra(c)
+			&"benthra": _benthra(c)
+			&"aurelin": _aurelin(c)
+			&"morvane": _morvane(c)
 	var to := c.goal - c.at
 	if to.length() > 0.1 and c.pace > 0.0:
 		var flies := c.wisp or c.card == &"switka"
@@ -782,7 +938,7 @@ func _step_creature(c: Creature) -> void:
 		c.progress += STEP / (WISP_NEEDS if c.wisp else NEEDS[c.card])
 		if c.progress >= 1.0:
 			_won(c)
-	elif c.card not in [&"perlosz", &"sirrok", &"tarkana", &"ossandra"]:
+	elif c.card not in [&"perlosz", &"sirrok", &"tarkana", &"ossandra", &"benthra", &"aurelin", &"morvane"]:
 		c.progress = maxf(0.0, c.progress - 0.05 * STEP)
 
 
@@ -794,6 +950,9 @@ func _won(c: Creature) -> void:
 		floes.clear()
 	elif c.card == &"glimra":  # she takes them along
 		prisms.clear()
+	elif c.card == &"aurelin":
+		veils.clear()
+		tint = -1
 	_tell("scanned", {"who": c.id, "card": c.card, "at": c.at})
 
 

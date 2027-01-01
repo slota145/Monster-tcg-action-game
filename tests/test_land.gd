@@ -361,6 +361,7 @@ func _strangers() -> void:
 	_ice()
 	_prisms()
 	_sand_spar_dance()
+	_song_paint_night()
 	for id: StringName in Strangers.IDS:
 		var got := 0
 		for i: int in 30:
@@ -373,7 +374,7 @@ func _strangers() -> void:
 			got += int(sim.creatures[0].mood == LandSim.Mood.SCANNED)
 		check(got >= 15, "%s: a new player catches %d%%" % [id, got * 100 / 30])
 	# how long it takes to meet them
-	var first := {&"velmo": 0.0, &"fulmi": 0.0, &"kettlo": 0.0, &"umbrelle": 0.0, &"basalda": 0.0, &"rimvald": 0.0, &"glimra": 0.0, &"tarkana": 0.0, &"sirrok": 0.0, &"ossandra": 0.0}
+	var first := {&"velmo": 0.0, &"fulmi": 0.0, &"kettlo": 0.0, &"umbrelle": 0.0, &"basalda": 0.0, &"rimvald": 0.0, &"glimra": 0.0, &"tarkana": 0.0, &"sirrok": 0.0, &"ossandra": 0.0, &"benthra": 0.0, &"aurelin": 0.0, &"morvane": 0.0}
 	var count := 30
 	for i: int in count:
 		seed(i + 1)
@@ -491,6 +492,48 @@ func _sand_spar_dance() -> void:
 	_place(sim, Vector2(-3, 0))
 	check(not _go(sim, 6.0) and _heard(sim, "step_missed"), "ossandra: who stands loses the step")
 	check(_go(sim, 20.0, func() -> void: sim.move = sim.dance - sim.at if sim.dance.is_finite() else Vector2.ZERO), "ossandra: seven steps win her")
+
+
+func _song_paint_night() -> void:
+	for late: float in [0.0, 0.6]:
+		var sim := _alone(&"benthra")
+		var c := sim.creatures[0]
+		_place(sim, Vector2(-5, 0))
+		var won := _go(sim, 30.0, func() -> void: sim.light(c.listens and c.asked and c.answer < c.tune + late))
+		check(won == (late == 0.0) and _heard(sim, "false_note") == (late > 0.0), "benthra: %s" % ("light as long as her notes wins her" if late == 0.0 else "too long is not in tune"))
+	var silent := _alone(&"benthra")
+	_place(silent, Vector2(-5, 0))
+	check(not _go(silent, 9.0) and _heard(silent, "false_note"), "benthra: silence is no answer")
+	var sim := _alone(&"aurelin")
+	var c := sim.creatures[0]
+	_place(sim, Vector2(-3, 0))
+	sim.light(true)
+	check(not _go(sim, 5.0) and c.progress == 0.0, "aurelin: plain light is not a colour")
+	for i: int in [2, 0, 1]:
+		sim.at = sim.veils[c.order[i]]
+		sim.energy = LandSim.ENERGY
+		sim.light(true)
+		_go(sim, 2.5)
+		check(sim.creatures[0].row == (0 if i == 2 else i + 1), "aurelin: %s" % ("not the colour he wants" if i == 2 else "the right colour"))
+	sim.at = sim.veils[c.order[2]]
+	sim.energy = LandSim.ENERGY
+	check(_go(sim, 3.0), "aurelin: three colours and the portrait is ready")
+	sim = _alone(&"morvane")
+	c = sim.creatures[0]
+	_place(sim, Vector2(-6, 0))
+	check(not _go(sim, 6.0) and _heard(sim, "scares") and c.progress == 0.0, "morvane: gets to who does not look")
+	sim = _alone(&"morvane")
+	c = sim.creatures[0]
+	_place(sim, Vector2(-6, 0))
+	sim.facing = Vector2.LEFT
+	sim.beam = Vector2.LEFT
+	sim.light(true)
+	_go(sim, 0.8)
+	check(c.progress == 0.0, "morvane: the lantern does not find him behind the back")
+	check(_go(sim, 20.0, func() -> void:
+		sim.energy = LandSim.ENERGY
+		sim.light(not c.running)
+		sim.facing = (c.at - sim.at).normalized()) and _heard(sim, "into_smoke"), "morvane: who turns to his eyes in time wins him")
 
 
 ## Kettlo against a whole team in the hands of a person: a hard fight, not a hopeless one.

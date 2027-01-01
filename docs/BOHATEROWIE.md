@@ -1,6 +1,6 @@
 # Bohaterowie: pasywki, kombinacje i rzadkości
 
-Pasywki całej siedemnastki, karty unikalne, nowa trójka, druga i trzecia fala, Glimra oraz pierwsza fala „Siódemki” (Tarkana, Sirrok, Ossandra) są w grze. Reszta to plan. „Ustalone” = decyzja autora. „Propozycja” = szczegóły do sprawdzenia w praniu.
+Pasywki całej dwudziestki, karty unikalne, nowa trójka, druga i trzecia fala, Glimra oraz dwie fale „Siódemki” (Tarkana, Sirrok, Ossandra, Benthra, Aurelin, Morvane) są w grze. Reszta to plan. „Ustalone” = decyzja autora. „Propozycja” = szczegóły do sprawdzenia w praniu.
 
 ## Ustalone
 
@@ -96,6 +96,9 @@ Podział na rzadkości i nowa trójka są ustalone. Nazwy i liczby pasywek pierw
 | **Tarkana** | ogień + światło (Słońce) | rzadka | Brawa! („Siódemka”, niżej) |
 | **Sirrok** | ziemia + powietrze (Piach) | zwykła | Rozsypka („Siódemka”, niżej) |
 | **Ossandra** | ciemność + ziemia (Kość) | rzadka | Nic się nie marnuje („Siódemka”, niżej) |
+| **Benthra** | woda + ciemność (Głębina) | zwykła | Ostatnia aria („Siódemka”, niżej) |
+| **Aurelin** | powietrze + światło (Zorza) | epicka | Trzy barwy („Siódemka”, niżej) |
+| **Morvane** | ciemność + powietrze (Koszmar) | epicka | Zły sen („Siódemka”, niżej) |
 
 Liczby i opisy pasywek: `src/battle/passives.gd`, działanie w `battle_sim.gd`, obraz w `fx/hero_effects.gd`, testy w `tests/test_passives.gd`.
 
@@ -205,7 +208,7 @@ Daleki i średni dystans, krucha, gra „w bilard”.
 Ryzyka do sprawdzenia: trzy promienie w jednego wroga z bliska nie mogą boleć trzy razy mocniej; dużo promieni nie może zasłonić ostrzeżeń na ziemi;
 AI musi umieć strzelać przez kryształ i schodzić z linii; rywal musi mieć na nią sposób (np. podejść blisko); zagadka w dolinie ma być krótka i czytelna na telefonie.
 
-## Siódemka: po jednym bohaterze na kombinację (pierwsza fala w grze, reszta w planie)
+## Siódemka: po jednym bohaterze na kombinację (dwie fale w grze, Mirello w planie)
 
 Cel autora: każda kombinacja żywiołów ma bohatera. Postacie i pasywki są zaakceptowane, karty i liczby to propozycje.
 Wchodzą w trzech falach, żeby było wiadomo, która pasywka psuje balans. Imiona sprawdzone tylko szybkim szukaniem
@@ -228,6 +231,9 @@ Mirello to próżny aktor z płynnego lustra.
 W dolinie (pierwsza fala): Tarkana chce sparingu: błyśnij jej latarnią w oczy tuż przed ciosem, trzy razy z rzędu. Sirrok sunie pod piaskiem z miejsca na miejsce:
 biegnij za śladem i świeć, kiedy się wygrzewa. Ossandra prosi do tańca: siedem kroków po zapalających się kręgach.
 
+W dolinie (druga fala): Benthra śpiewa w stawie: odpowiedz światłem tak samo długim jak jej nuta, cztery razy. Aurelin prosi o kolor: przejdź przez właściwą
+zasłonę zorzy i oświetl go zabarwioną latarnią, trzy razy. Morvane skrada się w ciemności: latarnia sama go nie znajdzie, trzeba odwrócić się do jego oczu i świecić, zanim podejdzie.
+
 Karty unikalne pierwszej fali (obrazki: `docs/FALA4_PROMPTY.md`):
 
 - Tarkana, „Pokaż, co potrafisz!” (`pokaz_co_potrafisz`): na chwilę rozkłada ręce i czeka na cios. Oberwie słabiej i nie traci serii, a potem oddaje
@@ -235,7 +241,7 @@ Karty unikalne pierwszej fali (obrazki: `docs/FALA4_PROMPTY.md`):
 - Sirrok, „Lotne piaski” (`lotne_piaski`): nurkuje pod ziemię i wynurza się tam, gdzie celujesz. Zostaje lej, który ściąga do środka. Ślad na piachu zdradza, dokąd płynie.
 - Ossandra, „Ostatni taniec” (`ostatni_taniec`): łańcuch kręgów wiąże ją z wrogiem na kilka sekund. Żadne nie odejdzie dalej niż na długość łańcucha; unik wroga go zrywa.
 
-Karty unikalne drugiej fali (propozycja, obrazki: `docs/FALA5_PROMPTY.md`). Aurelin i Morvane są epiccy, więc mają też własną supermoc:
+Karty unikalne drugiej fali (obrazki: `docs/FALA5_PROMPTY.md`). Aurelin i Morvane są epiccy, więc mają też własną supermoc:
 
 - Benthra, „Wysokie C” (`wysokie_c`): trzyma nutę tak długo, jak trzymasz przycisk. Im dłużej, tym szerszy i mocniejszy krąg, ale w tym czasie ledwo się rusza, a mocny cios jej przerywa.
 - Aurelin, „Pociągnięcie pędzla” (`pociagniecie_pedzla`): maluje smugę w kolorze, który teraz ma. Zielona leczy, gdy po niej idziesz, niebieska spowalnia wroga, fioletowa go rani.
@@ -244,7 +250,7 @@ Karty unikalne drugiej fali (propozycja, obrazki: `docs/FALA5_PROMPTY.md`). Aure
 - Morvane, „Najdłuższa noc” (`najdluzsza_noc`, supermoc): arena ciemnieje, a wróg widzi tylko kawałek wokół siebie. Morvane uderza z mroku trzy razy, a przed każdym ciosem błyskają jego oczy.
 
 Ryzyka: Morvane odbiera sterowanie najwyżej na sekundę i nie kilka razy z rzędu; kolory Aurelina muszą być widoczne na przyciskach; Sirrok potrzebuje animacji pełzania;
-Mirello musi działać z każdą kartą w grze, także unikalną. Spotkania w dolinie wymyślimy razem z modelami.
+Mirello musi działać z każdą kartą w grze, także unikalną, a jego spotkanie w dolinie wymyślimy razem z modelem.
 
 ## Rasy
 

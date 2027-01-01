@@ -181,6 +181,10 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 			_parts[part].scale = Vector3(1.0, 1.0 + 0.16 * sin(_fire * 9.0 + i * 1.9) + 0.07 * sin(_fire * 23.0 + i), 1.0)
 			_parts[part].rotation.z = _pace * 0.45 + 0.09 * sin(_fire * 7.0 + i * 2.3)
 			_parts[part].rotation.x = 0.08 * sin(_fire * 5.5 + i * 1.3)
+		elif part.begins_with("tress"):  # hair that floats: under water, or in a slow wind
+			_parts[part].rotation.z = 0.05 * sin(_fire * 1.7 + i * 1.1) + _pace * 0.16
+			_parts[part].rotation.y = 0.06 * sin(_fire * 1.3 + i * 1.9)
+			_parts[part].rotation.x = 0.04 * sin(_fire * 2.1 + i * 0.7)
 		elif part.begins_with("tail"):
 			_parts[part].rotation.y = sin(_walk * 0.7 + i * 0.9) * (0.12 + 0.06 * _pace)
 			_parts[part].rotation.z = sin(_fire * 3.4 + i * 1.7) * 0.07 + _pace * 0.14
@@ -189,6 +193,15 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 			var beat := sin(_fire * 7.0 + _walk * 0.5 - late)
 			_parts[part].rotation.y = side * (0.12 + 0.34 * beat + 0.22 * _pace + 0.5 * sin(_swing * PI))
 			_parts[part].rotation.x = side * 0.12 * beat
+		elif part.begins_with("pinion"):  # great slow wings: a cloak that breathes, thrown open by a blow or a run
+			var open := 0.30 * sin(_swing * PI) + 0.16 * _pace
+			_parts[part].rotation.y = side * (0.05 * sin(_fire * 1.6) - open)
+			_parts[part].rotation.x = side * (0.045 * sin(_fire * 1.6 + 0.6) + open * 0.9)
+			_parts[part].rotation.z = -0.14 * _pace
+		elif part.begins_with("aurora"):  # curtains of light in a wind nobody else can feel
+			_parts[part].rotation.y = side * (0.10 * sin(_fire * 1.3 + side * 0.4) + 0.20 * _pace + 0.35 * sin(_swing * PI))
+			_parts[part].rotation.x = side * 0.07 * sin(_fire * 1.9 + side)
+			_parts[part].position.y = _parts[part].get_meta("rest") + sin(_fire * 1.5 + side) * 0.03
 		elif part.begins_with("hang"):
 			_parts[part].rotation.z = -0.5 * _pace + sin(_fire * 2.4 + side) * 0.09
 		elif part.begins_with("claw"):  # the raised claw slams down, the low one jabs
@@ -209,11 +222,15 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 		elif part.begins_with("coil"):  # a serpent: rolled up when it stands, a running wave when it goes
 			var at := part.trim_prefix("coil_").to_int()
 			var rolled := -1.35 if at == 0 else 0.62
+			if _parts.has("arm_l"):  # a looser one, so that the fin at its end is seen
+				rolled = -1.5 if at == 0 else 0.46
 			var wave := sin(_walk * 1.1 - at * 0.85) * (0.34 + at * 0.045)
 			_parts[part].rotation.y = lerpf(rolled + sin(_fire * 1.1 - at * 0.5) * 0.03, wave, clampf(_pace * 1.6, 0.0, 1.0))
 		elif part.begins_with("neck"):  # draws back and strikes
 			var at := part.trim_prefix("neck_").to_int()
 			var bite := sin(_swing * PI)
+			if _parts.has("arm_l"):  # a diva does not bite, she only leans into the note
+				bite *= 0.22
 			_parts[part].rotation.z = [0.25, -0.55, -0.75, 0.2][mini(at, 3)] * bite + sin(_fire * 1.5 - at * 0.8) * 0.035 - _lean.length() * 0.3 - 0.08 * _pace
 			_parts[part].rotation.y = sin(_fire * 1.1 - at * 0.7) * 0.05
 			_parts[part].rotation.x = 0.0
@@ -243,6 +260,8 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 		_tilt.rotation.z = 0.0
 		_parts["body"].position.y = _parts["body"].get_meta("rest")
 	_tilt.position.x = sin(_swing * PI) * _lunge
+	if _parts.has("aurora_l") or _parts.has("pinion_l"):  # they do not touch the ground
+		_tilt.position.y = (0.13 if _parts.has("aurora_l") else 0.04) * (1.0 - _down) + sin(_fire * 1.8) * 0.03 * (1.0 - _down)
 	_feel(delta, fighter.alive())
 	_tilt.rotation.x = sin(_walk * 3.0) * 0.12 if stunned else 0.0
 	if fighter.casting >= 0:

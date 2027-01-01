@@ -1,5 +1,5 @@
 class_name BattleView
-extends SunSandBoneEffects
+extends SongAuroraNightEffects
 ## Shows a BattleSim: the arena, heroes, shots and effects, and the camera above. Never changes the fight.
 
 const TILT := deg_to_rad(56.0)
@@ -115,7 +115,7 @@ func show_state(delta: float, part: float, real := delta) -> void:
 	for f: BattleSim.Fighter in sim.fighters:
 		var body := bodies[f.id]
 		var seen := sim.sees(me, f) or not f.alive() or sim.over
-		body.visible = seen and f.dive <= 0.0
+		body.visible = (seen or _glimpse.has(f.id)) and f.dive <= 0.0 and f.smoke <= 0.0
 		body.position = to_3d(f.before.lerp(f.at, part))
 		if delta > 0.0:
 			body.animate(delta, f, (f.at - f.before) / BattleSim.STEP if picture <= 0.0 else Vector2.ZERO)
@@ -130,7 +130,8 @@ func show_state(delta: float, part: float, real := delta) -> void:
 	var hidden := sim.in_steam(me)
 	for bush: Vector3 in sim.bushes:
 		hidden = hidden or me.at.distance_to(Vector2(bush.x, bush.y)) < bush.z
-	bodies[me.id].fade(0.45 if hidden else 0.0)
+	bodies[me.id].fade(0.45 if hidden or me.night_skill != null else 0.0)
+	_show_night(me.night_skill != null, sim.in_night(me), real)
 	_show_shots(delta, part)
 	_show_zones()
 	_show_pools()
@@ -149,6 +150,7 @@ func show_state(delta: float, part: float, real := delta) -> void:
 		_show_blind(f, bodies[f.id])
 		_show_sand(f, bodies[f.id])
 		_show_chain(f, bodies)
+		_show_song_and_fear(f, bodies[f.id])
 		_show_passives(f, bodies[f.id], oil, f.has(Passives.Kind.ROCK) and sim.near_rock(f))
 	_flash.light_energy = maxf(0.0, _flash.light_energy - real * 30.0)
 	_shake = maxf(0.0, _shake - real * 2.6)
@@ -238,6 +240,9 @@ func show_aim(skill: Skill, aim: Vector2) -> void:
 	match skill.kind:
 		Skill.Kind.BLINK when skill.trick == Skill.Trick.SWAP:
 			at = me.shade
+		Skill.Kind.BLINK when skill.trick == Skill.Trick.CLAWS and sim.nearest_seen(me) and sim.nearest_seen(me).at.distance_to(me.at) < skill.reach + 1.5:
+			var foe := sim.nearest_seen(me)
+			at = foe.at - foe.facing * BattleSim.BODY * 2.0 if absf(aim.angle_to(foe.at - me.at)) < 1.2 else me.at + aim.limit_length(skill.reach)
 		Skill.Kind.BLINK:
 			at += aim.limit_length(skill.reach)
 			var foe := sim.nearest_seen(me)
@@ -249,6 +254,10 @@ func show_aim(skill: Skill, aim: Vector2) -> void:
 			at += way * clampf(aim.length(), 2.0, skill.reach)
 		Skill.Kind.SHOT when skill.trick == Skill.Trick.SWARM:
 			quad.size = Vector2.ONE * skill.reach * 2.0
+		Skill.Kind.BLAST when skill.trick == Skill.Trick.VERNISSAGE:
+			look.set_shader_parameter("shape", 2)
+			quad.size = Vector2(skill.radius * 5.8, BattleSim.BAND * 2.0)
+			at += aim.limit_length(skill.reach)
 		Skill.Kind.BLAST, Skill.Kind.RAIN:
 			quad.size = Vector2.ONE * (skill.radius + skill.spread) * 2.0 if skill.kind == Skill.Kind.RAIN else quad.size
 			at += aim.limit_length(skill.reach)
@@ -313,7 +322,10 @@ func handle(event: Dictionary) -> void:
 			if event["hit"]:
 				_ring(to_3d(event["at"], 0.9), Elements.COLORS[skill.element], 0.5 + skill.radius, 0.2)
 		"blast":
-			if event["half"]:
+			var own := _own_blast(event)
+			if own >= 0.0:
+				shake(own)
+			elif event["half"]:
 				shake(_half_blast(event["at"], event["radius"], event["half"], event["night"]))
 			elif event["night"]:
 				shake(_night_falls(event["at"], event["radius"]))
@@ -334,6 +346,33 @@ func handle(event: Dictionary) -> void:
 			shake(1.0 if event["giant"] else 0.2)
 		"blink":
 			_blinked(event)
+		"smoke":
+			_vanishes(event["at"])
+		"seen":
+			if bodies[event["who"]].visible:
+				_number(sim.fighters[event["who"]], Lang.t("Widzę Cię!"), 46, COLD, Lane.WORDS)
+		"night":
+			_vanishes(sim.fighters[event["who"]].at)
+		"eyes":
+			_eyes(event["at"], event["way"], BattleSim.NIGHT_WARNS)
+		"leap":
+			_raven(event["from"], event["to"])
+			_glimpse[event["who"]] = 0.22
+			bodies[event["who"]].strike(0.25, 0.4)
+		"dawn":
+			_dawn(event["at"])
+		"scared":
+			var f := sim.fighters[event["who"]]
+			if bodies[f.id].visible:
+				_number(f, Lang.t("Strach!"), 60, NIGHT.lightened(0.35), Lane.WORDS)
+			_wisps(bodies[event["by"]], bodies[f.id], NIGHT, 7)
+			_wall(to_3d(f.at, 0.1), NIGHT, 0.4, 2.2, 1.8, 0.4, 0.5)
+			_flare(to_3d(f.at, 1.6), COLD, 2.2, 0.35, 8)
+			shake(0.35)
+		"note_breaks":
+			_flare(to_3d(event["at"], 1.5), SONG, 1.6, 0.25, 6)
+			_bits(WATER, to_3d(event["at"], 1.2), 12, 5.0, 0.5, 0.12)
+			_number(sim.fighters[event["who"]], Lang.t("Fałsz!"), 50, SONG, Lane.WORDS)
 		"deflect":
 			_flare(to_3d(event["at"], 0.9), Elements.COLORS[AIR], 1.5, 0.3)
 			_wall(to_3d(event["at"], 0.3), Elements.COLORS[AIR], 0.3, 1.1, 1.0, 0.25, 0.3)
@@ -474,6 +513,10 @@ func _change(who: int) -> void:
 func _released(f: BattleSim.Fighter, skill: Skill, way: Vector2) -> void:
 	var body := bodies[f.id]
 	var color := Elements.COLORS[skill.element]
+	if skill.tint >= 0:  # Passives.COLOURS: this one was green, blue or violet
+		color = Passives.TINTS[skill.tint]
+		_ring(to_3d(f.at, 0.15), color, 1.9, 0.4)
+		_tinted(to_3d(f.at, 1.2), color, 12, 4.5, 0.5, 0.18)
 	match skill.kind:
 		Skill.Kind.NOVA: body.strike(0.4, 0.0)
 		Skill.Kind.SLASH: body.strike(0.22, 0.45)
@@ -638,6 +681,8 @@ func _hurt(event: Dictionary) -> void:
 					_ribbon(body, Color("#3a2c34"), 0.34, 1.0, 0.5, to_3d((event["way"] as Vector2).orthogonal() * side, 0.04))
 			_trail(body, DUST if skill.element == Elements.Kind.NONE else TINTS[WATER], 0.4, 1.0, BITS[skill.element], 18)
 	var way: Vector2 = event["way"]
+	if skill.tint >= 0:
+		_tinted(to_3d(o.at, 1.1), Passives.TINTS[skill.tint], 10, 6.0, 0.5, 0.2)
 	_bits(skill.element, to_3d(o.at, 1.0), clampi(int(amount / 10.0), 5, 32), 4.0 + amount * 0.012, 0.45, 0.13, to_3d(way) * 0.8)
 	if weight == Impact.Weight.LIGHT and not blocked:
 		_flare(to_3d(o.at - way * 0.5, 1.1), Elements.COLORS[skill.element].lightened(0.3) if skill.element else Color("#fff0c8"), 1.3, 0.2, 5)
@@ -744,6 +789,7 @@ func _show_zones() -> void:
 			var next := not sim.zones.any(func(z: BattleSim.Zone) -> bool: return z.by == zone.by and z.skill == zone.skill and z.wait < zone.wait)
 			node.visible = next or zone.night
 			(node.material_override as ShaderMaterial).set_shader_parameter("strength", 1.0 if next else 0.25)
+		_tend_mark(node, zone)
 		if zone.wide > 0.0:
 			node.scale = Vector3.ONE * zone.radius / zone.wide
 		if zone.skill.trick == Skill.Trick.WAVES:  # the ring that comes next is the bright one
@@ -763,6 +809,9 @@ func _zone_body(zone: BattleSim.Zone, mine: bool) -> MeshInstance3D:
 		trap.set_meta("trap", true)
 		add_child(trap)
 		return trap
+	var own := _own_mark(zone, mine)
+	if own:
+		return own
 	if zone.half:
 		var side := _mark(zone.radius, (Color("#a24dff") if zone.night else GOLD) if mine else (Color("#c03cff") if zone.night else ENEMY), 1)
 		(side.material_override as ShaderMaterial).set_shader_parameter("half_angle", PI * 0.5)
