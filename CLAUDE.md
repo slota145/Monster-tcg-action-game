@@ -24,9 +24,9 @@
   ciosy, czary i głosy z `tools/take_sounds.py` (nagrania z PixelLab w `art/dzwieki/`), ikona z `tools/make_icon.py`.
 - Bohater z plikiem `assets/models/heroes/<id>.glb` (z `tools/blender/make_heroes.py`, klocki w `kit.py`) używa go w `hero_body.gd`
   (każdy bohater musi mieć model; z brył jest tylko latarnik). Nazwy części mówią, jak się ruszają. Podgląd: `HERO=<id> [NEAR=1] tools/screenshot.sh [folder] [WxH] model`.
-- Styl bohaterów to „ładne low poly”: jedna skóra na kościach z wyraźnych płaszczyzn, bez tekstur. Gotowi: Glimra, Rimvald, Basalda, Velmo, Umbrelle, Fulmi; resztę przerabiamy po kolei.
+- Styl bohaterów to „ładne low poly”: jedna skóra na kościach z wyraźnych płaszczyzn, bez tekstur. Gotowi: Glimra, Rimvald, Basalda, Velmo, Umbrelle, Fulmi, Ignik, Ashorn, Lumoth; resztę przerabiamy po kolei.
   `ROUGH=1.8 blender -b --factory-startup -P tools/blender/make_planes.py -- <id>` robi model z `<id>_planes.py` (ok. 20 s). Wspólne klocki: `planes_kit.py`
-  (głowa z oczami, `grin` = uśmiech z zębami, `boot`, `ear`, `pouch`, `bolt`, `lock` = kosmyk, `bones` = szkielet, `grip` = pięść na trzonku, tkanina, blachy, kryształy, pęknięcia światła). Miękkie formy (ciało, twarz) rzeźbimy w `sculpt.py`,
+  (głowa z oczami, `grin` = uśmiech z zębami, `boot`, `ear`, `pouch`, `bolt`, `lock` = kosmyk, `bones` = szkielet, `grip` = pięść na trzonku, `flame` = język ognia, `slab` = płat kory, `gash` = szczelina żaru, `strand` = kosmyk lub pazur, tkanina, blachy, kryształy, pęknięcia światła). Miękkie formy (ciało, twarz) rzeźbimy w `sculpt.py`,
   cienkie blachy i tkaniny od razu z płaskich ścian. Kości mają nazwy dawnych części. Przedmiot w dłoni nie może jej przebijać (`HELD`; skrypt wypisuje, w ilu miejscach tnie).
 - Akcje sterowania dodajemy w kodzie, nie w `project.godot` (patrz niżej).
 

@@ -604,3 +604,60 @@ def bones(arms, body, head, hip, knee, hang):
 
 def around(degrees, rx, ry, z):
     return math.cos(math.radians(degrees)) * rx, math.sin(math.radians(degrees)) * ry, z
+
+
+# --- fire, fur, bark
+def strand(part, points, looks, sides=5, flat=0.6, side=None, k=1.0, glow=False, steps=1, turn=0.5):
+    """A flat-sided tongue along (x, y, z, radius), thin along `side`; looks = colours from its root to its tip."""
+    v, f, t = rope(points, sides, steps, flat, side, turn)
+    looks = np.array(looks, F)
+    at = t * (len(looks) - 1)
+    low = np.minimum(at.astype(int), len(looks) - 2)
+    return Piece(part, v, f, mix(looks[low], looks[low + 1], (at - low)[:, None]) * k, glow)
+
+
+def flame(part, root, way, tall, fat, looks, bend=0.10, side=None, k=1.0):
+    """A tongue of fire: widest near the root, twice bent, sharp at the end."""
+    d = unit(way)
+    out = unit(vec(*side) - d * float(vec(*side) @ d)) if side is not None else unit(np.cross(d, vec(0.3, 1, 0.2)))
+    a = np.cross(d, out)
+    points = [(*(vec(*root) + d * tall * t + a * math.sin(t * math.pi * 1.7) * bend * tall), fat * r) for t, r in ((0, 0.70), (0.16, 1.0), (0.38, 0.86), (0.62, 0.52), (0.82, 0.24), (1.0, 0.012))]
+    return strand(part, points, looks, 5, 0.62, out, k, True)
+
+
+def dome(part, c, out, up, rx, ry, deep, rows, glow=True, n=10, turn=0.5):
+    """A bulging lens of flat faces; rows = (angle from its middle, colour) from the edge inwards, the last angle is 0."""
+    u, a, d = frame(up, out)
+    v, f, k = [], [], []
+    for q, _ in rows[:-1]:
+        q = math.radians(q)
+        v += [vec(*c) + d * math.cos(q) * deep + (a * rx * math.cos((i + turn) / n * math.tau) + u * ry * math.sin((i + turn) / n * math.tau)) * math.sin(q) for i in range(n)]
+    v.append(vec(*c) + d * deep)
+    m = len(rows) - 1
+    for r_ in range(m):
+        for i in range(n):
+            j = (i + 1) % n
+            f.append((r_ * n + i, r_ * n + j, (r_ + 1) * n + j, (r_ + 1) * n + i) if r_ < m - 1 else (r_ * n + i, r_ * n + j, m * n))
+            k.append(rows[r_][1] * (1.0 + 0.05 * (-1) ** (i + r_)))
+    return Piece(part, v, f, np.array(k), glow)
+
+
+def slab(part, a, b, out, wide, looks, seed, thick=0.45, split=False, k=1.0):
+    """A slab of bark or coal from a to b that looks out; split = it ends in a splinter."""
+    rng = np.random.default_rng(seed)
+    a, b = vec(*a), vec(*b)
+    d, x, n = frame(b - a, out)
+    long = float(np.linalg.norm(b - a))
+    rows = ((0.0, 0.52), (0.14, 0.92), (0.58, 1.0), (0.88, 0.66), (1.0, 0.05 if split else 0.36))
+    points = [(*(a + d * long * (t + rng.uniform(-0.03, 0.03) * (0 < t < 1)) + x * wide * rng.uniform(-0.14, 0.14) + n * wide * 0.12 * math.sin(t * math.pi)), wide * r * rng.uniform(0.9, 1.08)) for t, r in rows]
+    return strand(part, points, looks, 6, thick, tuple(n), k)
+
+
+def gash(part, line, near, r, looks):
+    """A wedge of embers on the planes of a part: widest and brightest in the middle, sharp at both ends."""
+    line = np.array(line, F)
+    fine = np.array([near(part, a + (b - a) * t) for a, b in zip(line[:-1], line[1:]) for t in (0.0, 0.5)] + [near(part, line[-1])], F)
+    at, normal = fine[:, 0], fine[:, 1]
+    t = np.linspace(0, 1, len(at))
+    size = r * np.maximum(0.05, np.sin(t * math.pi) ** 0.8)
+    return strand(part, [(*p, q) for p, q in zip(at + normal * r * 0.10, size)], looks, 4, 0.45, tuple(normal.mean(0)), 1, True, 1, 0.0)
