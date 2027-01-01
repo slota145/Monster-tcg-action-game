@@ -24,6 +24,8 @@
   ciosy, czary i głosy z `tools/take_sounds.py` (nagrania z PixelLab w `art/dzwieki/`), ikona z `tools/make_icon.py`.
 - Bohater z plikiem `assets/models/heroes/<id>.glb` (z `tools/blender/make_heroes.py`, klocki w `kit.py`) używa go w `hero_body.gd`
   (każdy bohater musi mieć model; z brył jest tylko latarnik). Nazwy części mówią, jak się ruszają. Podgląd: `HERO=<id> [NEAR=1] tools/screenshot.sh [folder] [WxH] model`.
+- Glimra jest rzeźbą: `tools/blender/make_sculpts.py -- glimra` (kształt w `glimra_sculpt.py`, klocki w `sculpt.py`) robi jedną skórę na kościach i tekstury `glimra_*.png`.
+  Kości mają nazwy dawnych części. Szybki podgląd: `ROUGH=1.7 SIZE=1024 KEEP=plik FRESH=część`; pełna jakość bez nich trwa ok. 6 minut.
 - Akcje sterowania dodajemy w kodzie, nie w `project.godot` (patrz niżej).
 
 ## Walka

@@ -29,6 +29,12 @@ var _place := Vector3.ZERO
 ## How far an attack carries the hero forward; less than 0: a shot kicks back.
 var _lunge := 0.25
 var _parts: Dictionary[String, Node3D] = {}
+## Sculpted heroes (tools/blender/make_sculpts.py) have one skin on a skeleton: then _parts are joints without a mesh, and
+## the bones follow them. For each bone: its joint, and where the bone is seen from that joint.
+var _bones: Skeleton3D
+var _follow: Array[Node3D] = []
+var _offsets: Array[Transform3D] = []
+var _crystal: ShaderMaterial
 var _looks: Array[StandardMaterial3D] = []
 var _colors: Array[Color] = []
 var _walk := 0.0
@@ -78,6 +84,11 @@ func _init(hero: Heroes.Hero, coat := Color("#7a3f5c"), flame := Color("#ffc65a"
 
 ## The parts of a model are its nodes; the two materials are made here, so that a hit can light them up.
 func _take_model(scene: PackedScene) -> void:
+	var made := scene.instantiate()
+	var rigs := made.find_children("*", "Skeleton3D", true, false)
+	if not rigs.is_empty():
+		_take_sculpture(made, rigs[0] as Skeleton3D, scene.resource_path.trim_suffix(".glb"))
+		return
 	var paint := _look(Color.WHITE)
 	paint.emission = Color.BLACK
 	paint.metallic_specular = 0.15
@@ -91,7 +102,7 @@ func _take_model(scene: PackedScene) -> void:
 	glow.vertex_color_is_srgb = true
 	glow.albedo_color = Color(1.35, 1.2, 1.1)
 	glow.cull_mode = BaseMaterial3D.CULL_DISABLED  # wings too
-	var model := scene.instantiate()
+	var model := made
 	_tilt.add_child(model)
 	tall = 0.0
 	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
@@ -106,6 +117,61 @@ func _take_model(scene: PackedScene) -> void:
 		tall = maxf(tall, (place * part.get_aabb()).end.y + 0.35)
 		for i: int in part.mesh.get_surface_count():
 			part.set_surface_override_material(i, glow if part.mesh.surface_get_material(i).resource_name == "glow" else paint)
+
+
+## One skin for the whole body, with textures next to the model.
+func _take_sculpture(model: Node, bones: Skeleton3D, path: String) -> void:
+	_tilt.add_child(model)
+	_bones = bones
+	var skin := _look(Color.WHITE, 1.3)
+	_colors[-1] = Color.BLACK
+	skin.emission = Color.BLACK
+	skin.emission_texture = load(path + "_glow.png")
+	skin.albedo_texture = load(path + "_color.png")
+	skin.normal_enabled = true
+	skin.normal_texture = load(path + "_normal.png")
+	skin.ao_enabled = true
+	skin.ao_light_affect = 0.35
+	for channel: Array in [["ao_texture", "ao_texture_channel", BaseMaterial3D.TEXTURE_CHANNEL_RED], ["roughness_texture", "roughness_texture_channel", BaseMaterial3D.TEXTURE_CHANNEL_GREEN],
+			["metallic_texture", "metallic_texture_channel", BaseMaterial3D.TEXTURE_CHANNEL_BLUE]]:
+		skin.set(channel[0], load(path + "_orm.png"))
+		skin.set(channel[1], channel[2])
+	skin.roughness = 1.0
+	skin.metallic_specular = 0.35
+	skin.albedo_color = Color(1.15, 1.15, 1.15)  # the arenas are dark and seen from far away
+	skin.metallic = 0.6
+	skin.rim_enabled = true
+	skin.rim = 0.2
+	skin.rim_tint = 0.4
+	_crystal = ShaderMaterial.new()
+	_crystal.shader = preload("res://src/battle/fx/crystal.gdshader")
+	tall = 0.0
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		var gems := part.mesh.surface_get_material(0).resource_name == "crystal"
+		part.set_surface_override_material(0, _crystal if gems else skin)
+		if not gems:
+			tall = part.get_aabb().end.y + 0.35
+	for i: int in bones.get_bone_count():
+		var rest := bones.get_bone_global_rest(i)
+		var up := bones.get_bone_parent(i)
+		var joint := Node3D.new()
+		joint.position = rest.origin - (bones.get_bone_global_rest(up).origin if up >= 0 else Vector3.ZERO)
+		joint.set_meta("rest", joint.position.y)
+		(_follow[up] if up >= 0 else _tilt).add_child(joint)
+		_parts[bones.get_bone_name(i)] = joint
+		_follow.append(joint)
+		_offsets.append(Transform3D(rest.basis, Vector3.ZERO))
+
+
+func _bend() -> void:
+	if _bones == null:
+		return
+	var places: Array[Transform3D] = []
+	for i: int in _follow.size():
+		var up := _bones.get_bone_parent(i)
+		places.append((places[up] if up >= 0 else Transform3D.IDENTITY) * _follow[i].transform)
+		_bones.set_bone_global_pose(i, places[i] * _offsets[i])
 
 
 ## The player with their lantern.
@@ -172,6 +238,9 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 			_parts[part].scale = _parts[part].scale.lerp(Vector3.ONE * size, 1.0 - exp(-9.0 * delta))
 		elif part == "frog":  # holds on, but every blow makes it hop
 			_parts[part].position.y = _parts[part].get_meta("rest") + sin(_swing * PI) * 0.22 + absf(sin(_walk)) * 0.05 * _pace
+		elif part == "fan":  # stolen crystals on her back
+			_parts[part].rotation.z = -_pace * 0.10 + sin(_fire * 1.9) * 0.025 - sin(_swing * PI) * 0.16
+			_parts[part].rotation.x = sin(_walk) * 0.05 * _pace
 		elif part.begins_with("float"):
 			_parts[part].position.y = _parts[part].get_meta("rest") + sin(_fire * 3.0) * 0.035
 			_parts[part].rotation.y += delta * 1.6
@@ -206,6 +275,7 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 	if _shell.visible:
 		_shell.global_rotation = Vector3(0, sin(_walk * 0.6) * 0.15, 0)  # one half on each side, seen from the camera
 	_shield.scale = Vector3.ONE * (1.0 + sin(_walk * 1.7) * 0.03)
+	_bend()
 	_shine()
 
 
@@ -214,6 +284,8 @@ func _shine() -> void:
 	for i: int in _looks.size():
 		_looks[i].emission = _colors[i].lerp(Color.WHITE, _hit)
 		_looks[i].emission_energy_multiplier = lerpf(_looks[i].get_meta("glow"), 1.6, _hit)
+	if _crystal:
+		_crystal.set_shader_parameter("hit", _hit * 0.8)
 
 
 func strike(seconds := 0.3, lunge := 0.25) -> void:
@@ -237,6 +309,7 @@ func take(way: Vector2, weight: Impact.Weight, blocked := false) -> void:
 	if weight >= Impact.Weight.HEAVY and not blocked:
 		_hop_speed = 3.2 if weight == Impact.Weight.HEAVY else 5.0
 	_feel(0.03, _down == 0.0)  # bent at once: this is what is seen while the fight stands still
+	_bend()
 	_shine()
 
 
