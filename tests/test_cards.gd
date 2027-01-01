@@ -14,6 +14,8 @@ func _cards() -> void:
 	for id: StringName in Cards.all():
 		var card := Cards.get_card(id)
 		fine = fine and card.title != "" and card.about != "" and not card.elements.is_empty() and Cards.details(card) != ""
+	var bare: Array = Cards.all().keys().filter(func(id: StringName) -> bool: return not ResourceLoader.exists("res://assets/cards/%s.jpg" % id))
+	check(bare.is_empty(), "every card has a picture %s" % [bare])
 	check(fine, "%d cards have a name, words and an element" % Cards.all().size())
 	for id: StringName in Heroes.IDS:
 		var own := Heroes.get_hero(id).own

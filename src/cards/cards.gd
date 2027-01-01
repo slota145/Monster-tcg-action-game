@@ -93,6 +93,7 @@ static func _add(id: StringName, type: Type, rarity: Rarity, elements: Array[Ele
 static func _skill(id: StringName, element: Elements.Kind, rarity: Rarity, title: String, about: String, values: Dictionary) -> void:
 	var card := _add(id, Type.SKILL, rarity, [element], title, about)
 	card.skill = Skill.make(values)
+	card.skill.card = id
 	card.skill.title = title
 	card.skill.about = about
 	card.skill.element = element

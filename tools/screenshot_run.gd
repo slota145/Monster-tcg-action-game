@@ -47,6 +47,7 @@ func _ready() -> void:
 	match args[2]:
 		"card_near": _card_sizes(menu)
 		"frames": _all_frames(menu)
+		"skills": _all_skills(menu)
 		"stall":
 			Trade.restock(Session.game, 3)
 			var window := StallWindow.new()
@@ -219,3 +220,19 @@ func _all_frames(menu: Node) -> void:
 			if small:
 				view.position = Vector2(970 + (i % 2) * 130, 20 + (i / 2) * 165)
 			back.add_child(view)
+
+
+## Every card that is not a hero, in the size of the list and smaller.
+func _all_skills(menu: Node) -> void:
+	var back := ColorRect.new()
+	back.color = UiTheme.NIGHT
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu.add_child(back)
+	var at := 0
+	for id: StringName in Cards.all():
+		if Cards.get_card(id).type == Cards.Type.HERO:
+			continue
+		var view := CardView.new(Cards.get_card(id), 172.0)
+		view.position = Vector2(8 + (at % 10) * 127, 6 + (at / 10) * 179)
+		back.add_child(view)
+		at += 1

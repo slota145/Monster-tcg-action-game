@@ -32,11 +32,14 @@ var _ghost: Array[float] = [1.0, 1.0]
 var _font := UiTheme.TEXT_FONT
 var _title_font := UiTheme.TITLE_FONT
 var _free := Vector4.ZERO
+## Pictures of the cards on the buttons; kept here, because drawing does not keep them alive.
+var _pictures: Dictionary[StringName, Texture2D] = {}
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_free = UiTheme.safe_margins(get_viewport())
 	resized.connect(func() -> void: _free = UiTheme.safe_margins(get_viewport()))
 
@@ -199,6 +202,9 @@ func _draw_button(slot: int) -> void:
 	var able := slot == 0 or sim.ready(me, slot)
 	var held := slot in _fingers.values()
 	draw_circle(at, r, Color(color.darkened(0.55) if able else Color("#1c1a33"), 0.82))
+	var picture: Texture2D = null if dodge else _picture(me.hero.skills[slot].card)
+	if picture:
+		_draw_round(picture, at, r - 1.0, Color.WHITE if able else Color(0.42, 0.40, 0.55))
 	if slot == 4:
 		var part := me.charge / BattleSim.FULL
 		draw_arc(at, r - 5.0, -PI * 0.5, -PI * 0.5 + TAU * part, 48, UiTheme.GOLD, 9.0, true)
@@ -206,7 +212,8 @@ func _draw_button(slot: int) -> void:
 			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
 			draw_arc(at, r + 6.0 + pulse * 5.0, 0, TAU, 48, Color(UiTheme.GOLD, 0.9 - pulse * 0.5), 5.0, true)
 	draw_arc(at, r, 0, TAU, 48, Color.WHITE if held else (color if able else Color("#4a4668")), 5.0 if held else 3.0, true)
-	SkillSymbol.draw(self, null if dodge else me.hero.skills[slot], at, r * 0.5, Color.WHITE if able else Color(1, 1, 1, 0.35))
+	if picture == null:
+		SkillSymbol.draw(self, null if dodge else me.hero.skills[slot], at, r * 0.5, Color.WHITE if able else Color(1, 1, 1, 0.35))
 	var whole := BattleSim.DODGE_COOLDOWN if dodge else me.hero.skills[slot].cooldown
 	var wait := me.waits[slot]
 	if wait > 0.0 and whole > 1.0 and slot != 4:
@@ -217,6 +224,24 @@ func _draw_button(slot: int) -> void:
 		_words(_title_font, at + Vector2(-r, 12), "%.0f" % ceilf(wait), 34, Color.WHITE, r * 2.0, HORIZONTAL_ALIGNMENT_CENTER)
 	if not touch:
 		_words(_font, at + Vector2(-60, -r - 8.0), KEYS[slot], 18, UiTheme.SOFT, 120.0, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _picture(card: StringName) -> Texture2D:
+	if card.is_empty():
+		return null
+	if not _pictures.has(card):
+		_pictures[card] = CardView.art(card)
+	return _pictures[card]
+
+
+func _draw_round(picture: Texture2D, at: Vector2, r: float, color: Color) -> void:
+	var points := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	for i: int in 40:
+		var way := Vector2.from_angle(TAU * i / 40.0)
+		points.append(at + way * r)
+		uvs.append(Vector2(0.5, 0.5) + way * 0.47)
+	draw_colored_polygon(points, color, uvs, picture)
 
 
 func _words(font: Font, at: Vector2, words: String, big: int, color: Color, wide: float, align: HorizontalAlignment) -> void:

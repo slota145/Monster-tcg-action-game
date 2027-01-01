@@ -126,11 +126,8 @@ func _draw() -> void:
 		var piece := Rect2(part.position * _art.get_size(), part.size * _art.get_size()) if art(card.id) else Rect2(Vector2.ZERO, _art.get_size())
 		var side := minf(piece.size.x / window.size.x, piece.size.y / window.size.y)
 		draw_texture_rect_region(_art, window, Rect2(piece.position + Vector2((piece.size.x - window.size.x * side) * 0.5, 0), window.size * side))
-	elif card.type != Cards.Type.HERO:
-		if card.skill:
-			SkillSymbol.draw(self, card.skill, window.get_center(), 34.0, Color.WHITE)
-		elif card.type == Cards.Type.WEAPON:
-			_weapon(window.get_center())
+	elif card.skill:
+		SkillSymbol.draw(self, card.skill, window.get_center(), 34.0, Color.WHITE)
 	draw_texture_rect(_frame, FRAME_BOX, false)
 	if _other_frame:  # the first frame flows into the second one
 		var left := FRAME_BOX.position.x
@@ -209,18 +206,3 @@ func _gem(at: Vector2, element: Elements.Kind, sign_picture: Texture2D) -> void:
 
 static func sign_of(element: Elements.Kind) -> Texture2D:
 	return load("res://assets/cards/parts/sign_%s.png" % FRAMES[element])
-
-
-func _weapon(at: Vector2) -> void:
-	var white := Color.WHITE
-	match card.id:
-		&"widly_mgiel":
-			draw_line(at + Vector2(0, 42), at + Vector2(0, -8), white, 6.0, true)
-			for x: float in [-18.0, 18.0]:
-				draw_polyline([at + Vector2(0, 2), at + Vector2(x, -8), at + Vector2(x, -40)], white, 6.0, true)
-		&"mlot_dzwonnika":
-			draw_line(at + Vector2(0, 42), at + Vector2(0, -20), white, 7.0, true)
-			draw_colored_polygon([at + Vector2(-32, -8), at + Vector2(-22, -40), at + Vector2(22, -40), at + Vector2(32, -8)], white)
-		_:
-			for i: int in 3:
-				draw_line(at + Vector2((i - 1) * 16 - 10, 34), at + Vector2((i - 1) * 16 + 10, -36), white, 4.0, true)

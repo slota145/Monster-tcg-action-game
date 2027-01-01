@@ -14,6 +14,8 @@ enum Kind {
 	STORM,  ## a circle that goes with the hero and hurts again and again for `lasts`
 }
 
+## The card it comes from; empty for a basic attack.
+var card: StringName
 var title := ""
 var about := ""
 var element := Elements.Kind.NONE
