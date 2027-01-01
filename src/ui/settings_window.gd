@@ -28,6 +28,15 @@ func _init() -> void:
 			name_it.call())
 		name_it.call()
 		_line("Pełny ekran", full)
+	else:
+		var buzz := UiTheme.button("")
+		var say_it := func() -> void: buzz.text = "Włączone" if Settings.vibration else "Wyłączone"
+		buzz.pressed.connect(func() -> void:
+			Settings.vibration = not Settings.vibration
+			Settings.buzz(60)
+			say_it.call())
+		say_it.call()
+		_line("Wibracje", buzz)
 	add_back("Gotowe").theme_type_variation = "Gold"
 	closed.connect(Settings.save)
 

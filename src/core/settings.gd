@@ -16,6 +16,7 @@ static var file := "user://settings.cfg"
 static var volumes: Dictionary[StringName, int] = {}
 static var quality := Quality.MEDIUM
 static var fullscreen := false
+static var vibration := true
 ## Carries the signal (static signals do not exist).
 static var events := Settings.new()
 
@@ -28,11 +29,14 @@ static func prepare() -> void:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 			AudioServer.set_bus_send(AudioServer.bus_count - 1, ALL)
+	if AudioServer.get_bus_effect_count(0) == 0:  # many sounds at once must not crackle
+		AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new())
 	var config := ConfigFile.new()
 	config.load(file)  # none yet = the defaults
 	for bus: StringName in BUSES:
 		set_volume(bus, _number(config, "sound", String(bus), START[bus]))
 	quality = clampi(_number(config, "graphics", "quality", Quality.MEDIUM if is_phone() else Quality.HIGH), 0, 2) as Quality
+	vibration = _number(config, "feel", "vibration", 1) == 1
 	if not is_phone() and _number(config, "graphics", "fullscreen", 0) == 1:
 		set_fullscreen(true)
 
@@ -44,6 +48,7 @@ static func save() -> void:
 		config.set_value("sound", String(bus), volumes[bus])
 	config.set_value("graphics", "quality", int(quality))
 	config.set_value("graphics", "fullscreen", int(fullscreen))
+	config.set_value("feel", "vibration", int(vibration))
 	config.save(file)
 
 
@@ -66,6 +71,12 @@ static func set_fullscreen(on: bool) -> void:
 	fullscreen = on
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+## The phone trembles for some milliseconds.
+static func buzz(milliseconds: int) -> void:
+	if milliseconds > 0 and vibration and is_phone():
+		Input.vibrate_handheld(milliseconds)
 
 
 static func is_phone() -> bool:

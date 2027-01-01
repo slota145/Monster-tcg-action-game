@@ -47,6 +47,11 @@ func _ready() -> void:
 			await _skill(StringName(card), args[0], args[1])
 		get_tree().quit()
 		return
+	if args[2].begins_with("impact_"):
+		for card: String in args[2].trim_prefix("impact_").split(","):
+			await _impact(card, args[0], args[1])
+		get_tree().quit()
+		return
 	if args[2].begins_with("land") and args[2] != "land_welcome":
 		await _land(menu, args[2])
 	match args[2]:
@@ -146,6 +151,77 @@ func _fight(battle: Node, shot: String) -> void:
 		for i: int in 14:
 			view.show_state(0.04, 1.0)
 			await get_tree().process_frame
+
+
+## impact_<card>[,<card>...]: a blow in eight pictures, from just before it (every AFTER frames of 1/60 s, 3 if not given);
+## <card> may also be basic_<hero>; with LAST=1 it is the last blow, with FOE=1 I am the one who is hit.
+func _impact(card: String, folder: String, tag: String) -> void:
+	var Battle := preload("res://src/battle/battle.gd")
+	var basic := card.begins_with("basic_")
+	var hero := StringName(card.trim_prefix("basic_"))
+	var s: Skill = Heroes.get_hero(hero).skills[0] if basic else Cards.get_card(StringName(card)).skill
+	if not basic:
+		hero = &"zgliszcz"
+		for id: StringName in Heroes.IDS:
+			if s.element in Cards.get_card(id).elements:
+				hero = id
+				break
+	var red := OS.get_environment("FOE") != ""
+	var who := Heroes.get_hero(hero) if basic else Heroes.with_cards(hero, [StringName(card), &"echo", &"echo", StringName(card)], &"")
+	var other := Heroes.get_hero(StringName(OS.get_environment("HERO")) if OS.has_environment("HERO") else (&"glazomir" if hero != &"glazomir" else &"iskrak"))
+	Battle.mine = other if red else who
+	Battle.theirs = who if red else other
+	get_tree().change_scene_to_file(Session.BATTLE)
+	for i: int in 3:
+		await get_tree().process_frame
+	var battle := get_tree().current_scene
+	battle.set_process(false)
+	battle.set("_lead_in", 0.0)
+	(battle.get("_banner") as Label).text = ""
+	var sim: BattleSim = battle.get("sim")
+	(battle.get("hud") as BattleHud).active = true
+	var me: BattleSim.Fighter = battle.get("foe" if red else "me")
+	var foe: BattleSim.Fighter = battle.get("me" if red else "foe")
+	var ai: BattleSim.Fighter = battle.get("foe")
+	ai.hero.speed = 0.01  # the rival only stands there
+	ai.waits.fill(99.0)
+	me.waits.fill(0.0)
+	me.at = Vector2(-2.0, 2.6)
+	foe.at = me.at + Vector2(2.4 if s.kind in [Skill.Kind.NOVA, Skill.Kind.SLASH] else 4.2, 0)
+	me.charge = 100.0
+	if OS.get_environment("LAST"):
+		foe.health = 1.0
+	get_viewport().disable_3d = true
+	for i: int in 90:
+		(battle.get("view") as BattleView).show_state(BattleSim.STEP, 1.0)
+		await get_tree().process_frame
+	sim.cast(me, 0 if basic else (4 if s.ultimate else 1), foe.at - me.at)
+	var before := foe.health
+	var size := Vector2i(800, 450)
+	var sheet := Image.create(size.x * 2, size.y * 4, false, Image.FORMAT_RGB8)
+	for i: int in 400:
+		battle.call("_process", BattleSim.STEP)
+		(battle.get("view") as BattleView).picture = 0.0
+		await get_tree().process_frame
+		if me.casting < 0 and i > 2:  # cast once, not again
+			me.waits.fill(99.0)
+			me.charge = 0.0
+		if foe.health < before:
+			break
+	var after := int(OS.get_environment("AFTER")) if OS.has_environment("AFTER") else 3
+	for i: int in 8:
+		for k: int in after:
+			get_viewport().disable_3d = k < after - 1
+			battle.call("_process", BattleSim.STEP)
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var shot := get_viewport().get_texture().get_image()
+		shot.convert(Image.FORMAT_RGB8)
+		shot.resize(size.x, size.y, Image.INTERPOLATE_BILINEAR)
+		sheet.blit_rect(shot, Rect2i(Vector2i.ZERO, size), Vector2i(i % 2 * size.x, i / 2 * size.y))
+	sheet.save_png(folder.path_join("impact_%s%s.png" % [card, tag]))
+	get_viewport().disable_3d = false
+	print("saved impact_", card)
 
 
 ## skill_<card>[,<card>...]: four moments of that skill in one picture (times after the cast in SECONDS, or chosen by kind).

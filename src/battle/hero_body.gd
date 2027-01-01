@@ -12,6 +12,22 @@ var tall := 2.35
 
 var _hero: Heroes.Hero
 var _tilt := Node3D.new()
+## Above _tilt: what blows do to the hero, on springs. Only the picture moves; where they stand is up to the rules.
+var _react := Node3D.new()
+## Moved away, leaning (the top goes this way, in radians) and squashed; each with its speed. In the directions of the world.
+var _pushed := Vector3.ZERO
+var _pushed_speed := Vector3.ZERO
+var _lean := Vector3.ZERO
+var _lean_speed := Vector3.ZERO
+var _squash := 0.0
+var _squash_speed := 0.0
+var _hop := 0.0
+var _hop_speed := 0.0
+var _last_way := Vector3.ZERO
+## Where the springs hold _react; trembling goes around it.
+var _place := Vector3.ZERO
+## How far an attack carries the hero forward; less than 0: a shot kicks back.
+var _lunge := 0.25
 var _parts: Dictionary[String, Node3D] = {}
 var _looks: Array[StandardMaterial3D] = []
 var _colors: Array[Color] = []
@@ -40,7 +56,8 @@ func _init(hero: Heroes.Hero, coat := Color("#7a3f5c"), flame := Color("#ffc65a"
 	_coat = coat
 	_flame = flame
 	_hero = hero
-	add_child(_tilt)
+	add_child(_react)
+	_react.add_child(_tilt)
 	if ResourceLoader.exists(MODELS % hero.id):
 		_take_model(load(MODELS % hero.id) as PackedScene)
 	else:
@@ -118,7 +135,7 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 			_parts[part].rotation.z = step * side * (0.8 if "front" not in part else -0.8)
 		elif part.begins_with("arm"):
 			var strike := sin(_swing * PI)
-			_parts[part].rotation.z = -step * side * 0.6 + strike * 2.0
+			_parts[part].rotation.z = -step * side * 0.6 + strike * 2.0 + _lean.length() * 2.2  # a blow throws them up
 			_parts[part].rotation.y = strike * side * -0.5
 		elif part.begins_with("shin"):  # a knee bends when its leg swings forward
 			_parts[part].rotation.z = -maxf(0.0, cos(_walk) * side) * _pace * 1.1
@@ -154,7 +171,9 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 		_parts["spin"].rotation.y += delta * 3.0
 	_parts["body"].position.y = _parts["body"].get_meta("rest") + absf(cos(_walk)) * 0.10 * _pace + sin(_walk * 0.5) * 0.03
 	var stunned := fighter.stun > 0.0
-	_tilt.rotation.z = -_pace * 0.16 - sin(_swing * PI) * 0.25
+	_tilt.rotation.z = -_pace * 0.16 - sin(_swing * PI) * (0.25 if _lunge > 0.0 else -0.12)
+	_tilt.position.x = sin(_swing * PI) * _lunge
+	_feel(delta, fighter.alive())
 	_tilt.rotation.x = sin(_walk * 3.0) * 0.12 if stunned else 0.0
 	if fighter.casting >= 0:
 		_tilt.scale = _tilt.scale.lerp(Vector3(1.12, 0.88, 1.12), 1.0 - exp(-20.0 * delta))
@@ -162,8 +181,6 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 		_tilt.scale = _tilt.scale.lerp(Vector3.ONE, 1.0 - exp(-14.0 * delta))
 	if not fighter.alive():
 		_down = minf(1.0, _down + delta * 2.5)
-		_tilt.rotation.z = _down * _down * 1.5
-		_tilt.position.y = -_down * 0.2
 	_shield.visible = fighter.shield > 0.0
 	if fighter.shield_skill and _shield.visible:
 		var tint := Elements.COLORS[fighter.shield_skill.element] if fighter.shield_skill.element else Color("#ffd27a")
@@ -178,18 +195,88 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 	if _shell.visible:
 		_shell.global_rotation = Vector3(0, sin(_walk * 0.6) * 0.15, 0)  # one half on each side, seen from the camera
 	_shield.scale = Vector3.ONE * (1.0 + sin(_walk * 1.7) * 0.03)
+	_shine()
+
+
+## Lit up by a hit.
+func _shine() -> void:
 	for i: int in _looks.size():
 		_looks[i].emission = _colors[i].lerp(Color.WHITE, _hit)
 		_looks[i].emission_energy_multiplier = lerpf(_looks[i].get_meta("glow"), 1.6, _hit)
 
 
-func strike(seconds := 0.3) -> void:
+func strike(seconds := 0.3, lunge := 0.25) -> void:
 	_swing = 1.0
+	_lunge = lunge
 	_swing_time = seconds
 
 
 func flash(strength := 1.0) -> void:
 	_hit = maxf(_hit, strength)
+
+
+## A blow from somewhere: they are thrown that way, bend and are squashed, and come back on springs.
+func take(way: Vector2, weight: Impact.Weight, blocked := false) -> void:
+	var to := Vector3(way.x, 0, way.y)
+	_last_way = to
+	var power: float = [0.3, 0.62, 1.0, 1.5][weight] * (0.35 if blocked else 1.0)
+	_pushed_speed = to * 7.0 * power
+	_lean_speed = to * 9.0 * power
+	_squash_speed = 5.5 * power
+	if weight >= Impact.Weight.HEAVY and not blocked:
+		_hop_speed = 3.2 if weight == Impact.Weight.HEAVY else 5.0
+	_feel(0.03, _down == 0.0)  # bent at once: this is what is seen while the fight stands still
+	_shine()
+
+
+## Where the body is now, on the ground: they may lie a little away from their place.
+func middle() -> Vector3:
+	var at := _react.to_global(Vector3.UP * tall * 0.45)
+	return Vector3(at.x, 0, at.z)
+
+
+## The last blow: however small it was, it throws them over.
+func fall() -> void:
+	take(Vector2(_last_way.x, _last_way.z), Impact.Weight.HUGE)
+
+
+## The fight stands still: whoever was hit trembles. They are white only for a moment, so that the blow can be seen.
+func quiver(time: float, delta: float, weight: Impact.Weight) -> void:
+	_hit = maxf(0.0, _hit - delta * 14.0)
+	_shine()
+	var aside := _last_way.cross(Vector3.UP).rotated(Vector3.UP, -rotation.y)
+	_react.position = _place + (aside * sin(time * 110.0) * 0.6 + Vector3(sin(time * 83.0), 0, 0) * 0.4) * (0.02 + 0.03 * weight)
+
+
+func _feel(delta: float, alive: bool) -> void:
+	var left := minf(delta, 0.1)
+	while left > 0.0:  # small steps, so that springs are the same at every frame rate
+		var dt := minf(left, 1.0 / 120.0)
+		left -= dt
+		_pushed_speed += (-_pushed * 190.0 - _pushed_speed * 17.0) * dt
+		_pushed += _pushed_speed * dt
+		_lean_speed += (-_lean * 210.0 - _lean_speed * 15.0) * dt
+		_lean += _lean_speed * dt
+		_squash_speed += (-_squash * 420.0 - _squash_speed * 20.0) * dt
+		_squash += _squash_speed * dt
+		_hop_speed -= 22.0 * dt
+		_hop = maxf(0.0, _hop + _hop_speed * dt)
+		if _hop == 0.0:
+			_hop_speed = maxf(0.0, _hop_speed)
+	var lean := _lean
+	var away := _pushed
+	if not alive:  # falls the way of the last blow
+		var to := _last_way if _last_way != Vector3.ZERO else Basis(Vector3.UP, rotation.y) * Vector3.LEFT
+		var part := 1.0 - (1.0 - _down) * (1.0 - _down)  # quick at first: the blow goes on into the fall
+		lean = _lean.lerp(to * 1.5, part)
+		away = _pushed.lerp(to * 0.7 + Vector3.UP * 0.4, part)  # lies on the ground, not in it
+	var turn := Basis(Vector3.UP, -rotation.y)  # from the world to the hero
+	lean = turn * lean
+	_place = turn * away + Vector3.UP * _hop
+	_react.position = _place
+	_react.basis = (Basis(Vector3.UP.cross(lean).normalized(), lean.length()) if lean.length() > 0.001 else Basis.IDENTITY) * Basis.from_scale(Vector3(1.0 + _squash, 1.0 - _squash, 1.0 + _squash))
+	if alive and _parts.has("head"):  # the head is late
+		_parts["head"].rotation = Vector3(-lean.z, 0, lean.x) * 0.9
 
 
 ## In a bush: the player still sees their own hero, only paler.

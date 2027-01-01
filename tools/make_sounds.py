@@ -1,4 +1,4 @@
-"""Makes the game's own sounds from scratch (numpy): assets/audio/*.wav, market_night.ogg and battle.ogg.
+"""Makes sounds from scratch (numpy): the interface, the land, the results and the music. Blows, spells and voices: take_sounds.py.
 Usage: python3 tools/make_sounds.py   (needs ffmpeg)"""
 import os, subprocess, tempfile, wave
 import numpy as np
@@ -36,19 +36,9 @@ def effect(name, x, fall, gain, attack=0.003):
 length = lambda s: int(R * s)
 effect("shot", sweep(900, 260, 0.2, 18) + 0.5 * noise(length(0.2), 3), 18, 0.32)
 effect("swing", noise(length(0.28), 6) * np.sin(np.pi * np.linspace(0, 1, length(0.28))), 4, 0.35, 0.04)
-effect("hit", sweep(240, 70, 0.22, 28) + 0.7 * noise(length(0.22), 4), 20, 0.5)
 effect("burst", sweep(150, 45, 0.6, 12) + 0.9 * noise(length(0.6), 14), 8, 0.6)
-effect("boom", sweep(110, 28, 1.6, 6) + 0.9 * noise(length(1.6), 30), 3, 0.85)
 effect("shield", sweep(330, 660, 0.6, 7) + 0.6 * sweep(495, 990, 0.6, 7), 6, 0.35, 0.03)
 effect("ultimate", sweep(70, 420, 1.3, 1.8) + 0.5 * sweep(105, 640, 1.3, 1.8) + 0.4 * noise(length(1.3), 8), 1.2, 0.6, 0.5)
-# one voice for each element, heard when a skill card is used
-ramp = lambda s, p=1.0: np.linspace(0, 1, length(s)) ** p
-effect("fire", noise(length(0.7), 9) * (0.6 + 0.4 * np.sign(noise(length(0.7), 400))) + 0.35 * sweep(180, 60, 0.7, 7), 4.5, 0.5, 0.02)
-effect("earth", noise(length(0.6), 26) + 0.8 * sweep(120, 38, 0.6, 9) + 0.5 * noise(length(0.6), 5) * (rng.uniform(0, 1, length(0.6)) > 0.992), 6, 0.6)
-effect("air", noise(length(0.55), 4) * np.sin(np.pi * ramp(0.55, 0.7)) * (1 + 0.4 * np.sin(2 * np.pi * 9 * ramp(0.55) * 0.55)), 2, 0.4, 0.06)
-effect("water", sum(sweep(300 + 170 * i, 900 + 210 * i, 0.5, 9 + 3 * i) * (ramp(0.5) > i * 0.13) for i in range(4)) + 0.9 * noise(length(0.5), 7), 6, 0.45, 0.01)
-effect("lumen", sum(np.sin(2 * np.pi * f * np.arange(length(0.8)) / R) * g for f, g in ((1174, 1), (1760, 0.6), (2637, 0.35), (3520, 0.2))), 6, 0.3, 0.004)
-effect("dark", sweep(60, 190, 0.7, 2) * (1 + 0.6 * np.sin(2 * np.pi * 23 * np.arange(length(0.7)) / R)) + 0.5 * noise(length(0.7), 18) * ramp(0.7, 1.5), 1.5, 0.5, 0.12)
 for name, tones in (("win", (62, 66, 69, 74)), ("lose", (62, 58, 55, 50))):
     x = np.zeros(length(2.0))
     for i, tone in enumerate(tones):

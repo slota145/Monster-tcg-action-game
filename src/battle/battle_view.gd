@@ -7,7 +7,6 @@ const NEAR := 15.5
 const PICTURE_SECONDS := 1.35
 enum Lane { HURT, HEAL, WORDS, TICK }
 
-var sim: BattleSim
 ## The fighter of the player: the camera and bushes work for them.
 var me: BattleSim.Fighter
 var bodies: Array[HeroBody] = []
@@ -15,7 +14,20 @@ var bodies: Array[HeroBody] = []
 var picture := 0.0
 var _picture_of: BattleSim.Fighter
 var _shake := 0.0
+## A blow pushes the camera the way it went (a spring), and a hard one brings it closer for a moment.
+var _kick := Vector3.ZERO
+var _kick_speed := Vector3.ZERO
+var _punch := 0.0
+## Time that never stands still.
+var _real := 0.0
+## Who trembles while the fight stands still: fighter -> Impact.Weight
+var _struck: Dictionary[int, int] = {}
+var _fresh := false
+## The last blow is being shown: the camera looks at both of them, and at the winner only after that.
+var finale := false
 var _look_at := Vector3.ZERO
+var _fov := 42.0
+var _arm := NEAR
 var _shots: Dictionary[int, Node3D] = {}
 var _zones: Dictionary[int, MeshInstance3D] = {}
 var _pools: Dictionary[int, Node3D] = {}
@@ -84,15 +96,23 @@ func ground_at(point: Vector2) -> Vector2:
 	return Vector2(hit.x, hit.z)
 
 
-## `part` = how far between the last two steps of the fight we are.
-func show_state(delta: float, part: float) -> void:
+## `part` = how far between the last two steps of the fight we are. `real` = seconds that went by, when the fight
+## stands still or goes slowly (delta); sparks and the camera go on.
+func show_state(delta: float, part: float, real := delta) -> void:
+	_real += real
 	_time += delta
 	for f: BattleSim.Fighter in sim.fighters:
 		var body := bodies[f.id]
 		var seen := sim.sees(me, f) or not f.alive() or sim.over
 		body.visible = seen
 		body.position = to_3d(f.before.lerp(f.at, part))
-		body.animate(delta, f, (f.at - f.before) / BattleSim.STEP if picture <= 0.0 else Vector2.ZERO)
+		if delta > 0.0:
+			body.animate(delta, f, (f.at - f.before) / BattleSim.STEP if picture <= 0.0 else Vector2.ZERO)
+		elif _struck.has(f.id):
+			body.quiver(_real, real, _struck[f.id] as Impact.Weight)
+	if delta > 0.0 and not _fresh:
+		_struck.clear()
+	_fresh = false
 	_me_ring.position = to_3d(me.before.lerp(me.at, part), 0.04)
 	_me_ring.visible = me.alive()
 	_mark_rocks()
@@ -104,14 +124,28 @@ func show_state(delta: float, part: float) -> void:
 	_show_zones()
 	_show_pools()
 	_show_marks()
-	_flash.light_energy = maxf(0.0, _flash.light_energy - delta * 30.0)
-	_shake = maxf(0.0, _shake - delta * 2.2)
-	picture = maxf(0.0, picture - delta)
-	_move_camera(delta)
+	_flash.light_energy = maxf(0.0, _flash.light_energy - real * 30.0)
+	_shake = maxf(0.0, _shake - real * 2.6)
+	picture = maxf(0.0, picture - real)
+	_move_camera(real)
 
 
 func shake(amount: float) -> void:
 	_shake = minf(1.0, maxf(_shake, amount))
+
+
+## A blow landed: pushes the camera the way it went.
+func kick(way: Vector2, weight: Impact.Weight) -> void:
+	_kick_speed = to_3d(way) * [1.2, 3.0, 5.5, 9.0][weight]
+	_punch = maxf(_punch, [0.0, 0.0, 1.6, 3.2][weight])
+
+
+## The last blow is over: the camera turns to the winner, light goes up from those who lie.
+func end_finale() -> void:
+	finale = false
+	for f: BattleSim.Fighter in sim.fighters:
+		if not f.alive():
+			_pillar(bodies[f.id].middle(), f.hero.color(), 0.7, 10.0, 1.3)
 
 
 ## The camera flies to the hero for the ultimate.
@@ -295,15 +329,21 @@ func handle(event: Dictionary) -> void:
 			_broken(event)
 		"down":
 			var f := sim.fighters[event["who"]]
-			_pillar(to_3d(f.at), f.hero.color(), 0.9, 10.0, 1.3)
-			_chunks(to_3d(f.at, 1.0), f.hero.color(), 60, 9.0, 1.3, 0.16)
+			bodies[f.id].fall()
+			_struck[f.id] = Impact.Weight.HUGE
+			_fresh = true
+			_chunks(to_3d(f.at, 1.0), f.hero.color(), 40, 6.0, 1.6, 0.16)
 			shake(0.7)
 
 
 func _released(f: BattleSim.Fighter, skill: Skill, way: Vector2) -> void:
 	var body := bodies[f.id]
 	var color := Elements.COLORS[skill.element]
-	body.strike(0.22 if skill.kind != Skill.Kind.NOVA else 0.4)
+	match skill.kind:
+		Skill.Kind.NOVA: body.strike(0.4, 0.0)
+		Skill.Kind.SLASH: body.strike(0.22, 0.45)
+		Skill.Kind.SHOT, Skill.Kind.BEAM: body.strike(0.22, -0.14)
+		_: body.strike(0.22)
 	var hand := to_3d(f.at + way * 0.7, 1.0)
 	match skill.kind:
 		Skill.Kind.SLASH:
@@ -418,9 +458,17 @@ func _hurt(event: Dictionary) -> void:
 	var skill: Skill = event["skill"]
 	var amount: float = event["amount"]
 	var body := bodies[o.id]
-	if not body.visible:
+	if not sim.sees(me, o) and o.alive():  # not body.visible: that was before the blow
 		return
-	body.flash(1.0 if amount > 300.0 else 0.45)
+	var weight := Impact.weight(amount)
+	var blocked: bool = event["shield"]
+	body.flash([0.45, 0.65, 0.85, 1.0][weight] if not blocked else 0.3)
+	body.take(event["way"], weight, blocked)
+	if not _fresh:
+		_struck.clear()
+	_struck[o.id] = weight
+	_fresh = true
+	kick(event["way"], Impact.Weight.LIGHT if blocked else weight)
 	var by := bodies[event["by"]]
 	match skill.trick:
 		Skill.Trick.HOOK:
@@ -452,8 +500,15 @@ func _hurt(event: Dictionary) -> void:
 			_trail(body, DUST if skill.element == Elements.Kind.NONE else TINTS[WATER], 0.4, 1.0, BITS[skill.element], 18)
 	var way: Vector2 = event["way"]
 	_bits(skill.element, to_3d(o.at, 1.0), clampi(int(amount / 10.0), 5, 32), 4.0 + amount * 0.012, 0.45, 0.13, to_3d(way) * 0.8)
-	if amount > 60.0:
-		shake(clampf(amount / 600.0, 0.12, 0.9))
+	if weight == Impact.Weight.LIGHT and not blocked:
+		_flare(to_3d(o.at - way * 0.5, 1.1), Elements.COLORS[skill.element].lightened(0.3) if skill.element else Color("#fff0c8"), 1.3, 0.2, 5)
+	if weight > Impact.Weight.LIGHT:
+		shake([0.0, 0.28, 0.5, 0.85][weight] * (0.5 if blocked else 1.0))
+		if not blocked:  # the spot where it landed, seen while the fight stands still
+			var spot := to_3d(o.at - way * 0.45, 1.15)
+			_flare(spot, Elements.COLORS[skill.element] if skill.element else Color("#fff0c8"), [0.0, 1.5, 2.2, 3.1][weight], 0.2 + 0.05 * weight, 5 + weight * 2)
+			if weight >= Impact.Weight.HEAVY:
+				_trail(body, DUST, 0.3, 1.1, Bits.Kind.DUST, 16)
 	var factor: float = event["factor"]
 	if event["shield"]:
 		_number(o, "BLOK", 50, Color.WHITE, Lane.WORDS)
@@ -490,7 +545,7 @@ func _number(o: BattleSim.Fighter, text: String, big: int, color: Color, lane: L
 	words.outline_render_priority = 4
 	words.modulate = color
 	var tall := bodies[o.id].tall
-	words.position = to_3d(o.at, tall + 0.95 if lane == Lane.WORDS else tall * 0.55)
+	words.position = to_3d(o.at, tall + 0.95 if lane == Lane.WORDS else tall * (0.1 if lane == Lane.TICK else 0.55))
 	words.position.y += line * 0.62
 	if lane != Lane.WORDS:
 		var free := side == 0.0
@@ -643,6 +698,12 @@ func _move_camera(delta: float) -> void:
 		away = 7.5
 		fov = 36.0
 		speed = 11.0
+	elif finale:
+		middle = Vector3.ZERO
+		for f: BattleSim.Fighter in sim.fighters:
+			middle += to_3d(f.at, 0.6) * (0.5 if f.alive() else 1.5) / sim.fighters.size()
+		away = 11.5
+		speed = 4.0
 	elif sim.over and sim.winner >= 0:
 		for f: BattleSim.Fighter in sim.fighters:
 			if f.team == sim.winner and f.alive():
@@ -653,13 +714,21 @@ func _move_camera(delta: float) -> void:
 	away *= maxf(1.0, 1.6 / (size.x / maxf(size.y, 1.0)))
 	var k := 1.0 - exp(-speed * delta)
 	_look_at = _look_at.lerp(middle, k)
-	camera.fov = lerpf(camera.fov, fov, k)
-	var now := (camera.position - _look_at).length() if delta < 1.0 else away
-	var arm := lerpf(now, away, k)
-	camera.position = _look_at + Vector3(0, sin(TILT), cos(TILT)) * arm
+	_fov = lerpf(_fov, fov, k)
+	_arm = lerpf(_arm, away, k) if delta < 1.0 else away
+	camera.position = _look_at + Vector3(0, sin(TILT), cos(TILT)) * _arm
 	camera.look_at(_look_at)
 	var power := _shake * _shake * 0.55
-	camera.position += Vector3(sin(_time * 61.0), sin(_time * 73.0 + 1.0), sin(_time * 67.0 + 2.0)) * power
+	camera.position += Vector3(sin(_real * 61.0), sin(_real * 73.0 + 1.0), sin(_real * 67.0 + 2.0)) * power
+	var left := minf(delta, 0.1)
+	while left > 0.0:
+		var dt := minf(left, 1.0 / 120.0)
+		left -= dt
+		_kick_speed += (-_kick * 260.0 - _kick_speed * 20.0) * dt
+		_kick += _kick_speed * dt
+	camera.position += _kick
+	_punch = lerpf(_punch, 0.0, 1.0 - exp(-9.0 * delta))
+	camera.fov = _fov - _punch
 
 
 func _broken(event: Dictionary) -> void:

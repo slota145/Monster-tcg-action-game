@@ -13,7 +13,8 @@
 - To oryginalna gra. Nie kopiujemy nazw, postaci, wyglądu kart ani muzyki z cudzych gier i seriali.
 - Statyczne typowanie wszędzie (`for x: int in ...`); teksty w grze po polsku, komentarze w kodzie po angielsku.
 - Testy: `tests/run_tests.sh`. Zrzuty: `tools/screenshot.sh [folder] [WxH] [ekran]`. Budowanie: `tools/build.sh`.
-- Modele powstają ze skryptów `tools/blender/`, dźwięki z `tools/make_sounds.py`, ikona z `tools/make_icon.py`.
+- Modele powstają ze skryptów `tools/blender/`, muzyka i dźwięki okien z `tools/make_sounds.py`,
+  ciosy, czary i głosy z `tools/take_sounds.py` (nagrania z PixelLab w `art/dzwieki/`), ikona z `tools/make_icon.py`.
 - Bohater z plikiem `assets/models/heroes/<id>.glb` (z `tools/blender/make_heroes.py`, klocki w `kit.py`) używa go w `hero_body.gd`
   (każdy bohater musi mieć model; z brył jest tylko latarnik). Nazwy części mówią, jak się ruszają. Podgląd: `HERO=<id> [NEAR=1] tools/screenshot.sh [folder] [WxH] model`.
 - Akcje sterowania dodajemy w kodzie, nie w `project.godot` (patrz niżej).
@@ -30,6 +31,9 @@
 
 - Umiejętności: każdy żywioł ma zasadę, a każda karta jeden własny haczyk (`docs/UMIEJETNOSCI.md`, pilnuje `tests/test_skills.gd`).
   Efekty składamy z klocków w `src/battle/fx/`. Podgląd: `tools/screenshot.sh [folder] [WxH] skill_<id>,<id>`.
+
+- Wyczucie ciosu (zatrzymanie, drżenie, kamera, wibracje) to `impact.gd`: tylko obraz i dźwięk, zasady o nim nie wiedzą.
+  Zwykłe ataki nie zatrzymują walki. Podgląd klatka po klatce: `tools/screenshot.sh [folder] [WxH] impact_<karta>`.
 
 ## Kraina
 

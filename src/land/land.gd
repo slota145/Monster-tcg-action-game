@@ -110,8 +110,7 @@ func _news() -> void:
 				_prizes.append(trip.catch_card(Session.game, event["card"]))
 				Session.save()
 				UiSound.play("caught")
-				if Settings.is_phone():
-					Input.vibrate_handheld(80)
+				Settings.buzz(80)
 			"alarm": UiSound.play("alarm")
 			"giggle": UiSound.play("alarm")
 			"stomp": UiSound.play("burst")

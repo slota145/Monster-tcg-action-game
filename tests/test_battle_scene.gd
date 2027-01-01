@@ -66,6 +66,24 @@ func run() -> void:
 	_pass(battle, 1.2)
 	check(sim.time > then, "and goes on")
 
+	# a hard blow: the fight stands, the one who was hit trembles, and then it goes on
+	foe.safe = 0.0
+	foe.shield = 0.0
+	foe.at = me.at + Vector2(3, 0)
+	sim.call("_hurt", foe, me, me.hero.skills[4], Vector2(1, 0))
+	battle.call("_news")
+	then = sim.time
+	var react := view.bodies[1].get_child(0) as Node3D
+	battle.call("_process", 0.016)
+	var place := react.position
+	battle.call("_process", 0.016)
+	check(sim.time == then and react.position != place, "a hard blow: the fight stands, the hero trembles")
+	me.waits[0] = 0.0
+	hud.tapped = true  # pressed and let go before the fight goes on
+	_pass(battle, 0.4)
+	check(sim.time > then, "and it goes on")
+	check(me.waits[0] > 0.0, "a quick tap during the stop is not lost")
+
 	battle.call("pause")
 	then = sim.time
 	_pass(battle, 0.5)
@@ -76,8 +94,11 @@ func run() -> void:
 	foe.safe = 0.0
 	foe.shield = 0.0
 	sim.call("_lose", foe, 5.0)
-	_pass(battle, 3.0)
-	check(sim.over and sim.winner == 0 and int(session.get("game")["wins"]) == 1, "victory is written down")
+	battle.call("_process", 0.02)
+	_pass(battle, 0.3)
+	check(sim.over and not battle.get("_told"), "the last blow comes first, the result after it")
+	_pass(battle, 2.7)
+	check(battle.get("_told") and sim.over and sim.winner == 0 and int(session.get("game")["wins"]) == 1, "victory is written down")
 	check(int(SaveFiles.newest()["wins"]) == 1, "and saved")
 	_press("Jeszcze raz")
 	await wait_frames(4)

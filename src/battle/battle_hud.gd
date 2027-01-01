@@ -22,6 +22,8 @@ var aiming := -1
 var aim := Vector2.ZERO
 ## The basic attack button is held.
 var firing := false
+## The basic attack was pressed since the last look; battle.gd clears it.
+var tapped := false
 var active := false
 var _stick_finger := -1
 var _stick_from := Vector2.ZERO
@@ -29,6 +31,9 @@ var _fingers: Dictionary[int, int] = {}  # finger -> slot
 var _from: Dictionary[int, Vector2] = {}
 var _dragged: Dictionary[int, bool] = {}
 var _ghost: Array[float] = [1.0, 1.0]
+## How much the health bars jump after a blow, and how red the edges of the screen are after one that hit me.
+var _jolt: Array[float] = [0.0, 0.0]
+var _pain := 0.0
 var _font := UiTheme.TEXT_FONT
 var _title_font := UiTheme.TITLE_FONT
 var _free := Vector4.ZERO
@@ -47,7 +52,16 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	for i: int in 2:
 		_ghost[i] = move_toward(_ghost[i], sim.fighters[i].part(), delta * 0.25) if _ghost[i] > sim.fighters[i].part() else sim.fighters[i].part()
+		_jolt[i] = maxf(0.0, _jolt[i] - delta * 4.0)
+	_pain = maxf(0.0, _pain - delta * 2.0)
 	queue_redraw()
+
+
+## A blow landed on a fighter (Impact.Weight 0..3).
+func struck(f: BattleSim.Fighter, weight: int) -> void:
+	_jolt[f.id] = maxf(_jolt[f.id], [0.25, 0.5, 0.8, 1.0][weight])
+	if f == me:
+		_pain = maxf(_pain, [0.0, 0.35, 0.65, 1.0][weight])
 
 
 func spot(slot: int) -> Vector2:
@@ -109,6 +123,7 @@ func _press(index: int, at: Vector2) -> bool:
 			_dragged[index] = false
 			if slot == 0:
 				firing = true
+				tapped = true
 			elif slot == BattleSim.DODGE:
 				used.emit(slot, move, false)
 			return true
@@ -143,6 +158,7 @@ func _lift(index: int, canceled: bool) -> bool:
 func _draw() -> void:
 	if sim == null:
 		return
+	_draw_pain()
 	_draw_bars()
 	if not active:
 		return
@@ -158,12 +174,29 @@ func _draw() -> void:
 		_draw_button(slot)
 
 
+## Red at the edges only: the middle, where the fight is, stays clear.
+func _draw_pain() -> void:
+	if _pain <= 0.0:
+		return
+	var red := Color(1.0, 0.16, 0.14, 0.42 * _pain)
+	var none := Color(red, 0.0)
+	var deep := size.y * 0.16
+	var box := Rect2(Vector2.ZERO, size)
+	var inside := box.grow(-deep)
+	var outer: Array[Vector2] = [box.position, Vector2(box.end.x, 0), box.end, Vector2(0, box.end.y)]
+	var inner: Array[Vector2] = [inside.position, Vector2(inside.end.x, inside.position.y), inside.end, Vector2(inside.position.x, inside.end.y)]
+	for i: int in 4:
+		var j := (i + 1) % 4
+		draw_polygon(PackedVector2Array([outer[i], outer[j], inner[j], inner[i]]), PackedColorArray([red, red, none, none]))
+
+
 func _draw_bars() -> void:
 	var wide := minf(size.x * 0.34, 440.0)
 	for i: int in 2:
 		var f := sim.fighters[i]
 		var left := i == me.id
 		var x := _free.x + 78.0 if left else size.x - _free.z - wide - (78.0 if touch or true else 0.0)
+		x += sin(Time.get_ticks_msec() * 0.07) * _jolt[i] * _jolt[i] * 9.0
 		var bar := Rect2(x, _free.y + 28.0, wide, 26.0)
 		draw_rect(bar.grow(4), Color(UiTheme.NIGHT, 0.88))
 		var part := f.part()
@@ -222,7 +255,7 @@ func _draw_button(slot: int) -> void:
 	if wait > 0.0 and whole > 1.0 and slot != 4:
 		var pie := PackedVector2Array([at])
 		for i: int in 25:
-			pie.append(at + Vector2.UP.rotated(-TAU * wait / whole * i / 24.0) * (r - 3.0))
+			pie.append(at + Vector2.UP.rotated(-TAU * minf(wait / whole, 0.995) * i / 24.0) * (r - 3.0))
 		draw_colored_polygon(pie, Color(0.03, 0.03, 0.1, 0.62))
 		_words(_title_font, at + Vector2(-r, 12), "%.0f" % ceilf(wait), 34, Color.WHITE, r * 2.0, HORIZONTAL_ALIGNMENT_CENTER)
 	if not touch:

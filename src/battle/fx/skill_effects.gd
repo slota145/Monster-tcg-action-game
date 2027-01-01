@@ -22,6 +22,7 @@ const TINTS: Dictionary[Elements.Kind, Color] = {Elements.Kind.NONE: DUST, FIRE:
 	WATER: Color("#9fe0ff"), LIGHT: Color("#ffd75a"), DARK: Color("#6a22c8")}
 
 var _ground_shader: Shader = preload("res://src/battle/fx/ground.gdshader")
+var sim: BattleSim
 var _flame_shader: Shader = preload("res://src/battle/fx/flame.gdshader")
 var _wind_shader: Shader = preload("res://src/battle/fx/wind.gdshader")
 var _water_shader: Shader = preload("res://src/battle/fx/water.gdshader")
@@ -81,6 +82,14 @@ func _veil(color: Color, energy: float, alpha: float) -> StandardMaterial3D:
 	return look
 
 
+## Something tall here would cover a hero (the camera looks from the south).
+func _would_hide(at: Vector3) -> bool:
+	for f: BattleSim.Fighter in sim.fighters:
+		if f.alive() and absf(at.x - f.at.x) < 1.3 and at.z > f.at.y - 0.8 and at.z < f.at.y + 2.6:
+			return true
+	return false
+
+
 ## Little flames on a circle (or a ring when `inner` > 0).
 func _flames(where: Node3D, radius: float, inner: float, count: int, tall: float, fat := 0.42) -> MultiMeshInstance3D:
 	if Settings.quality == Settings.Quality.LOW:
@@ -93,7 +102,10 @@ func _flames(where: Node3D, radius: float, inner: float, count: int, tall: float
 		var a := i * 2.4 + _dice.randf() * 0.4
 		var r := sqrt(lerpf(inner * inner, radius * radius, (i + 0.5) / count)) * 0.92
 		var size := _dice.randf_range(0.65, 1.15)
-		many.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(tall * fat, tall * 1.45, tall * fat) * size), Vector3(cos(a) * r, 0, sin(a) * r)))
+		var at := Vector3(cos(a) * r, 0, sin(a) * r)
+		if tall > 1.6 and _would_hide(where.position + at):
+			size *= 0.35
+		many.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(tall * fat, tall * 1.45, tall * fat) * size), at))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
 	var look := ShaderMaterial.new()

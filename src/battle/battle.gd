@@ -3,7 +3,7 @@ extends Control
 ## Set the static fields, then change the scene to scenes/battle.tscn.
 
 const LEAD_IN := 1.9
-## What a skill card of an element sounds like.
+## The end of the names of sounds of each element: cast_fire, hit_fire, blast_fire...
 const VOICES: Dictionary[Elements.Kind, String] = {Elements.Kind.FIRE: "fire", Elements.Kind.EARTH: "earth", Elements.Kind.AIR: "air",
 	Elements.Kind.WATER: "water", Elements.Kind.LIGHT: "lumen", Elements.Kind.DARK: "dark"}
 
@@ -23,10 +23,15 @@ var view: BattleView
 var hud := BattleHud.new()
 var _ai: BattleAi
 var _left_over := 0.0
-var _freeze := 0.0
+var _feel := Impact.new()
+## The result is said when the last blow is over.
+var _told := false
+## When each fighter last cried out.
+var _cried: Dictionary[int, float] = {}
 var _lead_in := LEAD_IN
 var _after := 0.0
 var _mouse_fire := false
+var _tapped := false
 var _mouse_seen := false
 var _banner := UiTheme.title("", 76)
 var _pause_button: Button
@@ -60,6 +65,7 @@ func _ready() -> void:
 	_fit()
 	resized.connect(_fit)
 	Music.play(self, Music.BATTLE)
+	UiSound.warm_up(sounds([me, foe]))
 	view.appear(me)
 	view.appear(foe)
 	UiSound.play("shield")
@@ -81,23 +87,26 @@ func _process(delta: float) -> void:
 			_say("WALCZ!", 0.8)
 			UiSound.play("ultimate")
 			hud.active = true
-	var runs := _lead_in <= 0.0 and view.picture <= 0.0 and _freeze <= 0.0 and not sim.over
-	_freeze = maxf(0.0, _freeze - delta)
+	var pace := _feel.pace(delta) if view.picture <= 0.0 else 1.0
+	var runs := _lead_in <= 0.0 and view.picture <= 0.0 and pace > 0.0 and not sim.over
 	if runs:
 		_steer()
-		_left_over += delta
-		while _left_over >= BattleSim.STEP and not sim.over:
+		_left_over += delta * pace
+		while _left_over >= BattleSim.STEP and not sim.over and _feel.stop <= 0.0:
 			_left_over -= BattleSim.STEP
 			_ai.step()
 			sim.step()
 			_news()
 			if view.picture > 0.0:
 				_left_over = 0.0
-	view.show_state(delta, clampf(_left_over / BattleSim.STEP, 0.0, 1.0))
+		_left_over = minf(_left_over, BattleSim.STEP)  # a blow stopped the fight at once
+	view.show_state(delta * pace, clampf(_left_over / BattleSim.STEP, 0.0, 1.0), delta)
 	_show_aim()
 	if sim.over:
 		_after += delta
-		if _after > 1.8 and not _finished:
+		if not _told and not _feel.busy():
+			_tell_result()
+		if _after > 2.7 and not _finished:
 			_finish()
 
 
@@ -112,9 +121,13 @@ func _steer() -> void:
 		if Input.is_physical_key_pressed(key[0]):
 			way += key[1]
 	me.move = way.limit_length(1.0)
-	if _mouse_fire:
+	var by_mouse := _tapped  # a quick tap counts also when the fight stood still
+	var tapped := hud.tapped
+	_tapped = false
+	hud.tapped = false
+	if _mouse_fire or by_mouse:
 		sim.cast(me, 0, _mouse_aim())
-	elif hud.firing:
+	elif hud.firing or tapped:
 		var by_hand := hud.aiming == 0 and hud.aim.length() > BattleHud.DEAD
 		if sim.ready(me, 0):
 			sim.cast(me, 0, hud.aim if by_hand else auto_aim(me.hero.skills[0]))
@@ -130,37 +143,90 @@ func _news() -> void:
 				UiSound.play("ultimate")
 			"release":
 				var skill: Skill = event["skill"]
-				UiSound.play({Skill.Kind.SHOT: "shot", Skill.Kind.SHIELD: "shield"}.get(skill.kind, "swing"))
-				if skill.card:
-					UiSound.play(VOICES.get(skill.element, "shot"))
+				if not VOICES.has(skill.element):
+					UiSound.play("swing")
+				else:
+					UiSound.play(("cast_%s" if skill.card else "shot_%s") % VOICES[skill.element])
+				if skill.kind == Skill.Kind.SHIELD:
+					UiSound.play("shield_up")
 			"dodge":
-				UiSound.play("swing")
+				UiSound.play("dodge")
 			"hurt":
-				var amount: float = event["amount"]
-				UiSound.play("hit")
-				if amount > 80.0:
-					_freeze = maxf(_freeze, 0.12 if amount > 300.0 else 0.05)
-				if event["who"] == me.id and amount > 100.0 and Settings.is_phone():
-					Input.vibrate_handheld(60)
+				_landed(event)
+			"down":
+				_feel.last_blow()
+				view.finale = true
+				UiSound.play("ko")
+				Settings.buzz(180)
 			"blast":
-				UiSound.play("boom" if (event["skill"] as Skill).ultimate else "burst")
+				var skill: Skill = event["skill"]
+				var many := skill.kind in [Skill.Kind.LINE, Skill.Kind.RAIN]
+				if not VOICES.has(skill.element):
+					UiSound.play("burst")
+				else:
+					UiSound.play(("boom_%s" if skill.ultimate else "blast_%s") % VOICES[skill.element], -4.0 if many else 0.0)
 			"rock" when not event.get("sinks", false):
-				UiSound.play("burst")
+				UiSound.play("rock_break")
 			"rock_up":
-				UiSound.play("earth")
+				UiSound.play("blast_earth")
 			"deflect":
-				UiSound.play("shield")
+				UiSound.play("deflect")
+			"shell_end":
+				UiSound.play("block")
 			"star":
-				UiSound.play("lumen")
-			"slam", "finale":
-				UiSound.play("burst")
+				UiSound.play("blast_lumen")
+			"slam":
+				_feel.hit(Impact.Weight.HEAVY)
+				UiSound.play("slam")
+				UiSound.play("stun", -3.0)
+			"finale":
+				UiSound.play("boom_air")
 			"over":
 				hud.active = false
 				hud.release_all()
 				view.show_aim(null, Vector2.ZERO)
-				_freeze = 0.25
-				_say("REMIS" if sim.winner < 0 else ("ZWYCIĘSTWO!" if sim.winner == me.team else "PORAŻKA"), 1.7)
-				UiSound.play("win" if sim.winner == me.team else "lose")
+
+
+func _tell_result() -> void:
+	_told = true
+	view.end_finale()
+	_say("REMIS" if sim.winner < 0 else ("ZWYCIĘSTWO!" if sim.winner == me.team else "PORAŻKA"), 1.7)
+	UiSound.play("win" if sim.winner == me.team else "lose")
+
+
+## Everything that may be heard in a fight of these two.
+static func sounds(fighters: Array[BattleSim.Fighter]) -> Array[String]:
+	var list: Array[String] = ["hit_none", "heavy", "huge", "ko", "block", "slam", "stun", "rock_break", "deflect", "dodge", "shield_up", "ultimate", "swing", "burst", "win", "lose", "blast_earth", "blast_lumen", "boom_air"]
+	for f: BattleSim.Fighter in fighters:
+		list.append("hurt_%s" % f.hero.id)
+		for skill: Skill in f.hero.skills:
+			if VOICES.has(skill.element):
+				for kind: String in ["hit_", "cast_", "shot_", "blast_", "boom_"]:
+					if kind + VOICES[skill.element] not in list:
+						list.append(kind + VOICES[skill.element])
+	return list
+
+
+## A blow: the fight stands still for a moment, and the sound says what hit and how hard.
+func _landed(event: Dictionary) -> void:
+	var weight := Impact.weight(event["amount"])
+	var who := sim.fighters[event["who"]]
+	var blocked: bool = event["shield"]
+	if sim.sees(me, who) or not who.alive():
+		_feel.hit(weight, blocked)
+	hud.struck(who, Impact.Weight.LIGHT if blocked else weight)
+	if blocked:
+		UiSound.play("block", -2.0 + weight)
+		return
+	UiSound.play("hit_%s" % VOICES.get((event["skill"] as Skill).element, "none"), [-5.0, -2.0, -1.0, 0.0][weight], [1.08, 1.0, 0.94, 0.88][weight])
+	if weight >= Impact.Weight.HEAVY:
+		UiSound.play("heavy" if weight == Impact.Weight.HEAVY else "huge")
+	if weight >= Impact.Weight.MIDDLE and who.alive() and sim.time - _cried.get(who.id, -9.0) > 1.6:
+		_cried[who.id] = sim.time
+		UiSound.play("hurt_%s" % who.hero.id, -3.0)
+	if (event["skill"] as Skill).stun > 0.0 and who.stun > 0.0 and who.alive():
+		UiSound.play("stun", -3.0)
+	Settings.buzz((Impact.BUZZ_ME if who == me else Impact.BUZZ_THEM)[weight])
 
 
 ## Aim for a tap: the nearest enemy in sight, a little ahead of it; else straight on.
@@ -223,6 +289,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_mouse_seen = true
 		hud.touch = false
 		_mouse_fire = event.is_pressed() and hud.active
+		_tapped = _tapped or _mouse_fire
 	elif event is InputEventKey and event.is_pressed() and not event.is_echo() and hud.active and view.picture <= 0.0:
 		var slot := [KEY_Q, KEY_E, KEY_R, KEY_F, KEY_SPACE].find((event as InputEventKey).physical_keycode) + 1
 		if slot == 5:
