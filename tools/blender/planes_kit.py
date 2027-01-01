@@ -661,3 +661,147 @@ def gash(part, line, near, r, looks):
     t = np.linspace(0, 1, len(at))
     size = r * np.maximum(0.05, np.sin(t * math.pi) ** 0.8)
     return strand(part, [(*p, q) for p, q in zip(at + normal * r * 0.10, size)], looks, 4, 0.45, tuple(normal.mean(0)), 1, True, 1, 0.0)
+
+
+# --- beasts
+def tuft(part, root, way, long, fat, out, looks, k=1.0, foot=0.60):
+    """A lock of thick fur: lies on the body, its tip stands away."""
+    root, way, o = vec(*root), unit(way), vec(*out)
+    return strand(part, [(*root, fat * foot), (*(root + way * long * 0.36 + o * fat * 0.30), fat), (*(root + way * long * 0.72 + o * fat * 0.25), fat * 0.58), (*(root + way * long + o * fat * 0.55), 0.001)], looks, 4, 0.48, tuple(o), k)
+
+
+def seat(s, p):
+    """The place on shape s closest to p, and its normal."""
+    p, e = vec(*p)[None, :], np.eye(3, dtype=F) * 0.004
+    def way():
+        g = np.stack([s(p + e[i], 9.0) - s(p - e[i], 9.0) for i in range(3)], 1)  # 9: also from far away
+        return g / (np.linalg.norm(g, axis=1, keepdims=True) + 1e-9)
+    for _ in range(12):
+        p = (p - way() * s(p, 9.0)[:, None] * 0.9).astype(F)
+    return p[0], way()[0]
+
+
+def coat_of(part, s, at, way, long, fat, looks, k=1.0, lift=0.18):
+    """A tuft that grows from shape s near `at` and lies along it."""
+    p, n = seat(s, at)
+    w = unit(way)
+    w = unit(w - n * float(w @ n) + n * lift)
+    return tuft(part, p - n * fat * 0.45 - w * 0.01, w, long, fat, n, looks, k, 1.0)
+
+
+def feather(part, line, looks, up, cuts=6, bend=0.25, notch_=0.60):
+    """A long feather with a split edge along (x, y, z, half width); up = where its flat side looks."""
+    p = spline(line, 8)
+    t = np.linspace(0, 1, len(p))
+    rows = [0.0, 0.06]
+    for i in range(cuts):  # wide, then a notch
+        a = 0.10 + 0.84 * i / cuts
+        rows += [a + 0.84 / cuts * 0.80, a + 0.84 / cuts * 0.98]
+    rows += [1.0]
+    at = np.stack([np.interp(rows, t, p[:, i]) for i in range(4)], 1).astype(F)
+    way = np.gradient(at[:, :3], axis=0)
+    v, f, c = [], [], []
+    looks = np.array(looks, F)
+    for i, (q, d) in enumerate(zip(at, way)):
+        d = unit(d)
+        n = unit(vec(*up) - d * float(vec(*up) @ d))
+        a = np.cross(n, d)
+        notch = notch_ if i >= 3 and i % 2 == 1 and i < len(rows) - 1 else 1.0
+        w = max(0.002, float(q[3])) * notch
+        back = d * w * ((0.35 if notch_ < 0.7 else 0.80) if notch == 1.0 else 0.0)
+        v += [q[:3] + n * w * bend * 0.5, q[:3] + a * w + back, q[:3] - n * w * bend * 0.15, q[:3] - a * w + back]
+    for i in range(len(rows) - 1):
+        m = (rows[i] + rows[i + 1]) / 2 * (len(looks) - 1)
+        tone = mix(looks[int(m)], looks[min(int(m) + 1, len(looks) - 1)], m % 1)
+        for k in range(4):
+            j = (k + 1) % 4
+            f.append((4 * i + k, 4 * i + j, 4 * i + 4 + j, 4 * i + 4 + k))
+            c.append(tone * (1.08, 0.86, 0.80, 1.0)[k] * (1.04 if i % 2 else 0.96))
+    last = 4 * (len(rows) - 1)
+    f += [(3, 2, 1, 0), (last, last + 1, last + 2, last + 3)]
+    c += [looks[0], looks[-1]]
+    return Piece(part, v, f, np.array(c))
+
+
+def armour(part, c, size, seeds, high, tones, inset=0.955, turn=None, skip=0, reach=0.62):
+    """Plates that fit together on an ellipsoid: each seed (a direction) owns what is closest to it. The last `skip` seeds
+    only mark the border; tones[i] = colour of plate i; turn = a 3 x 3 matrix for all of it, around c."""
+    c, size = vec(*c), vec(*size)
+    s = np.array([unit(q) for q in seeds], F)
+    at = s * size
+    out = []
+    for i in range(len(s) - skip):
+        n = unit(s[i] / size)
+        a = unit(np.cross(vec(0.03, 0.02, 1) if abs(n[2]) < 0.95 else vec(1, 0, 0), n))
+        b = np.cross(n, a)
+        poly = [np.array(q, float) * reach for q in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        for j in range(len(s)):
+            if j == i:
+                continue
+            d = at[j] - at[i]
+            e = np.array([float(d @ a), float(d @ b)])
+            far = float(np.linalg.norm(d))
+            if far > 2.4 * reach or np.linalg.norm(e) < 1e-4:
+                continue
+            e = e / np.linalg.norm(e)
+            cut, new = far / 2, []
+            for k in range(len(poly)):
+                p, q = poly[k], poly[(k + 1) % len(poly)]
+                u, w = p @ e - cut, q @ e - cut
+                if u <= 0:
+                    new.append(p)
+                if (u < 0) != (w < 0):
+                    new.append(p + (q - p) * u / (u - w))
+            poly = new
+            if not poly:
+                break
+        clean = [p for k, p in enumerate(poly) if np.linalg.norm(p - poly[k - 1]) > 0.018]
+        m = len(clean)
+        if m < 3:
+            continue
+        mid = sum(clean) / m
+        rim = []
+        for p in clean:  # back on the ellipsoid
+            q = at[i] + a * (mid[0] + (p[0] - mid[0]) * inset) + b * (mid[1] + (p[1] - mid[1]) * inset)
+            rim.append(q / math.sqrt(float(((q / size) ** 2).sum())))
+        top = at[i] + a * mid[0] + b * mid[1]
+        top = top / math.sqrt(float(((top / size) ** 2).sum()))
+        v = [q - n * high * 0.6 for q in rim] + [q + unit(q / size ** 2) * high * 0.55 for q in rim] + [q + (top - q) * 0.26 + unit(q / size ** 2) * high for q in rim] + [top + n * high * 1.25]
+        f, k = [tuple(range(m))[::-1]], [tones[i] * 0.4]
+        for g in range(m):
+            h = (g + 1) % m
+            f += [(g, h, m + h, m + g), (m + g, m + h, 2 * m + h, 2 * m + g), (2 * m + g, 2 * m + h, 3 * m)]
+            k += [tones[i] * 0.55, tones[i] * 1.22, tones[i] * (1.0 + 0.05 * math.sin(g * 2.1 + i))]
+        v = np.array(v, F)
+        out.append(Piece(part, (v if turn is None else v @ np.array(turn, F).T) + c, f, np.array(k)))
+    return out
+
+
+def orb(part, c, r, low, mid_, top, sides=12, rows=7, toward=(0.45, 0.1, 1)):
+    """A pearl: its colour goes from the shade to the light."""
+    v, f = [(0, 0, -1)], []
+    for i in range(1, rows):
+        q = math.pi * i / rows
+        v += [(math.sin(q) * math.cos(k * math.tau / sides), math.sin(q) * math.sin(k * math.tau / sides), -math.cos(q)) for k in range(sides)]
+    v.append((0, 0, 1))
+    end = len(v) - 1
+    for k in range(sides):
+        j = (k + 1) % sides
+        f += [(0, 1 + j, 1 + k), (end, end - sides + k, end - sides + j)]
+        f += [(1 + i * sides + k, 1 + i * sides + j, 1 + (i + 1) * sides + j, 1 + (i + 1) * sides + k) for i in range(rows - 2)]
+    v = np.array(v, F)
+    t = np.array([unit(v[list(one)].mean(0)) @ unit(toward) for one in f], F)
+    return Piece(part, v * r + vec(*c), f, np.where((t < 0.1)[:, None], mix(low, mid_, smooth(-0.9, 0.1, t)[:, None]), mix(mid_, top, smooth(0.1, 0.85, t)[:, None])))
+
+
+def pieces_near(made, part):
+    """The closest place on the flat pieces of a part."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    v, f = [], []
+    for p in made:
+        if p.part == part and not p.glow:
+            f += [tuple(i + len(v) for i in one) for one in p.f]
+            v += p.v.tolist()
+    tree = BVHTree.FromPolygons(v, f)
+    return lambda _part, p: [tuple(q) for q in tree.find_nearest(Vector([float(x) for x in p]))[:2]]

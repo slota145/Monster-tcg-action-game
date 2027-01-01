@@ -1,7 +1,7 @@
 """Ignik in clean planes: a head of coal under a blaze of fire, a long red coat and an ember over the hand. Used by make_planes.py."""
 import math
 import numpy as np
-from planes_kit import Head, Piece, around, band, bones, boot, buckle, button, cloth, crack, dome, flame, hand, kite, leg_weights, light, limb_weights, rope, sector_weights, shade, slab, stone, strand
+from planes_kit import Head, Piece, around, band, bones, boot, buckle, button, cloth, crack, dome, flame, hand, kite, leg_weights, light, limb_weights, rope, seat, sector_weights, shade, slab, stone, strand
 from sculpt import F, Shape, ball, loft, mix, rgb, smooth, tube, unit, vec
 
 HELD = {"ember": ("arms",)}
@@ -57,6 +57,14 @@ def fire():
             way = vec(o[0] * 0.42 - 0.26 + 0.05 * j[0], o[1] * 0.58 + 0.06 * j[1], 0.62 + 0.55 * max(0, lift))
             long = tall * (1 + 0.20 * j[2]) * (0.52 if o[0] > 0.45 else 0.78 if o[0] > 0.1 else 1.0)
             out.append(flame(f"hair{k % 5}", H.h(*(c + o * big * 0.90)), way, long * H.S, fat * H.S * (1 + 0.10 * j[3]), looks, 0.075 * (1 if k % 2 else -1) * (1 + 0.5 * j[4]), tuple(o + vec(0.05, 0, 0)), 1.0))
+            k += 1
+    skull = head()
+    for row, (z, n, tall) in enumerate(((-0.08, 9, 0.40), (-0.19, 8, 0.38), (-0.30, 7, 0.36), (-0.41, 6, 0.34))):  # the nape: low fire close to the bone
+        for i in range(n):
+            a = math.radians(112 + 136 * (i + 0.25 * (row % 2)) / (n - 0.75))
+            p, o = seat(skull, H.h(-0.10 + math.cos(a) * 0.45, math.sin(a) * 0.45, z))
+            way = unit(UP - o * float(UP @ o)) + o * 0.30
+            out.append(flame(f"hair{k % 5}", p + o * 0.004, way, tall * (1 + 0.15 * rng.uniform(-1, 1)) * H.S, 0.120 * H.S, [RED[2], RED[2], RED[3], RED[4]], 0.06 * (-1) ** k, tuple(o)))
             k += 1
     for i, (y, z, x, tall) in enumerate(((0.05, 0.62, -0.14, 1.34), (-0.13, 0.58, -0.10, 1.05), (0.17, 0.55, -0.20, 1.02))):  # the three great tongues
         out.append(flame(f"hair{i}", H.h(x, y, z - 0.20), (-0.16 - 0.06 * i, y * 1.3, 1), tall * 1.28 * H.S, 0.215 * H.S, [HOT[0], HOT[1], HOT[2], RED[2], RED[3], RED[4]], 0.085 * (-1) ** i, (1, 0.2, 0)))

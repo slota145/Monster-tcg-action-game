@@ -172,7 +172,7 @@ def umbrella():
     a = unit(np.cross(AXIS, vec(0, 1, 0)))
     b = np.cross(AXIS, a)
     ribs, n = 8, 32
-    steps = ((0.0, 0.0), (0.16, 0.010), (0.34, 0.050), (0.52, 0.120), (0.68, 0.212), (0.84, 0.350))
+    steps = [(r * 0.8, drop * 0.8) for r, drop in ((0.0, 0.0), (0.16, 0.010), (0.34, 0.050), (0.52, 0.120), (0.68, 0.212), (0.84, 0.350))]
     def at(j, i, more=0.0):
         r, drop = steps[j]
         m = i % 4
@@ -203,16 +203,16 @@ def umbrella():
         out.append(Piece("umbrella", v, f, rgb("#121219")))
         v, f, t = rope([(*at(j, i, 0.018), 0.0060) for j in range(1, last + 1)], 4, 1, 1, tuple(AXIS))
         out.append(Piece("umbrella", v, f, rgb("#5a3a30")))
-        v, f, t = rope([(*(TOP - AXIS * 0.44), 0.0055), (*at(3, i, 0.020), 0.0050)], 4)
+        v, f, t = rope([(*(TOP - AXIS * 0.36), 0.0055), (*at(3, i, 0.020), 0.0050)], 4)
         out.append(Piece("umbrella", v, f, rgb("#5a3a30")))
         tip = at(last, i, 0.006)
         way = unit(tip - TOP + AXIS * 0.1)
         v, f, t = rope([(*(tip - way * 0.01), 0.011), (*(tip + way * 0.018), 0.014), (*(tip + way * 0.036), 0.004)], 5)
         out.append(Piece("umbrella", v, f, GOLD, True))
-    out.append(hoop("umbrella", TOP - AXIS * 0.44, AXIS, 0.020, 0.010, 8, 4, rgb("#6a4a36"), squash=1.6))
+    out.append(hoop("umbrella", TOP - AXIS * 0.36, AXIS, 0.020, 0.010, 8, 4, rgb("#6a4a36"), squash=1.6))
     rng = np.random.default_rng(12)
     for i in range(13):  # first stars
-        q, r = i * 2.4 + 0.3, 0.20 + 0.55 * ((i * 5) % 13) / 12
+        q, r = i * 2.4 + 0.3, 0.16 + 0.44 * ((i * 5) % 13) / 12
         drop = float(np.interp(r, [k[0] for k in steps], [k[1] for k in steps]))
         p = TOP + (a * math.cos(q) + b * math.sin(q)) * r * 0.93 - AXIS * (drop + 0.030)
         size = rng.uniform(0.020, 0.044)

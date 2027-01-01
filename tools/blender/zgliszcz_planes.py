@@ -1,7 +1,7 @@
 """Ashorn in clean planes: the guard of the burnt forest, charred wood with embers inside, a deer skull and burning antlers. Used by make_planes.py."""
 import math
 import numpy as np
-from planes_kit import around, bones, cloth, gash, dome, hand, hoop, leg_weights, sector_weights, shade, slab, strand
+from planes_kit import around, bones, cloth, gash, dome, hand, hoop, leg_weights, pieces_near, sector_weights, shade, slab, strand
 from sculpt import F, Shape, ball, box, loft, mix, rgb, smooth, tube, unit, vec
 
 HELD = {}
@@ -210,19 +210,6 @@ def wraps():
             return np.stack([-0.014 + np.cos(a) * (0.134 + r + bulge), np.sin(a) * (0.176 + r + bulge), z + 0.034 - 0.068 * v + tilt * np.sin(a + 0.4) * 0.6], 1)
         out.append(cloth("belts", f, 19, (0, 0.5, 1), 0.014, RAG * k, CLOTH * 0.6, HEM * k, True))
     return out
-
-
-def pieces_near(made, part):
-    """The closest place on the flat pieces of a part."""
-    from mathutils import Vector
-    from mathutils.bvhtree import BVHTree
-    v, f = [], []
-    for p in made:
-        if p.part == part and not p.glow:
-            f += [tuple(i + len(v) for i in one) for one in p.f]
-            v += p.v.tolist()
-    tree = BVHTree.FromPolygons(v, f)
-    return lambda _part, p: [tuple(q) for q in tree.find_nearest(Vector([float(x) for x in p]))[:2]]
 
 
 def parts():

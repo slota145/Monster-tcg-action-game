@@ -28,7 +28,7 @@ def head():
     for y in (1, -1):
         s.add(H.tube([(0.300, y * 0.050, 0.110, 0.030), (0.265, y * 0.170, 0.215, 0.040), (0.120, y * 0.300, 0.235, 0.040)]), 0.018)  # a stern brow
         s.add(H.tube([(0.285, y * 0.080, -0.170, 0.030), (0.200, y * 0.210, -0.130, 0.045), (0.060, y * 0.300, -0.020, 0.040)]), 0.022)
-        s.cut(H.ball((0.245, y * 0.178, 0.045), (0.100, 0.128, 0.158), SLANT(y)), 0.006)
+        s.cut(H.ball((0.240, y * 0.190, 0.045), (0.112, 0.176, 0.238), SLANT(y)), 0.006)
     s.add(tube([(-0.010, 0, 1.42, 0.085), (0.010, 0, 1.52, 0.070), (0.030, 0, 1.60, 0.070)], 3), 0.02)
     return s
 
@@ -45,12 +45,12 @@ def eyes():
     out = []
     for s in (1, -1):
         m = SLANT(s)
-        c = vec(*H.h(0.172, s * 0.160, 0.045))
+        c = vec(*H.h(0.172, s * 0.172, 0.045))
         o = unit((0.82, s * 0.57, 0.02))
-        out.append(dome("eyes", c, tuple(o), tuple(m[2]), 0.126 * H.S, 0.168 * H.S, 0.100 * H.S, [(92, ROSE[0] * 0.8), (74, ROSE[1]), (54, ROSE[2]), (32, ROSE[3]), (0, ROSE[3])], True, 11))
+        out.append(dome("eyes", c, tuple(o), tuple(m[2]), 0.180 * H.S, 0.252 * H.S, 0.112 * H.S, [(92, ROSE[0] * 0.8), (74, ROSE[1]), (54, ROSE[2]), (32, ROSE[3]), (0, ROSE[3])], True, 11))
         u, a, n = m[2], np.cross(m[2], o), o
         for du, da, r in ((0.066, -0.026 * s, 0.026), (-0.058, 0.032 * s, 0.013)):
-            out.append(button("eyes", c + n * 0.093 * H.S + (u * du + a * da) * H.S, n, r * H.S, rgb("#ffffff"), 0.003, 6, True))
+            out.append(button("eyes", c + n * 0.105 * H.S + (u * du + a * da) * H.S, n, r * H.S, rgb("#ffffff"), 0.003, 6, True))
     return out
 
 
@@ -286,8 +286,8 @@ def colour(part, p, n):
         q = H.back(p)
         for s in (1, -1):
             m = SLANT(s)
-            d = (p - vec(*H.h(0.225, s * 0.170, 0.045))) @ m.T / H.S
-            hole = (q[0] > 0.02) & ((d[:, 1] / 0.140) ** 2 + (d[:, 2] / 0.180) ** 2 < 1) & (d[:, 0] < 0.05)
+            d = (p - vec(*H.h(0.225, s * 0.182, 0.045))) @ m.T / H.S
+            hole = (q[0] > 0.02) & ((d[:, 1] / 0.192) ** 2 + (d[:, 2] / 0.264) ** 2 < 1) & (d[:, 0] < 0.05)
             c[hole] = mix(ROSE[0], JOINT, 0.3)
     return c
 
