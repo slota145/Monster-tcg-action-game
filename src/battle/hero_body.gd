@@ -1,6 +1,6 @@
 class_name HeroBody
 extends Node3D
-## A hero moved in code: a model from tools/blender/make_heroes.py, and the keeper from simple solids.
+## A hero moved in code: a model from tools/blender/make_planes.py, and the keeper from simple solids.
 ## Forward is +X. The parts called here: "body", "head", "arm_*", "leg_*", "spin"; models also have
 ## "fore_*" (elbows), "shin_*" (knees), "cloth_*" (loose cloth), "hair_*" (flames), "float_*" (hovering things),
 ## "umbrella", "frog", "shards", "tail_*", "wing_*", "hang_*" (legs in the air), "claw_*" and "leg_<number>_*" (legs of a crab).
@@ -29,8 +29,7 @@ var _place := Vector3.ZERO
 ## How far an attack carries the hero forward; less than 0: a shot kicks back.
 var _lunge := 0.25
 var _parts: Dictionary[String, Node3D] = {}
-## Heroes of clean planes (tools/blender/make_planes.py) have one skin on a skeleton: then _parts are joints without a mesh, and
-## the bones follow them. For each bone: its joint, and where the bone is seen from that joint.
+## Models have one skin on a skeleton: then _parts are joints without a mesh, and the bones follow them. For each bone: its joint, and where the bone is seen from that joint.
 var _bones: Skeleton3D
 var _follow: Array[Node3D] = []
 var _offsets: Array[Transform3D] = []
@@ -66,7 +65,8 @@ func _init(hero: Heroes.Hero, coat := Color("#7a3f5c"), flame := Color("#ffc65a"
 	_react.add_child(_tilt)
 	var file := MODELS % (model if model else hero.id)
 	if ResourceLoader.exists(file):
-		_take_model(load(file) as PackedScene)
+		var made := (load(file) as PackedScene).instantiate()
+		_take_sculpture(made, made.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D)
 	else:
 		_make_latarnik()
 	_make_aura(hero.level)
@@ -82,38 +82,6 @@ func _init(hero: Heroes.Hero, coat := Color("#7a3f5c"), flame := Color("#ffc65a"
 	add_child(_plates)
 
 
-## The parts of a model are its nodes; the two materials are made here, so that a hit can light them up.
-func _take_model(scene: PackedScene) -> void:
-	var made := scene.instantiate()
-	var rigs := made.find_children("*", "Skeleton3D", true, false)
-	if not rigs.is_empty():
-		_take_sculpture(made, rigs[0] as Skeleton3D)
-		return
-	var paint := _look(Color.WHITE)
-	paint.emission = Color.BLACK
-	paint.metallic_specular = 0.15
-	paint.cull_mode = BaseMaterial3D.CULL_DISABLED  # cloth is seen from both sides
-	_colors[-1] = Color.BLACK
-	paint.vertex_color_use_as_albedo = true
-	paint.vertex_color_is_srgb = true
-	var glow := _glowing()
-	var model := made
-	_tilt.add_child(model)
-	tall = 0.0
-	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
-		var part := node as MeshInstance3D
-		part.set_meta("rest", part.position.y)
-		_parts[String(part.name)] = part
-		var place := Transform3D.IDENTITY
-		var up: Node = part
-		while up != model:
-			place = (up as Node3D).transform * place
-			up = up.get_parent()
-		tall = maxf(tall, (place * part.get_aabb()).end.y + 0.35)
-		for i: int in part.mesh.get_surface_count():
-			part.set_surface_override_material(i, glow if part.mesh.surface_get_material(i).resource_name == "glow" else paint)
-
-
 static func _glowing() -> StandardMaterial3D:
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -124,7 +92,7 @@ static func _glowing() -> StandardMaterial3D:
 	return glow
 
 
-## One skin for the whole body, bent by bones.
+## One skin for the whole body, bent by bones; its materials are made here, so that a hit can light them up.
 func _take_sculpture(model: Node, bones: Skeleton3D) -> void:
 	_tilt.add_child(model)
 	_bones = bones

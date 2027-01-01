@@ -805,3 +805,135 @@ def pieces_near(made, part):
             v += p.v.tolist()
     tree = BVHTree.FromPolygons(v, f)
     return lambda _part, p: [tuple(q) for q in tree.find_nearest(Vector([float(x) for x in p]))[:2]]
+
+
+# --- hewn stone and beaten metal
+class Rock:
+    """A block cut from flat planes: an ellipsoid with half-axes `size` (square 1 = a box, 2 = round), turn = its axes as rows.
+    group: only rocks of the same group are fitted to each other."""
+    def __init__(self, part, c, size, seed, square=1.35, turn=None, tone=1.0, group="", look=None, glow=False, cuts=6):
+        self.part, self.c, self.size, self.q = part, vec(*c), vec(*size), square
+        self.turn = np.eye(3, dtype=F) if turn is None else np.array(turn, F)
+        self.tone, self.group, self.look, self.glow, self.seed = tone, group, look, glow, seed
+        rng = np.random.default_rng(seed)
+        ways = [vec(*w) for w in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+        ways += [vec(a, b, c_) * vec(*rng.uniform(0.75, 1.3, 3)) for a in (1, -1) for b in (1, -1) for c_ in (1, -1)]
+        edges = [vec(a, b, 0) for a in (1, -1) for b in (1, -1)] + [vec(a, 0, b) for a in (1, -1) for b in (1, -1)] + [vec(0, a, b) for a in (1, -1) for b in (1, -1)]
+        ways += [edges[i] * vec(*rng.uniform(0.7, 1.4, 3)) for i in rng.permutation(12)[:cuts]]
+        self.planes = []
+        for w in ways:
+            n = unit(w / self.size + rng.uniform(-0.10, 0.10, 3).astype(F) / self.size.max())
+            self.planes.append((n @ self.turn, self.reach(n @ self.turn) * rng.uniform(0.93, 1.0)))
+
+    def reach(self, n):
+        """How far the block goes along n."""
+        return float((np.abs(self.turn @ n * self.size) ** self.q).sum() ** (1 / self.q))
+
+
+def polytope(c, planes, big, weld=0.01, bevel=0.0):
+    """What is left of a cube after cuts (normal, distance from c). Gives points, faces and which faces are bevels."""
+    import bmesh
+    from mathutils import Vector
+    b = bmesh.new()
+    bmesh.ops.create_cube(b, size=2 * big)
+    for n, far in planes:
+        n = Vector([float(x) for x in n])
+        cut = bmesh.ops.bisect_plane(b, geom=list(b.verts) + list(b.edges) + list(b.faces), dist=1e-6, plane_co=n * far, plane_no=n, clear_outer=True)
+        edges = [e for e in cut["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+        if len(edges) > 2:
+            bmesh.ops.edgeloop_fill(b, edges=edges)
+        if not b.faces:
+            break
+    if b.faces:
+        bmesh.ops.remove_doubles(b, verts=b.verts, dist=weld)
+        points = [p.co.copy() for p in b.verts]
+        b.clear()
+        for p in points:
+            b.verts.new(p)
+        hull = bmesh.ops.convex_hull(b, input=list(b.verts))
+        loose = {g for k in ("geom_interior", "geom_unused") for g in hull[k] if isinstance(g, bmesh.types.BMVert)}
+        bmesh.ops.delete(b, geom=list(loose), context="VERTS")
+        bmesh.ops.dissolve_limit(b, angle_limit=math.radians(7), verts=b.verts, edges=b.edges)
+    worn = set()
+    if bevel and len(b.faces) > 3:
+        mark = b.faces.layers.int.new("worn")
+        made = bmesh.ops.bevel(b, geom=list(b.edges), offset=bevel, segments=1, affect="EDGES", clamp_overlap=True)
+        for one in made["faces"]:
+            one[mark] = 1
+        bmesh.ops.dissolve_degenerate(b, dist=0.0015, edges=list(b.edges))
+        b.faces.index_update()
+        worn = {one.index for one in b.faces if one[mark]}
+    b.verts.index_update()
+    v = np.array([p.co for p in b.verts], F).reshape(-1, 3) + c
+    f = [tuple(p.index for p in one.verts) for one in b.faces]
+    b.free()
+    return v, f, np.array([i in worn for i in range(len(f))], bool)
+
+
+def fit(rocks, gap=0.016):
+    """Neighbours lean on each other: where two blocks would overlap, a plane with a narrow gap divides them."""
+    for a in rocks:
+        for b in rocks:
+            if a is b or a.group != b.group:
+                continue
+            d = b.c - a.c
+            m = (a.turn.T * a.size ** 2) @ a.turn + (b.turn.T * b.size ** 2) @ b.turn
+            n = unit(np.linalg.solve(m, d))
+            ra, rb, far = a.reach(n), b.reach(n), float(d @ n)
+            if ra + rb > far - gap:
+                a.planes.append((n, far * ra / (ra + rb) - gap / 2))
+
+
+def hew(rocks, dark, pale, bevel=0.012, edge=1.22):
+    """The blocks as pieces: planes that look up are pale, worn edges the palest."""
+    out = []
+    for r in rocks:
+        v, f, worn = polytope(r.c, r.planes, float(r.size.max()) * 1.8, min(0.02, float(r.size.min()) * 0.22), min(bevel, float(r.size.min()) * 0.16))
+        if len(f) < 4:
+            print("LOST: a block of", r.part, r.seed)
+            continue
+        rng = np.random.default_rng(r.seed + 50)
+        mid = np.array([v[list(one)].mean(0) for one in f], F)
+        n = np.array([unit(np.cross(v[one[1]] - v[one[0]], v[one[2]] - v[one[0]])) for one in f], F)
+        n = np.where((((mid - v.mean(0)) * n).sum(1) < 0)[:, None], -n, n)
+        low, high = r.look if r.look else (dark, pale)
+        c = shade(low, high, n, 0.66, 0.34, -0.75, 0.95) * r.tone * rng.uniform(0.91, 1.07, (len(f), 1))
+        c = np.where(worn[:, None], mix(c, high * r.tone, 0.45) * edge, c)
+        out.append(Piece(r.part, v, f, c, r.glow))
+    return out
+
+
+def moss(rock, at, wide, colour, seed, high=0.022, deep=0.10):
+    """A cushion of moss that lies over the top of a block; at = (x, y) from its middle."""
+    rng = np.random.default_rng(seed)
+    planes = [(n, far + high * rng.uniform(0.6, 1.1)) for n, far in rock.planes]
+    o = vec(at[0], at[1], 0)
+    for i in range(8):
+        a = (i + rng.uniform(-0.25, 0.25)) / 8 * math.tau
+        n = unit((math.cos(a), math.sin(a), 0.25))
+        planes.append((n, float(o @ n) + wide * rng.uniform(0.7, 1.15) + 0.25 * float(rock.reach(vec(0, 0, 1)))))
+    planes.append((vec(0, 0, -1), -(rock.reach(vec(0, 0, 1)) - deep)))
+    v, f, worn = polytope(rock.c, planes, float(rock.size.max()) * 2.0, 0.018, 0.014)
+    if len(f) < 4:
+        return []
+    return [Piece(rock.part, v, f, colour * rng.uniform(0.82, 1.15, (len(f), 1)) * np.where(worn, 1.16, 1.0)[:, None])]
+
+
+def fist_rocks(part, c, d, up, thumb, k, seed, look=None, group=""):
+    """A clenched hand of blocks: d = where the knuckles go, up = the back of the hand, thumb = 1 when it is on the left of d."""
+    d, a, u = frame(d, up)
+    a = a if float(np.cross(u, d) @ a) > 0 else -a
+    turn = np.array([d, a, u], F)
+    at = lambda x, y, z: vec(*c) + (d * x + a * y + u * z) * k
+    out = [Rock(part, at(0, 0, 0), vec(0.105, 0.118, 0.088) * k, seed, 1.25, turn, 0.96, group, look)]
+    for i in range(4):
+        y, s = (i - 1.5) * 0.058, 1 - 0.07 * abs(i - 1.4)
+        out.append(Rock(part, at(0.118, y, 0.036), vec(0.052 * s, 0.0285, 0.052), seed + 3 * i + 1, 1.3, turn, 1.05, group, look, cuts=3))
+        out.append(Rock(part, at(0.140 * s, y, -0.045), vec(0.040, 0.0275, 0.048), seed + 3 * i + 2, 1.3, turn, 1.0, group, look, cuts=3))
+        out.append(Rock(part, at(0.070, y, -0.092), vec(0.050, 0.0265, 0.030), seed + 3 * i + 3, 1.3, turn, 0.86, group, look, cuts=3))
+    w = unit(d * 0.75 - a * thumb * 0.55)
+    out.append(Rock(part, at(0.010, thumb * 0.135, -0.010), vec(0.070, 0.036, 0.042) * k, seed + 20, 1.3, turn, 1.0, group, look, cuts=3))
+    out.append(Rock(part, at(0.105, thumb * 0.112, -0.050) + d * 0.045 * k, vec(0.056, 0.032, 0.034) * k, seed + 21, 1.3, frame(w, u), 1.08, group, look, cuts=3))
+    for r in out[1:13]:
+        r.__init__(part, r.c, r.size * k, r.seed, 1.3, turn, r.tone, group, look, cuts=3)
+    return out

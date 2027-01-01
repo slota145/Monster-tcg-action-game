@@ -22,11 +22,11 @@
 - Testy: `tests/run_tests.sh`. Zrzuty: `tools/screenshot.sh [folder] [WxH] [ekran]`. Budowanie: `tools/build.sh`.
 - Modele powstają ze skryptów `tools/blender/`, muzyka i dźwięki okien z `tools/make_sounds.py`,
   ciosy, czary i głosy z `tools/take_sounds.py` (nagrania z PixelLab w `art/dzwieki/`), ikona z `tools/make_icon.py`.
-- Bohater z plikiem `assets/models/heroes/<id>.glb` (z `tools/blender/make_heroes.py`, klocki w `kit.py`) używa go w `hero_body.gd`
+- Bohater z plikiem `assets/models/heroes/<id>.glb` (z `tools/blender/make_planes.py`) używa go w `hero_body.gd`
   (każdy bohater musi mieć model; z brył jest tylko latarnik). Nazwy części mówią, jak się ruszają. Podgląd: `HERO=<id> [NEAR=1] tools/screenshot.sh [folder] [WxH] model`.
-- Styl bohaterów to „ładne low poly”: jedna skóra na kościach z wyraźnych płaszczyzn, bez tekstur. Gotowi: Glimra, Rimvald, Basalda, Velmo, Umbrelle, Fulmi, Ignik, Ashorn, Lumoth, Squalia, Perlok, Rootusk; zostali Boldrum i Kettlo.
+- Styl bohaterów to „ładne low poly”: jedna skóra na kościach z wyraźnych płaszczyzn, bez tekstur. Ma go cała czternastka i olbrzym z czajnika (`kettlo_olbrzym`; podgląd: `HERO=kettlo LOOK=kettlo_olbrzym`).
   `ROUGH=1.8 blender -b --factory-startup -P tools/blender/make_planes.py -- <id>` robi model z `<id>_planes.py` (ok. 20 s). Wspólne klocki: `planes_kit.py`
-  (głowa z oczami, `grin` = uśmiech z zębami, `boot`, `ear`, `pouch`, `bolt`, `lock` = kosmyk, `bones` = szkielet, `grip` = pięść na trzonku, `flame` = język ognia, `slab` = płat kory, `gash` = szczelina żaru, `strand` = kosmyk lub pazur, `coat_of` = futro przyklejone do skóry, `feather` = pióro lub paproć, `armour` = pasujące płyty pancerza, `orb` = perła, tkanina, blachy, kryształy, pęknięcia światła). Miękkie formy (ciało, twarz) rzeźbimy w `sculpt.py`,
+  (głowa z oczami, `grin` = uśmiech z zębami, `boot`, `ear`, `pouch`, `bolt`, `lock` = kosmyk, `bones` = szkielet, `grip` = pięść na trzonku, `flame` = język ognia, `slab` = płat kory, `gash` = szczelina żaru, `strand` = kosmyk lub pazur, `coat_of` = futro przyklejone do skóry, `feather` = pióro lub paproć, `armour` = pasujące płyty pancerza, `orb` = perła, `Rock` + `fit` + `hew` = ciosane głazy docięte do sąsiadów, `moss` = mech na głazie, `fist_rocks` = pięść z bloków, tkanina, blachy, kryształy, pęknięcia światła). Miękkie formy (ciało, twarz) rzeźbimy w `sculpt.py`,
   cienkie blachy i tkaniny od razu z płaskich ścian. Kości mają nazwy dawnych części. Przedmiot w dłoni nie może jej przebijać (`HELD`; skrypt wypisuje, w ilu miejscach tnie).
 - Akcje sterowania dodajemy w kodzie, nie w `project.godot` (patrz niżej).
 

@@ -542,6 +542,10 @@ func _model(menu: Node) -> void:
 	if OS.has_environment("NEAR"):
 		camera.size = 2.75
 		camera.position = Vector3(0, 3.4, 12)
+	var giant := OS.has_environment("LOOK")  # another look of this hero (kettlo_olbrzym) takes more room
+	if giant:
+		camera.size *= 1.75
+		camera.position.y *= 1.1
 	var sim := BattleSim.new()
 	var id := StringName(OS.get_environment("HERO")) if OS.has_environment("HERO") else &"iskrak"
 	var f := sim.add(Heroes.get_hero(id), 0, Vector2.ZERO)
@@ -560,6 +564,8 @@ func _model(menu: Node) -> void:
 		body.position = Vector3((i % 5 - 2) * 1.95, -1.9 if low else 0.75, 0)
 		if OS.has_environment("NEAR"):
 			body.position.x = [-1.55, 0.0, 0.0, 1.55][i]
+		if giant:
+			body.position *= 1.75
 		if low:
 			body.rotate_x(0.75)
 	for i: int in 3:
