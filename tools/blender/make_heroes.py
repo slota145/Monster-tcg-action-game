@@ -5,7 +5,9 @@ wing_*, hang_* (legs in the air), claw_*, leg_<number>_* (legs of a crab), spin.
 import math, os, random, sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import kit
-from kit import chunk, grow, lean, lit, lump, plate, shade, sheet, solid, spike, stone, tube
+from kit import chunk, grow, hand, lean, lit, lump, plate, shade, sheet, skirt, solid, spike, stone, tube
+
+from guests import fulmi, giant, kettlo, velmo
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "models", "heroes")
 FIRE = ["#fff0a0", "#ffd95a", "#ffb02e", "#ff7a1c", "#e8481a"]
@@ -19,16 +21,6 @@ def flame(part, root, way, tall, fat, bend=0.0, colors=FIRE):
         s = math.sin(t * math.pi * 1.5) * bend
         points.append((x + way[0] * tall * t - s, y + way[1] * tall * t + s * 0.5, z + way[2] * tall * t, fat * r))
     tube(part, points, None, sides=5, flat=0.7, glow=True, colors=colors, turn=random.uniform(0, 1))
-
-
-def hand(part, at, out, fingers, skin="#2a2630", light="#4b4452"):
-    """A palm with three thick fingers and a thumb; fingers = directions."""
-    x, y, z = at
-    lump(part, at, (0.072, 0.066, 0.06), skin, light, 1, 0.05)
-    for i, (dx, dy, dz) in enumerate(fingers):
-        k = 0.15 if i < 3 else 0.11
-        tube(part, [(x + dx * 0.045, y + dy * 0.045, z + dz * 0.045, 0.040), (x + dx * k * 0.75, y + dy * k * 0.75, z + dz * k * 0.75 + out * 0.01, 0.036),
-            (x + dx * k * 1.1, y + dy * k * 1.1, z + dz * k * 1.1 + out * 0.035, 0.018)], skin, light, 5, side=(0.3, 0.9, 0.2))
 
 
 def iskrak():
@@ -142,16 +134,6 @@ def iskrak():
     for name, tongues in hair.items():
         joints[name], parents[name] = tongues[0][0], "head"
     return joints, parents
-
-
-def skirt(z, rx, ry, a0, a1, n, x=0.0, wave=0.0, hem=(0,)):
-    """One row of points around the body for sheet()."""
-    row = []
-    for i in range(n):
-        a = math.radians(a0 + (a1 - a0) * i / (n - 1))
-        k = 1 + (wave if i % 2 else -wave)
-        row.append((x + math.cos(a) * rx * k, math.sin(a) * ry * k, z + hem[i % len(hem)]))
-    return row
 
 
 def glazomir():
@@ -619,7 +601,8 @@ def zgliszcz():
     return joints, parents
 
 
-HEROES = {"iskrak": iskrak, "glazomir": glazomir, "szkwalia": szkwalia, "perlosz": perlosz, "switka": switka, "zgliszcz": zgliszcz}
+HEROES = {"iskrak": iskrak, "glazomir": glazomir, "szkwalia": szkwalia, "perlosz": perlosz, "switka": switka, "zgliszcz": zgliszcz,
+    "velmo": velmo, "fulmi": fulmi, "kettlo": kettlo, "kettlo_olbrzym": giant}
 os.makedirs(OUT, exist_ok=True)
 for hero in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else HEROES):
     kit.start()

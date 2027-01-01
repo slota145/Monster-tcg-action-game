@@ -28,6 +28,7 @@ var _glow_light := OmniLight3D.new()
 var _cone_mark: MeshInstance3D
 var _noise_mark: MeshInstance3D
 var _baits: Dictionary[LandSim.Bait, Node3D] = {}
+var _parcels: Dictionary[Vector2, Node3D] = {}
 var _trees: Array[MeshInstance3D] = []
 var _lamps: Array[Array] = []
 var _look_at := Vector3.ZERO
@@ -92,6 +93,7 @@ func show_state(delta: float, part: float) -> void:
 		elif bodies.has(c.id) and c.mood == LandSim.Mood.GONE:
 			_vanish(c)
 	_show_baits(delta)
+	_show_parcels()
 	for tree: MeshInstance3D in _trees:  # a tree in front of the keeper bows
 		var off := Vector2(tree.position.x, tree.position.z) - spot
 		var low := absf(off.x) < 1.9 and off.y > 0.2 and off.y < 4.4
@@ -146,6 +148,45 @@ func _show_baits(delta: float) -> void:
 		if bait not in sim.baits:
 			_baits[bait].queue_free()
 			_baits.erase(bait)
+
+
+## Fulmi's parcels shine from afar.
+func _show_parcels() -> void:
+	for spot: Vector2 in sim.parcels:
+		if not _parcels.has(spot):
+			var node := HeroEffects.parcel_body()
+			node.scale = Vector3.ONE * 1.3
+			node.position = to_3d(spot, 0.4)
+			var light := OmniLight3D.new()
+			light.light_color = Color("#ffc46a")
+			light.light_energy = 2.2
+			light.omni_range = 4.5
+			light.position.y = 1.2
+			node.add_child(light)
+			_put_beam(node)
+			add_child(node)
+			_parcels[spot] = node
+	for spot: Vector2 in _parcels.keys():
+		_parcels[spot].rotation.y += 0.01
+		_parcels[spot].position.y = 0.45 + sin(_time * 3.0) * 0.08
+		if spot not in sim.parcels:
+			_chunks(to_3d(spot, 0.6), Color("#ffe27a"), 22, 5.0, 0.6, 0.12)
+			_parcels[spot].queue_free()
+			_parcels.erase(spot)
+
+
+func _put_beam(node: Node3D) -> void:
+	var beam := MeshInstance3D.new()
+	beam.mesh = HeroBody._cone(0.28, 0.02, 3.4, 8)
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	look.albedo_color = Color("#ffd27a", 0.25)
+	beam.material_override = look
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beam.position.y = 1.9
+	node.add_child(beam)
 
 
 func handle(event: Dictionary) -> void:

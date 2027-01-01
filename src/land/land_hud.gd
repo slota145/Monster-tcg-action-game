@@ -47,6 +47,16 @@ func radius(button: int) -> float:
 	return ([88.0, 58.0, 54.0] if touch else [46.0, 42.0, 42.0])[button]
 
 
+var _said := ""
+var _said_at := 0
+
+
+## A short message in the middle of the top.
+func say(words: String) -> void:
+	_said = words
+	_said_at = Time.get_ticks_msec()
+
+
 func release_all() -> void:
 	_stick_finger = -1
 	_lantern_finger = -1
@@ -111,6 +121,9 @@ func _draw() -> void:
 	if sim == null or not active:
 		return
 	_draw_hint()
+	_draw_said()
+	for parcel: Vector2 in sim.parcels:
+		_draw_parcel(parcel)
 	for c: LandSim.Creature in sim.creatures:
 		if c.here():
 			_draw_creature(c)
@@ -131,10 +144,8 @@ func _draw_creature(c: LandSim.Creature) -> void:
 	var at := _screen(c.at, 2.9 if not c.wisp else 2.1)
 	var box := Rect2(46.0, 110.0, size.x - 92.0, size.y - 156.0)
 	if not Rect2(Vector2.ZERO, size).grow(-20.0).has_point(at):  # an echo calls from behind the edge of the screen
-		var middle := box.get_center()
-		var way := (at - middle).normalized()
-		var k := minf((box.size.x * 0.5) / maxf(absf(way.x), 0.01), (box.size.y * 0.5) / maxf(absf(way.y), 0.01))
-		var edge := middle + way * k
+		var way := (at - box.get_center()).normalized()
+		var edge := _edge(box, way)
 		var side := way.orthogonal()
 		draw_circle(edge, 17.0, Color(UiTheme.NIGHT, 0.7))
 		draw_colored_polygon([edge + way * 15.0, edge - way * 7.0 + side * 10.0, edge - way * 7.0 - side * 10.0], color)
@@ -161,6 +172,29 @@ func _draw_creature(c: LandSim.Creature) -> void:
 		var bar := Rect2(at.x - 36.0, at.y + 32.0, 72.0, 8.0)
 		draw_rect(bar.grow(2), Color(UiTheme.NIGHT, 0.85))
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * c.alert, bar.size.y)), Color("#ffd060").lerp(Color("#ff4a3c"), c.alert))
+
+
+func _edge(box: Rect2, way: Vector2) -> Vector2:
+	return box.get_center() + way * minf((box.size.x * 0.5) / maxf(absf(way.x), 0.01), (box.size.y * 0.5) / maxf(absf(way.y), 0.01))
+
+
+## Behind the edge of the screen: a small parcel on that side.
+func _draw_parcel(parcel: Vector2) -> void:
+	var at := _screen(parcel, 0.8)
+	if Rect2(Vector2.ZERO, size).grow(-20.0).has_point(at):
+		return
+	var box := Rect2(46.0, 110.0, size.x - 92.0, size.y - 156.0)
+	var edge := _edge(box, (at - box.get_center()).normalized())
+	draw_circle(edge, 17.0, Color(UiTheme.NIGHT, 0.7))
+	draw_rect(Rect2(edge - Vector2(9, 7), Vector2(18, 15)), Color("#e0b070"))
+	draw_line(edge + Vector2(0, -7), edge + Vector2(0, 8), Color("#6a4020"), 3.0)
+	draw_line(edge + Vector2(-9, 0), edge + Vector2(9, 0), Color("#6a4020"), 3.0)
+
+
+func _draw_said() -> void:
+	var ago := Time.get_ticks_msec() - _said_at
+	if _said and ago < 2600:
+		_words(UiTheme.TITLE_FONT, Vector2(0, _free.y + 128.0), _said, 34, Color(UiTheme.GOLD, minf(1.0, (2600 - ago) / 400.0)), size.x)
 
 
 ## The name of the nearest creature and what is known about it.

@@ -114,6 +114,11 @@ func _news() -> void:
 			"alarm": UiSound.play("alarm")
 			"giggle": UiSound.play("alarm")
 			"stomp": UiSound.play("burst")
+			"parcel":
+				Guests.found(Session.game)
+				Session.save()
+				UiSound.play("coins")
+				hud.say(Lang.t("Paczka Fulmiego! Masz już: %d") % Guests.parcels(Session.game))
 			"lamp": UiSound.play("shield")
 			"dark": UiSound.play("tap")
 			"bait": UiSound.play("throw")
@@ -130,47 +135,9 @@ func _show_prize() -> void:
 	if _prize or _prizes.is_empty():
 		return
 	var result: Dictionary = _prizes.pop_front()
-	var card := Cards.get_card(result["id"])
-	var box := VBoxContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var picture := CardView.new(card, 270.0)
-	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	if card.type == Cards.Type.HERO:
-		picture.level = result["level"]
-	box.add_child(picture)
-	var words := UiTheme.title(prize_words(result), 38)
-	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	words.add_theme_color_override("font_outline_color", UiTheme.NIGHT)
-	words.add_theme_constant_override("outline_size", 12)
-	box.add_child(words)
-	add_child(box)
-	_prize = box
-	box.reset_size()
-	box.position = Vector2((size.x - box.size.x) * 0.5, 100.0)
-	box.pivot_offset = box.size * 0.5
-	var fresh: bool = not (result["news"] as Array).is_empty()
-	if fresh:  # a new card shows its back first
-		words.modulate.a = 0.0
-		words.create_tween().tween_property(words, "modulate:a", 1.0, 0.25).set_delay(0.75)
-		picture.turn_over(0.45)
-	box.scale = Vector2.ONE * 0.2
-	var tween := box.create_tween()
-	tween.tween_property(box, "scale", Vector2.ONE, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tween.tween_interval(2.5 if fresh else 1.9)
-	tween.tween_property(box, "modulate:a", 0.0, 0.3)
-	tween.tween_callback(func() -> void:
-		box.queue_free()
-		_prize = null)
-
-
-static func prize_words(result: Dictionary) -> String:
-	var news: Array = result["news"]
-	if not news.is_empty():
-		return Lang.t("Nowy bohater i %d %s!") % [news.size() - 1, Lang.t("karty") if news.size() < 6 else Lang.t("kart")] if Cards.get_card(result["id"]).type == Cards.Type.HERO and news.size() > 1 else Lang.t("Nowa karta!")
-	if result["risen"]:
-		return Lang.t("Poziom %d!") % result["level"]
-	return Lang.t("Najwyższy poziom") if result["level"] >= Collection.TOP_LEVEL else Lang.t("Echo mocniejsze")
+	_prize = Prize.new(result)
+	_prize.tree_exited.connect(func() -> void: _prize = null)
+	add_child(_prize)
 
 
 func _welcome() -> void:
@@ -242,7 +209,7 @@ func ask_home() -> void:
 	if trip.caught.is_empty():
 		window.body.add_child(UiTheme.label(Lang.t("Tym razem nic. Echa jeszcze się z Ciebie śmieją."), 23, UiTheme.SOFT))
 	for result: Dictionary in trip.caught:
-		window.body.add_child(UiTheme.label("%s: %s" % [Cards.get_card(result["id"]).title, prize_words(result)], 24))
+		window.body.add_child(UiTheme.label("%s: %s" % [Cards.get_card(result["id"]).title, Prize.words(result)], 24))
 	if trip.earned:
 		window.body.add_child(UiTheme.label(Lang.t("Zarobione iskierki: %d") % trip.earned, 24, UiTheme.GOLD))
 	var b := UiTheme.button(Lang.t("Wracam na targ"), true)

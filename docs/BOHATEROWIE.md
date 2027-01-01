@@ -1,6 +1,6 @@
 # Bohaterowie: pasywki, kombinacje i rzadkości
 
-Plan, jeszcze niewdrożony w grze. „Ustalone” = decyzja autora. „Propozycja” = szczegóły do sprawdzenia w praniu.
+Pasywki całej dziewiątki, karty unikalne i nowa trójka są w grze. Reszta to plan. „Ustalone” = decyzja autora. „Propozycja” = szczegóły do sprawdzenia w praniu.
 
 ## Ustalone
 
@@ -47,42 +47,61 @@ Zasady (propozycja):
   Cel: legendarny wygrywa ze zwykłym najwyżej o kilka procent częściej niż połowę walk.
 - Testy balansu sprawdzają różne zestawy kart, nie tylko startowe. `battle_ai.gd` musi umieć grać pasywką i przeciw niej.
 
-## Karty unikalne (propozycja szczegółów)
+## Karty unikalne
 
-- Docelowo każdy bohater ma jedną unikalną umiejętność, a epicki i legendarny także unikalną supermoc.
-  Do zrobienia: po umiejętności dla Velmo, Ignika, Boldruma, Squalii, Perloka i Lumoth, obie karty dla Ashorna.
-- Przychodzi razem z bohaterem i ma jego poziom. Nie ma jej na straganie ani w nagrodach.
+W grze (`owner` w `cards.gd`):
+
+- Przychodzi razem z bohaterem. Nie ma jej na straganie, w dolinie ani w nagrodach. Na karcie widać, czyja jest.
 - Zakładanie nie jest obowiązkowe. Nie jest silniejsza od innych kart, tylko lepiej pasuje do pasywki.
+- Docelowo każdy bohater ma jedną unikalną umiejętność, a epicki i legendarny także unikalną supermoc.
+
+Pomysły na brakujące (propozycje, autor jeszcze ich nie zatwierdził; obrazki na wspólnym arkuszu w `docs/NOWI_PROMPTY.md`):
+
+| Bohater | Karta | Działanie |
+|---|---|---|
+| Ignik | Gorąca głowa | zostawia na ziemi koronę z ognia: pali wokół i strzela iskrami |
+| Boldrum | Kamienny kumpel | mały głaz chodzi za nim (więc zawsze stoi „przy skale”) i skacze na wroga |
+| Squalia | Wietrzna sfora | dwie bestie z wiatru biegną przodem |
+| Perlok | Wielkie szczypce | wodne szczypce łapią wroga i leczą |
+| Lumoth | Do światła! | latarnia z ćmimi skrzydłami przyciąga wroga |
+| Ashorn | umiejętność i supermoc | do wymyślenia |
+
+- „To chyba Twoje?” (Velmo) ma na razie wycinek z jego własnej karty. Gdy przyjdzie arkusz, usuń `art/karty/to_chyba_twoje.jpg`
+  (ma pierwszeństwo przed arkuszem) i uruchom `tools/make_cards.py`.
 
 ## Kto jest kim
 
-Podział na rzadkości i nowa trójka są ustalone. Pasywki obecnej szóstki to propozycje.
+Podział na rzadkości i nowa trójka są ustalone. Nazwy i liczby pasywek pierwszej szóstki to propozycje, już w grze.
 
 | Bohater | Żywioły | Rzadkość | Pasywka |
 |---|---|---|---|
-| Ignik | ogień | zwykła | do wymyślenia: liczba z warunkiem |
-| Boldrum | ziemia | zwykła | obrywa słabiej, gdy stoi przy skale |
-| Squalia | powietrze | rzadka | unik po trafieniu umiejętnością odnawia się dużo szybciej |
-| Perlok | woda | rzadka | nadmiar leczenia zamienia się w tarczę |
-| Lumoth | światło | rzadka | im dalej jest wróg, tym mocniej razi |
-| Ashorn | ogień + ciemność (Popiół) | epicka | raz na walkę wstaje z popiołów z resztką życia |
+| Ignik | ogień | zwykła | Dolewanie oliwy: zwykły atak boli o 25% mocniej kogoś, kto się pali |
+| Boldrum | ziemia | zwykła | Plecy z kamienia: przy skale obrywa o jedną czwartą słabiej |
+| Squalia | powietrze | rzadka | Drugi wiatr: trafienie umiejętnością skraca czekanie na unik o 2 s |
+| Perlok | woda | rzadka | Z górką: nadmiar leczenia zamienia się w tarczę |
+| Lumoth | światło | rzadka | Dalekowidz: im dalej jest wróg, tym mocniej razi (do 15%) |
+| Ashorn | ogień + ciemność (Popiół) | epicka | Jeszcze nie popiół: raz na walkę wstaje z resztką życia |
 | **Velmo** | ciemność | rzadka | Kieszonkowiec (niżej) |
 | **Fulmi** | ogień + powietrze (Grom) | epicka | Paczka pod drzwi (niżej) |
 | **Kettlo** | ogień + woda (Para) | legendarna, pierwsza w grze | Zagotowało się! (niżej) |
 
+Liczby i opisy pasywek: `src/battle/passives.gd`, działanie w `battle_sim.gd`, obraz w `fx/hero_effects.gd`, testy w `tests/test_passives.gd`.
+
 - Wybuch po trafieniu wroga stojącego w ogniu (dawny pomysł dla Ignika) czeka na rzadszego bohatera.
 - Później przydadzą się też zwykli bohaterowie dwukolorowi, żeby karty dwużywiołowe nie były tylko dla rzadkich.
-- Kolejność (propozycja): najpierw trójka nowych i pasywki obecnej szóstki, w drugiej fali Natura (dzika istota)
+- Kolejność (propozycja): po trójce nowych (już jest) druga fala to Natura (dzika istota)
   i Zmierzch (dziecko Lumeni i Umbrin, niechciane przez żadną stronę), potem Lawa, Lód i Kryształ.
 
 ## Nowa trójka
 
-Zaakceptowana przez autora. Liczby to punkt wyjścia do testów balansu. Obrazki: `docs/NOWI_PROMPTY.md`.
+Zaakceptowana przez autora. Już w grze. Obrazki: `docs/NOWI_PROMPTY.md`.
+Stoją na targu (`src/market/guests.gd`) i sami oddają echo, każdy za coś innego (propozycja, do oceny w graniu):
+Velmo sprzedaje je za iskierki, Fulmi chce trzech paczek zgubionych w dolinie, Kettlo trzeba pokonać w pojedynku.
 
 **Velmo** (`velmo`): Umbrin, handlarz sekretów w porcelanowej masce. Krąży blisko wroga i psuje mu plany.
 
 - Pasywka „Kieszonkowiec”: trafienie umiejętnością kradnie sekundę. Wróg czeka na swoją o 1 s dłużej, Velmo o 1 s krócej.
-- Karty: cztery obecne umiejętności ciemności i Zaćmienie. Brakuje mu karty unikalnej.
+- Umiejętność „To chyba Twoje?” (`to_chyba_twoje`): zegarek pod nogi wroga, wybucha tym mocniej, im więcej sekund ukradł.
 
 **Fulmi** (`fulmi`): goniec, dziecko Embari i Averi, rozwozi pioruny. Ciągły ruch i ustawianie wroga na linii.
 

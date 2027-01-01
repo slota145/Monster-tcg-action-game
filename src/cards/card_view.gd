@@ -13,6 +13,7 @@ const FRAMES: Dictionary[Elements.Kind, String] = {
 const NEARER: Dictionary[StringName, Rect2] = {
 	&"iskrak": Rect2(0.17, 0.0, 0.74, 0.74), &"glazomir": Rect2(0.12, 0.09, 0.76, 0.76), &"szkwalia": Rect2(0.05, 0.07, 0.7, 0.7),
 	&"perlosz": Rect2(0.07, 0.04, 0.82, 0.82), &"switka": Rect2(0.12, 0.03, 0.76, 0.76), &"zgliszcz": Rect2(0.15, 0.0, 0.66, 0.66),
+	&"velmo": Rect2(0.19, 0.04, 0.68, 0.68), &"fulmi": Rect2(0.12, 0.03, 0.78, 0.78), &"kettlo": Rect2(0.08, 0.02, 0.86, 0.86),
 }
 ## The picture of a frame is bigger than the card, because ornaments stick out.
 const FRAME_BOX := Rect2(-6.7, -3.94, 163.4, 217.88)
@@ -145,7 +146,7 @@ func _draw() -> void:
 	while big > 12 and UiTheme.TITLE_FONT.get_string_size(card.title, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > 122.0:
 		big -= 1
 	_text(card.title, Vector2(0, 169), big, Color.WHITE, UiTheme.TITLE_FONT)
-	_text(Lang.t(Cards.TYPE_NAMES[card.type]), Vector2(0, 183), 13, UiTheme.SOFT)
+	_text(Lang.t(Cards.TYPE_NAMES[card.type]) + ("  •  " + Heroes.get_hero(card.owner).title if card.owner else ""), Vector2(0, 183), 13, UiTheme.SOFT)
 	# flames of rarity, signs of elements and the level
 	var flames := card.rarity + 1
 	for i: int in flames:

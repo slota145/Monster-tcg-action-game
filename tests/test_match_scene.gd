@@ -15,7 +15,7 @@ func run() -> void:
 	root.size = Vector2i(1280, 720)
 	change_scene_to_file("res://scenes/market.tscn")
 	await wait_frames(4)
-	_press("Moje karty  (16 / 43)")
+	_press("Moje karty  (16 / %d)" % Cards.all().size())
 	await wait_frames(4)
 	check(current_scene.name == "Cards", "the market leads to the cards")
 	current_scene.call("choose", 0, 1)
@@ -79,6 +79,7 @@ func _round(hero: int, winner: int) -> void:
 	var sim: Variant = battle.get("sim")
 	var loser: Variant = battle.get("foe" if winner == 0 else "me")
 	loser.health = 1.0
+	loser.risen = true  # Ashorn would get up
 	loser.safe = 0.0
 	loser.shield = 0.0
 	sim.call("_lose", loser, 5.0)

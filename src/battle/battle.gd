@@ -7,6 +7,11 @@ const LEAD_IN := 1.9
 const VOICES: Dictionary[Elements.Kind, String] = {Elements.Kind.FIRE: "fire", Elements.Kind.EARTH: "earth", Elements.Kind.AIR: "air",
 	Elements.Kind.WATER: "water", Elements.Kind.LIGHT: "lumen", Elements.Kind.DARK: "dark"}
 
+## Unique cards (and not only the element) decide how these sound.
+const OWN_SOUNDS: Dictionary[Skill.Trick, String] = {Skill.Trick.EXPRESS: "thunder", Skill.Trick.BILL: "thunder", Skill.Trick.CLOUD: "steam", Skill.Trick.WATCH: "stolen"}
+## What passives play.
+const PASSIVE_SOUNDS: Dictionary[Passives.Kind, String] = {Passives.Kind.PARCELS: "thunder", Passives.Kind.POCKET: "stolen", Passives.Kind.RISE: "rise", Passives.Kind.KETTLE: "boil"}
+
 static var mine: Heroes.Hero
 static var theirs: Heroes.Hero
 static var arena: StringName = &"plac"
@@ -15,6 +20,8 @@ static var level := BattleAi.Level.NORMAL
 static var places := Vector2i(-1, -1)
 ## A duel met on an expedition: the result goes to Expedition.current.
 static var for_trip := false
+## A duel with somebody from the market (guests.gd); the echo is given after a victory.
+static var for_guest: StringName = &""
 
 var sim := BattleSim.new(arena)
 var me: BattleSim.Fighter
@@ -130,7 +137,7 @@ func _steer() -> void:
 	elif hud.firing or tapped:
 		var by_hand := hud.aiming == 0 and hud.aim.length() > BattleHud.DEAD
 		if sim.ready(me, 0):
-			sim.cast(me, 0, hud.aim if by_hand else auto_aim(me.hero.skills[0]))
+			sim.cast(me, 0, hud.aim if by_hand else auto_aim(me.skill(0)))
 
 
 func _news() -> void:
@@ -143,7 +150,10 @@ func _news() -> void:
 				UiSound.play("ultimate")
 			"release":
 				var skill: Skill = event["skill"]
-				if not VOICES.has(skill.element):
+				if OWN_SOUNDS.has(skill.trick):
+					if skill.trick != Skill.Trick.BILL:
+						UiSound.play(OWN_SOUNDS[skill.trick])
+				elif not VOICES.has(skill.element):
 					UiSound.play("swing")
 				else:
 					UiSound.play(("cast_%s" if skill.card else "shot_%s") % VOICES[skill.element])
@@ -161,7 +171,9 @@ func _news() -> void:
 			"blast":
 				var skill: Skill = event["skill"]
 				var many := skill.kind in [Skill.Kind.LINE, Skill.Kind.RAIN]
-				if not VOICES.has(skill.element):
+				if skill.trick == Skill.Trick.BILL:
+					UiSound.play("thunder", -2.0)
+				elif not VOICES.has(skill.element):
 					UiSound.play("burst")
 				else:
 					UiSound.play(("boom_%s" if skill.ultimate else "blast_%s") % VOICES[skill.element], -4.0 if many else 0.0)
@@ -181,6 +193,18 @@ func _news() -> void:
 				UiSound.play("stun", -3.0)
 			"finale":
 				UiSound.play("boom_air")
+			"current":
+				UiSound.play("thunder", -5.0, 1.25)
+			"stolen":
+				UiSound.play("stolen", -2.0)
+			"rise":
+				_feel.hit(Impact.Weight.HEAVY)
+				UiSound.play("rise")
+			"boil":
+				_say(Lang.t(Passives.TITLES[Passives.Kind.KETTLE]), 1.0, Color("#ff9a40"))
+				UiSound.play("boil")
+			"cool":
+				UiSound.play("steam")
 			"over":
 				hud.active = false
 				hud.release_all()
@@ -199,7 +223,13 @@ static func sounds(fighters: Array[BattleSim.Fighter]) -> Array[String]:
 	var list: Array[String] = ["hit_none", "heavy", "huge", "ko", "block", "slam", "stun", "rock_break", "deflect", "dodge", "shield_up", "ultimate", "swing", "burst", "win", "lose", "blast_earth", "blast_lumen", "boom_air"]
 	for f: BattleSim.Fighter in fighters:
 		list.append("hurt_%s" % f.hero.id)
+		if PASSIVE_SOUNDS.has(f.hero.passive):
+			list.append(PASSIVE_SOUNDS[f.hero.passive])
+		if f.hero.giant:
+			list.append("steam")
 		for skill: Skill in f.hero.skills:
+			if OWN_SOUNDS.has(skill.trick) and OWN_SOUNDS[skill.trick] not in list:
+				list.append(OWN_SOUNDS[skill.trick])
 			if VOICES.has(skill.element):
 				for kind: String in ["hit_", "cast_", "shot_", "blast_", "boom_"]:
 					if kind + VOICES[skill.element] not in list:
@@ -244,7 +274,7 @@ func _on_used(slot: int, aim: Vector2, by_hand: bool) -> void:
 	if slot == BattleSim.DODGE:
 		sim.cast(me, slot, aim if aim.length() > 0.1 else me.facing)
 		return
-	var skill := me.hero.skills[slot]
+	var skill := me.skill(slot)
 	sim.cast(me, slot, aim * (skill.reach if skill.is_placed() else 1.0) if by_hand else auto_aim(skill))
 
 
@@ -256,10 +286,10 @@ func _show_aim() -> void:
 	if not hud.active or view.picture > 0.0:
 		view.show_aim(null, Vector2.ZERO)
 	elif hud.aiming >= 0:
-		var skill := me.hero.skills[hud.aiming]
+		var skill := me.skill(hud.aiming)
 		view.show_aim(skill, hud.aim * (skill.reach if skill.is_placed() else 1.0))
 	elif not hud.touch and _mouse_seen:
-		view.show_aim(me.hero.skills[0], _mouse_aim())
+		view.show_aim(me.skill(0), _mouse_aim())
 	else:
 		view.show_aim(null, Vector2.ZERO)
 
@@ -295,7 +325,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if slot == 5:
 			sim.cast(me, BattleSim.DODGE, me.move if me.move.length() > 0.1 else _mouse_aim())
 		elif slot > 0:
-			sim.cast(me, slot, _mouse_aim() if _mouse_seen else auto_aim(me.hero.skills[slot]))
+			sim.cast(me, slot, _mouse_aim() if _mouse_seen else auto_aim(me.skill(slot)))
 
 
 func _say(words: String, seconds: float, color := UiTheme.GOLD) -> void:
@@ -321,6 +351,8 @@ func pause() -> void:
 		_add(window, Lang.t("Poddaję rundę"), func() -> void: _to_match(1))
 	elif in_trip():
 		_add(window, Lang.t("Poddaję się"), func() -> void: _to_trip(1))
+	elif for_guest:
+		_add(window, Lang.t("Poddaję się"), func() -> void: _to_guest(1))
 	else:
 		_add(window, Lang.t("Od nowa"), again)
 		_add(window, Lang.t("Poddaję się"), leave)
@@ -330,14 +362,14 @@ func pause() -> void:
 func _finish() -> void:
 	_finished = true
 	var won := sim.winner == me.team
-	if not in_match() and not in_trip() and not Session.game.is_empty():
+	if not in_match() and not in_trip() and not for_guest and not Session.game.is_empty():
 		var key := "wins" if won else ("losses" if sim.winner >= 0 else "draws")
 		Session.game[key] = int(Session.game.get(key, 0)) + 1
 		Session.save()
 	var window := WindowPanel.new(Lang.t("Remis") if sim.winner < 0 else (Lang.t("Zwycięstwo!") if won else Lang.t("Porażka")), 560.0)
 	var words := Lang.t("Walka trwała %d s. Zostało Ci %d%% zdrowia.") % [roundi(sim.time), ceili(me.part() * 100.0)]
 	window.body.add_child(UiTheme.label(words, 22, UiTheme.SOFT))
-	if in_match() or in_trip():
+	if in_match() or in_trip() or for_guest:
 		_add(window, Lang.t("Dalej"), leave).theme_type_variation = "Gold"
 	else:
 		_add(window, Lang.t("Jeszcze raz"), again).theme_type_variation = "Gold"
@@ -379,6 +411,14 @@ func _to_trip(winner: int) -> void:
 	get_tree().change_scene_to_file(Session.LAND)
 
 
+func _to_guest(winner: int) -> void:
+	Guests.won = Guests.take(Session.game, for_guest) if winner == 0 else {}
+	Guests.back = true
+	for_guest = &""
+	Session.save()
+	get_tree().change_scene_to_file(Session.MARKET)
+
+
 func _to_match(winner: int) -> void:
 	DuelMatch.current.record(places.x, places.y, winner)
 	if winner == 0:
@@ -395,6 +435,9 @@ func leave() -> void:
 		return
 	if in_trip():
 		_to_trip(sim.winner)
+		return
+	if for_guest:
+		_to_guest(sim.winner)
 		return
 	get_tree().change_scene_to_file(Session.MARKET)
 

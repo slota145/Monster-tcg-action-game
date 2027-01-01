@@ -76,7 +76,7 @@ func _screens(code: String) -> void:
 		await wait_frames(4)
 		_look(scene, code)
 		if scene == "market":
-			for window: String in ["ui/arena_window", "ui/settings_window", "ui/saves_window", "ui/new_game_window", "market/stall_window", "market/tailor_window", "market/errands_window", "market/rivals_window"]:
+			for window: String in ["ui/arena_window", "ui/settings_window", "ui/saves_window", "ui/new_game_window", "market/stall_window", "market/tailor_window", "market/errands_window", "market/rivals_window", "market/guests_window"]:
 				current_scene.call("open", (load("res://src/%s.gd" % window) as GDScript).new())
 				await wait_frames(2)
 				_look(window, code)
@@ -115,7 +115,7 @@ func _texts() -> Dictionary[String, String]:
 	var out: Dictionary[String, String] = {}
 	var called := RegEx.create_from_string("Lang\\.t\\(\"((?:[^\"\\\\]|\\\\.)*)\"")
 	var written := RegEx.create_from_string("([&^$]?)\"((?:[^\"\\\\]|\\\\.)*)\"")
-	var data: Array[String] = ["heroes.gd", "cards.gd", "arenas.gd", "rivals.gd", "trade.gd", "elements.gd"]
+	var data: Array[String] = ["heroes.gd", "cards.gd", "arenas.gd", "rivals.gd", "trade.gd", "elements.gd", "passives.gd"]
 	for place: String in PLACES:
 		for file: String in DirAccess.get_files_at("res://src/" + place):
 			if not file.ends_with(".gd") or file == "updater.gd":

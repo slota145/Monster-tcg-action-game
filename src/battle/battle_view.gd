@@ -1,15 +1,18 @@
 class_name BattleView
-extends SkillEffects
+extends HeroEffects
 ## Shows a BattleSim: the arena, heroes, shots and effects, and the camera above. Never changes the fight.
 
 const TILT := deg_to_rad(56.0)
 const NEAR := 15.5
 const PICTURE_SECONDS := 1.35
+const GIANT := &"kettlo_olbrzym"
 enum Lane { HURT, HEAL, WORDS, TICK }
 
 ## The fighter of the player: the camera and bushes work for them.
 var me: BattleSim.Fighter
 var bodies: Array[HeroBody] = []
+## The other look of those who change (the giant from the kettle).
+var _others: Dictionary[int, HeroBody] = {}
 ## Real seconds of the picture of an ultimate that are left; the fight waits.
 var picture := 0.0
 var _picture_of: BattleSim.Fighter
@@ -69,6 +72,12 @@ func _ready() -> void:
 		body.rotation.y = -f.facing.angle()
 		add_child(body)
 		bodies.append(body)
+		if f.hero.giant:
+			var giant := HeroBody.new(f.hero, Color.WHITE, Color.WHITE, GIANT)
+			giant.visible = false
+			add_child(giant)
+			_steam(giant, 0.5, 14, 0.5).emitting = false
+			_others[f.id] = giant
 	_me_ring = _mark(0.95, Color("#8fffd0"), 0)
 	_me_ring.position.y = 0.04
 	add_child(_me_ring)
@@ -116,7 +125,7 @@ func show_state(delta: float, part: float, real := delta) -> void:
 	_me_ring.position = to_3d(me.before.lerp(me.at, part), 0.04)
 	_me_ring.visible = me.alive()
 	_mark_rocks()
-	var hidden := false
+	var hidden := sim.in_steam(me)
 	for bush: Vector3 in sim.bushes:
 		hidden = hidden or me.at.distance_to(Vector2(bush.x, bush.y)) < bush.z
 	bodies[me.id].fade(0.45 if hidden else 0.0)
@@ -124,6 +133,10 @@ func show_state(delta: float, part: float, real := delta) -> void:
 	_show_zones()
 	_show_pools()
 	_show_marks()
+	_show_parcels(sim.parcels, _time)
+	for f: BattleSim.Fighter in sim.fighters:
+		var oil := sim.fighters.any(func(o: BattleSim.Fighter) -> bool: return o.team != f.team and o.has(Passives.Kind.OIL))
+		_show_passives(f, bodies[f.id], oil, f.has(Passives.Kind.ROCK) and sim.near_rock(f))
 	_flash.light_energy = maxf(0.0, _flash.light_energy - real * 30.0)
 	_shake = maxf(0.0, _shake - real * 2.6)
 	picture = maxf(0.0, picture - real)
@@ -174,7 +187,7 @@ func appear(f: BattleSim.Fighter) -> void:
 func _mark_rocks() -> void:
 	var near: Array[BattleSim.Rock] = []
 	for slot: int in range(1, 4):
-		if me.hero.skills[slot].trick == Skill.Trick.SHATTER and sim.ready(me, slot) and me.alive():
+		if me.skill(slot).trick == Skill.Trick.SHATTER and sim.ready(me, slot) and me.alive():
 			near = sim.near_rocks(me)
 	while _rock_rings.size() < near.size():
 		var ring := _mark(1.0, Color("#ffc63c"), 0)
@@ -237,7 +250,9 @@ func show_aim(skill: Skill, aim: Vector2) -> void:
 
 
 func _aim_beam(skill: Skill, aim: Vector2) -> void:
-	var path := sim.beam_path(me.at, aim.normalized(), skill.reach, skill.count) if skill and skill.kind == Skill.Kind.BEAM else PackedVector2Array()
+	var path := PackedVector2Array()
+	if skill and skill.kind == Skill.Kind.BEAM:
+		path = sim.express_path(me, aim.normalized(), skill.reach) if skill.trick == Skill.Trick.EXPRESS else sim.beam_path(me.at, aim.normalized(), skill.reach, skill.count)
 	while _aim_ray.size() < path.size() - 1:
 		_aim_ray.append(_put(HeroBody._box(1.0, 0.02, 0.35), _veil(Color("#9fe8ff"), 1.3, 0.55), Vector3.ZERO))
 	for i: int in _aim_ray.size():
@@ -307,6 +322,31 @@ func handle(event: Dictionary) -> void:
 			shake(0.8)
 		"snap":
 			_wall(to_3d(event["at"], 0.1), Elements.COLORS[DARK], float(event["radius"]), 0.6, 1.8, 0.35, 0.4)
+		"current":
+			_bolt(to_3d(event["from"], 0.4), to_3d(event["to"], 1.0), 0.42, 0.3)
+			_flare(to_3d(event["from"], 0.4), BOLT, 1.2, 0.25, 6)
+		"stolen":
+			var o := sim.fighters[event["who"]]
+			if bodies[o.id].visible:
+				_number(o, Lang.t("−1 s"), 46, Color("#c89aff"), Lane.WORDS)
+				_wisps(bodies[o.id], bodies[event["by"]], Color("#ffd768"), 2)
+		"wind":
+			_ring(to_3d(sim.fighters[event["who"]].at, 0.2), Elements.COLORS[AIR], 1.5, 0.35)
+			_bits(AIR, to_3d(sim.fighters[event["who"]].at, 0.3), 8, 4.0, 0.4, 0.15)
+		"spill":
+			_bits(WATER, to_3d(sim.fighters[event["who"]].at, 1.4), 12, 4.0, 0.6, 0.1)
+		"rise":
+			var f := sim.fighters[event["who"]]
+			_rose(bodies[f.id])
+			_number(f, Lang.t("Jeszcze nie popiół!"), 58, EMBER, Lane.WORDS)
+			shake(0.6)
+		"boil":
+			_change(event["who"])
+			_boiled(bodies[event["who"]])
+			shake(0.7)
+		"cool":
+			_cooled(bodies[event["who"]])
+			_change(event["who"])
 		"rock_up":
 			var rock: BattleSim.Rock = event["rock"]
 			_rock(rock)
@@ -334,6 +374,23 @@ func handle(event: Dictionary) -> void:
 			_fresh = true
 			_chunks(to_3d(f.at, 1.0), f.hero.color(), 40, 6.0, 1.6, 0.16)
 			shake(0.7)
+
+
+## The giant comes out of the kettle, or goes back.
+func _change(who: int) -> void:
+	var now := _others[who]
+	var old := bodies[who]
+	_others[who] = old
+	bodies[who] = now
+	now.position = old.position
+	now.rotation = old.rotation
+	now.visible = old.visible
+	old.visible = false
+	for look: HeroBody in [now, old]:
+		for steam: Node in look.find_children("*", "CPUParticles3D", false, false):
+			(steam as CPUParticles3D).emitting = look == now
+	now.scale = Vector3.ONE * 0.4
+	now.create_tween().tween_property(now, "scale", Vector3.ONE, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 
 
 func _released(f: BattleSim.Fighter, skill: Skill, way: Vector2) -> void:
@@ -627,6 +684,8 @@ func _zone_body(zone: BattleSim.Zone, mine: bool) -> MeshInstance3D:
 		_storm(mark, zone.radius)
 	elif (zone.skill.ultimate and zone.skill.kind == Skill.Kind.BLAST) or zone.skill.kind == Skill.Kind.RAIN:
 		_falling(zone.at, zone.skill, zone.total)
+	elif zone.skill.trick == Skill.Trick.WATCH:
+		_watch(mark, 0.62, zone.total)
 	elif zone.skill.trick == Skill.Trick.STICK:
 		var feather := Props.feather()
 		feather.position.y = 0.75

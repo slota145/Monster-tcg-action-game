@@ -42,14 +42,14 @@ static func all() -> Array[Rival]:
 				"I co? Mewy miały rację. Jak zwykle.", "Zmieniam mewy. Te są zepsute."),
 			Rival.new(&"cesia", "Cesia od Lamp", [&"switka", &"iskrak", &"perlosz"], "Tylko nie zgaś mi latarni, dobrze?",
 				"Ojej, wygrałam? Przepraszam! Znaczy: hura!", "Ładnie świecisz. Pożyczysz mi trochę?"),
-			Rival.new(&"mruk", "Stary Mruk", [&"glazomir", &"zgliszcz", &"perlosz"], "Hm.", "Hm!", "Hm..."),
-			Rival.new(&"pyl", "Profesor Pył", [&"zgliszcz", &"switka", &"glazomir"], "Według obliczeń wygram. Obliczenia robiłem wczoraj, po obiedzie.",
+			Rival.new(&"mruk", "Stary Mruk", [&"glazomir", &"kettlo", &"perlosz"], "Hm.", "Hm!", "Hm..."),
+			Rival.new(&"pyl", "Profesor Pył", [&"zgliszcz", &"switka", &"velmo"], "Według obliczeń wygram. Obliczenia robiłem wczoraj, po obiedzie.",
 				"Zgadza się co do przecinka.", "Błąd pomiaru. To przez ten obiad."),
 			Rival.new(&"trach", "Bliźniaki Trach", [&"szkwalia", &"glazomir", &"iskrak"], "Jesteśmy dwoje, ale walczymy na zmianę!",
 				"Wygrałam! Nie, to ja wygrałem!", "To była jego kolej! Nie, jej!"),
-			Rival.new(&"jagna", "Jagna Podpałka", [&"iskrak", &"szkwalia", &"zgliszcz"], "Nie martw się, brwi odrastają.",
+			Rival.new(&"jagna", "Jagna Podpałka", [&"iskrak", &"fulmi", &"zgliszcz"], "Nie martw się, brwi odrastają.",
 				"Mówiłam, że będzie gorąco!", "Uff, aż mi grzywka zgasła."),
-			Rival.new(CHAMPION, "Mistrzyni Oktawia", [&"switka", &"zgliszcz", &"szkwalia"], "Przegrałam raz w życiu. To był wtorek.",
+			Rival.new(CHAMPION, "Mistrzyni Oktawia", [&"velmo", &"zgliszcz", &"switka"], "Przegrałam raz w życiu. To był wtorek.",
 				"Wróć, gdy będziesz gotowy na więcej. Albo gotowa. Byle nie we wtorek.", "Który dziś jest? ...Wiedziałam."),
 		]
 	return _all

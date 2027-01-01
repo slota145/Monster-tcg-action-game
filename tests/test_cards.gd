@@ -136,6 +136,9 @@ func _bodies() -> void:
 		&"perlosz": ["claw_l", "claw_r", "leg_0_l", "leg_2_r"],
 		&"switka": ["wing_t_l", "wing_b_r", "arm_l", "fore_low_r", "hang_l", "tail_0"],
 		&"zgliszcz": ["arm_l", "fore_r", "leg_l", "shin_r", "cloth_f"],
+		&"velmo": ["arm_l", "fore_r", "leg_l", "shin_r", "cloth_bl", "float_watch"],
+		&"fulmi": ["arm_l", "fore_r", "leg_l", "shin_r", "hair_0", "float_parcel", "cloth_bs"],
+		&"kettlo": ["arm_l", "fore_r", "leg_l", "shin_r"],
 	}
 	for id: StringName in Heroes.IDS:
 		var sim := BattleSim.new()

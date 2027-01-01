@@ -52,14 +52,15 @@ var _coat: Color
 var _flame: Color
 
 
-func _init(hero: Heroes.Hero, coat := Color("#7a3f5c"), flame := Color("#ffc65a")) -> void:
+func _init(hero: Heroes.Hero, coat := Color("#7a3f5c"), flame := Color("#ffc65a"), model := &"") -> void:
 	_coat = coat
 	_flame = flame
 	_hero = hero
 	add_child(_react)
 	_react.add_child(_tilt)
-	if ResourceLoader.exists(MODELS % hero.id):
-		_take_model(load(MODELS % hero.id) as PackedScene)
+	var file := MODELS % (model if model else hero.id)
+	if ResourceLoader.exists(file):
+		_take_model(load(file) as PackedScene)
 	else:
 		_make_latarnik()
 	_make_aura(hero.level)
@@ -185,6 +186,8 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 	if fighter.shield_skill and _shield.visible:
 		var tint := Elements.COLORS[fighter.shield_skill.element] if fighter.shield_skill.element else Color("#ffd27a")
 		(_shield.material_override as ShaderMaterial).set_shader_parameter("color", tint)
+	elif _shield.visible:  # Passives.SPILL: healing that did not fit
+		(_shield.material_override as ShaderMaterial).set_shader_parameter("color", Elements.COLORS[Elements.Kind.WATER])
 	var rock := _shield.visible and fighter.shield_skill != null and (fighter.shield_skill.element == Elements.Kind.EARTH or (fighter.shield_skill.trick == Skill.Trick.LUCKY and fighter.shield > fighter.shield_skill.damage))
 	_plates.visible = rock
 	_shell.visible = _shield.visible and not rock and fighter.shield_skill != null and fighter.shield_skill.element == Elements.Kind.WATER

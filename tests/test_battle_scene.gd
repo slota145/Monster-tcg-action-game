@@ -101,6 +101,7 @@ func run() -> void:
 	_press("Walczę dalej")
 	await wait_frames(2)
 	foe.health = 1.0
+	foe.risen = true  # Ashorn would get up
 	foe.safe = 0.0
 	foe.shield = 0.0
 	sim.call("_lose", foe, 5.0)
@@ -121,7 +122,7 @@ func run() -> void:
 
 	# every pair of heroes, played to the end with the picture on
 	for a: StringName in Heroes.IDS:
-		for b: StringName in [Heroes.IDS[(Heroes.IDS.find(a) + 1) % 6], Heroes.IDS[(Heroes.IDS.find(a) + 3) % 6]]:
+		for b: StringName in [Heroes.IDS[(Heroes.IDS.find(a) + 1) % Heroes.IDS.size()], Heroes.IDS[(Heroes.IDS.find(a) + 3) % Heroes.IDS.size()]]:
 			var Battle: GDScript = load("res://src/battle/battle.gd")
 			Battle.set("mine", Heroes.get_hero(a))
 			Battle.set("theirs", Heroes.get_hero(b))

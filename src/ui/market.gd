@@ -11,9 +11,14 @@ const PEOPLE: Array[Array] = [
 ## Three of the rivals wait together; who, changes with every visit.
 const RIVALS_AT: Array[Vector3] = [Vector3(3.5, 15.9, 3.9), Vector3(5.0, 15.85, 3.2), Vector3(6.5, 15.75, 2.9)]
 
+## Heroes who give their echo by themselves (guests.gd).
+const GUESTS_AT: Array[Vector3] = [Vector3(-8.7, 15.9, 3.2), Vector3(-7.6, 15.9, 3.6), Vector3(-6.45, 15.9, 3.6)]
+
 var _world := NightWorld.new()
 var _signs := Control.new()
 var _people: Array[Array] = []
+var _guests: Array[HeroBody] = []
+var _idle := BattleSim.Fighter.new()
 var _front := MarginContainer.new()
 var _time := UiTheme.label("", 20, UiTheme.SOFT)
 var _purse := UiTheme.label("", 26, UiTheme.GOLD)
@@ -30,6 +35,7 @@ func _ready() -> void:
 	_signs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_signs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_signs)
+	_idle.health = 1.0
 	_place_people()
 	add_child(_front)
 	_front.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -81,6 +87,9 @@ func _ready() -> void:
 	resized.connect(_fit)
 	_fit()
 	_refresh()
+	if Guests.back:
+		Guests.back = false
+		open(GuestsWindow.new(Guests.won))
 
 
 func _place_people() -> void:
@@ -95,20 +104,24 @@ func _place_people() -> void:
 	for one: Rivals.Rival in Rivals.open_ones(Session.game):
 		here.append(one.id)
 	here.shuffle()
+	_person(Guests.IDS, GUESTS_AT, Lang.t("Goście"), Lang.t("oddają echa"), func() -> WindowPanel: return GuestsWindow.new())
 	_person(here.slice(0, 3), RIVALS_AT, Lang.t("Rywale"), Lang.t("gwiazdki: %d / %d") % [Rivals.all_stars(Session.game), Rivals.all().size() * Rivals.STAGES], func() -> WindowPanel: return RivalsWindow.new())
 
 
 ## People with one sign above them. The sign and the figures can both be tapped.
 func _person(ids: Array[StringName], places: Array, title: String, about: String, window: Callable) -> void:
-	var bodies: Array[Folk] = []
+	var bodies: Array[Node3D] = []
 	for i: int in ids.size():
-		var body := Folk.new(ids[i])
+		var body: Node3D = Folk.new(ids[i]) if Folk.LOOKS.has(ids[i]) else _guest(ids[i])
 		body.rotation.y = deg_to_rad(-100.0 + 12.0 * i)
 		_world.colossus.carry(body, places[i])
 		bodies.append(body)
 	var act := func() -> void:
-		for body: Folk in bodies:
-			body.wave()
+		for body: Node3D in bodies:
+			if body is Folk:
+				(body as Folk).wave()
+			else:
+				(body as HeroBody).strike(0.5, 0.0)
 		open(window.call())
 	var area := Button.new()
 	area.flat = true
@@ -117,7 +130,7 @@ func _person(ids: Array[StringName], places: Array, title: String, about: String
 	area.pressed.connect(act)
 	_signs.add_child(area)
 	var plate := UiTheme.button("%s\n%s" % [title, about])
-	plate.name = String(ids[0]) if ids.size() == 1 else "rywale"
+	plate.name = String(ids[0]) if ids.size() == 1 else ("goscie" if ids == Guests.IDS else "rywale")
 	plate.add_theme_font_size_override("font_size", 20)
 	for state: String in ["normal", "hover", "pressed"]:
 		plate.add_theme_stylebox_override(state, UiTheme.box(Color(UiTheme.NIGHT, 0.82), UiTheme.GOLD if state != "normal" else UiTheme.LINE, 2, 12, Vector2(14, 4)))
@@ -126,13 +139,22 @@ func _person(ids: Array[StringName], places: Array, title: String, about: String
 	_people.append([bodies, plate, area])
 
 
-func _process(_delta: float) -> void:
+func _guest(id: StringName) -> HeroBody:
+	var body := HeroBody.new(Heroes.get_hero(id))
+	_guests.append(body)
+	return body
+
+
+func _process(delta: float) -> void:
+	for body: HeroBody in _guests:  # they only stand and breathe
+		_idle.facing = Vector2.from_angle(-body.rotation.y)
+		body.animate(delta, _idle, Vector2.ZERO)
 	_time.text = SavesWindow.play_time(float(Session.game.get("seconds", 0.0)))
 	for one: Array in _people:
 		var box := Rect2()
 		var first := true
-		for body: Folk in one[0]:
-			var tall := body.scale.y
+		for body: Node3D in one[0]:
+			var tall := body.scale.y if body is Folk else 1.0
 			var low := _world.on_screen(body.global_position)
 			var high := _world.on_screen(body.global_position + Vector3.UP * 2.1 * tall)
 			var wide := absf(low.y - high.y) * 0.3

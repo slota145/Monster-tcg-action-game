@@ -27,6 +27,8 @@ Pilnuje tego `tests/test_skills.gd`.
 - **Ciemność:** Szpon kradnie szybkość. Kolec odsyła życie. Studnia to pułapka (najwyżej dwie naraz).
   Krok w cień wychodzi za plecami. Zaćmienie ściąga przed uderzeniem.
 - **Neutralne:** Echo leci dwa razy. Zryw taranuje i pcha. Łyk z targu daje losowy prezent. Głos Kolosa to trzy kręgi.
+- **Unikalne** (tylko ich bohater): Ekspres skacze przez paczki. Burza za pobraniem dokłada piorun za każdą paczkę.
+  Gwizdek to chmura, w której nie widać Kettlo. Wrzątek to pięści olbrzyma. „To chyba Twoje?” oddaje skradzione sekundy.
 
 ## Zasady wspólne
 

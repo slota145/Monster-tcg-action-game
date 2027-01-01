@@ -14,7 +14,7 @@ func _ready() -> void:
 	if args[2] not in ["menu_first", "new_game"]:
 		for player: String in ["Zdzisia", "Kapitan Mewa"]:
 			Session.start_new(player)
-		if args[2] not in ["market", "arena", "cards", "versus", "reward", "levels", "stall", "tailor", "errands", "rivals"] and not args[2].begins_with("land"):
+		if args[2] not in ["market", "arena", "cards", "versus", "reward", "levels", "stall", "tailor", "errands", "rivals", "guests"] and not args[2].begins_with("land"):
 			Session.game = {}
 	var fight := args[2].begins_with("fight")
 	if args[2] in ["versus", "reward"]:
@@ -31,12 +31,12 @@ func _ready() -> void:
 	if args[2].begins_with("land"):
 		_trip(args[2])
 	if args[2] == "cards":
-		for id: StringName in [&"zgliszcz", &"switka", &"perlosz", &"krag_ognia", &"mlot_dzwonnika", &"echo", &"lyk_z_targu"]:
+		for id: StringName in [&"velmo", &"fulmi", &"kettlo", &"zgliszcz", &"switka", &"perlosz", &"krag_ognia", &"mlot_dzwonnika", &"echo", &"lyk_z_targu"]:
 			Collection.add(Session.game, id)
 		Collection.set_hero(Session.game, 0, &"zgliszcz")
-		Collection.set_hero(Session.game, 1, &"perlosz")
-		Collection.set_hero(Session.game, 2, &"switka")
-	var places := {"market": Session.MARKET, "stall": Session.MARKET, "tailor": Session.MARKET, "errands": Session.MARKET, "rivals": Session.MARKET, "arena": Session.MARKET, "cards": Session.CARDS, "versus": Session.VERSUS, "reward": Session.VERSUS, "levels": Session.CARDS}
+		Collection.set_hero(Session.game, 1, &"kettlo")
+		Collection.set_hero(Session.game, 2, &"velmo")
+	var places := {"market": Session.MARKET, "stall": Session.MARKET, "tailor": Session.MARKET, "errands": Session.MARKET, "rivals": Session.MARKET, "guests": Session.MARKET, "arena": Session.MARKET, "cards": Session.CARDS, "versus": Session.VERSUS, "reward": Session.VERSUS, "levels": Session.CARDS}
 	get_tree().change_scene_to_file(Session.BATTLE if fight else Session.LAND if args[2].begins_with("land") else places.get(args[2], Session.MENU))
 	for i: int in 3:
 		await get_tree().process_frame
@@ -71,6 +71,11 @@ func _ready() -> void:
 			menu.call("open", window)
 			window.pick(&"granat")
 			window.pick(&"lod")
+		"guests":
+			Session.game["parcels"] = 3
+			var window := GuestsWindow.new()
+			menu.call("open", window)
+			window.choose(StringName(OS.get_environment("HERO")) if OS.has_environment("HERO") else &"fulmi")
 		"errands":
 			for i: int in 3:
 				Session.game["errands"][0]["have"] = Session.game["errands"][0]["need"]
@@ -81,6 +86,8 @@ func _ready() -> void:
 			menu.call("open", window)
 			window.choose(&"szprot")
 		"levels": menu.call("choose", 0, -1)
+		"cards" when OS.has_environment("SLOT"):  # the second hero; SLOT=-1 is the hero, 0-4 a card
+			menu.call("choose", 1, int(OS.get_environment("SLOT")))
 		"versus": menu.call("choose", 1)
 		"arena": menu.call("open", ArenaWindow.new())
 		"new_game": menu.call("open", NewGameWindow.new())
@@ -167,6 +174,8 @@ func _impact(card: String, folder: String, tag: String) -> void:
 			if s.element in Cards.get_card(id).elements:
 				hero = id
 				break
+		if Cards.get_card(StringName(card)).owner:
+			hero = Cards.get_card(StringName(card)).owner
 	var red := OS.get_environment("FOE") != ""
 	var who := Heroes.get_hero(hero) if basic else Heroes.with_cards(hero, [StringName(card), &"echo", &"echo", StringName(card)], &"")
 	var other := Heroes.get_hero(StringName(OS.get_environment("HERO")) if OS.has_environment("HERO") else (&"glazomir" if hero != &"glazomir" else &"iskrak"))
@@ -207,7 +216,7 @@ func _impact(card: String, folder: String, tag: String) -> void:
 		if me.casting < 0 and i > 2:  # cast once, not again
 			me.waits.fill(99.0)
 			me.charge = 0.0
-		if foe.health < before:
+		if foe.health != before:
 			break
 	var after := int(OS.get_environment("AFTER")) if OS.has_environment("AFTER") else 3
 	for i: int in 8:
@@ -233,6 +242,8 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 	for id: StringName in Heroes.IDS:
 		if hero.is_empty() and what.elements[0] in Cards.get_card(id).elements:
 			hero = id
+	if what.owner:
+		hero = what.owner
 	Battle.mine = Heroes.with_cards(hero, [card, &"echo", &"echo", card], &"")
 	Battle.theirs = Heroes.get_hero(&"glazomir" if hero != &"glazomir" else &"iskrak")
 	var red := OS.get_environment("FOE") != ""  # the same skill, used by the enemy
@@ -290,6 +301,21 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 		for i: int in 7:
 			sim.step()
 		times = [0.14, 0.2, 0.28, 0.45]
+	if me.has(Passives.Kind.PARCELS):
+		for spot: Vector2 in [Vector2(-0.5, 5.2), Vector2(2.0, 0.2)]:
+			me.at = spot
+			sim.call("_leave_parcel", me)
+		me.at = Vector2(-2.6, 2.6)
+	if me.has(Passives.Kind.KETTLE) and OS.get_environment("GIANT"):
+		me.pressure = 100.0
+		me.stolen = 3
+	if s.trick == Skill.Trick.WATCH:
+		me.stolen = 3
+		times = [end - 0.35, end - 0.05, end + 0.1, end + 0.3]
+	if s.trick == Skill.Trick.EXPRESS:
+		times = [0.05, end + 0.04, end + 0.15, end + 0.35]
+	if s.trick in [Skill.Trick.BILL, Skill.Trick.FISTS]:
+		times = [end - 0.1, end + 0.05, end + 0.4, end + 1.2]
 	get_viewport().disable_3d = true  # frames nobody sees; much quicker without a graphics card
 	for i: int in 90:  # the heroes come in
 		view.show_state(BattleSim.STEP, 1.0)
@@ -330,7 +356,9 @@ func _trip(shot: String) -> void:
 	if shot != "land_welcome":
 		Session.game["trips"] = 1
 	Expedition.current = Expedition.new(Session.game, 3)
-	Expedition.current.sim = LandSim.new(Heroes.IDS, [&"echo", &"gejzer"], 6)
+	Expedition.current.sim = LandSim.new(Heroes.WILD, [&"echo", &"gejzer"], 6)
+	if shot == "land_start":
+		Expedition.current.sim.parcels = [LandSim.START + Vector2(4, 2), Vector2(20, 2)]
 
 
 func _land(land: Node, shot: String) -> void:
@@ -341,7 +369,7 @@ func _land(land: Node, shot: String) -> void:
 	land.set_process(false)
 	var id := {"land_start": &"", "land_caught": &"switka", "land_duel": &"zgliszcz", "land_dark": &"iskrak"}.get(shot, StringName(shot.trim_prefix("land_"))) as StringName
 	if id:
-		var c := sim.creatures[Heroes.IDS.find(id)]
+		var c := sim.creatures[Heroes.WILD.find(id)]
 		c.willing = shot == "land_zgliszcz"
 		sim.at = c.at + (Vector2(-3, 2) if shot == "land_duel" else Vector2(-5.0, 3.0))
 		sim.beam = (c.at - sim.at).normalized()
@@ -458,7 +486,7 @@ func _model(menu: Node) -> void:
 		var low := i >= 5
 		if OS.has_environment("NEAR") and i not in [0, 1, 3]:
 			continue
-		var body := HeroBody.new(Heroes.get_hero(id))
+		var body := HeroBody.new(Heroes.get_hero(id), Color.WHITE, Color.WHITE, StringName(OS.get_environment("LOOK")))
 		world.add_child(body)
 		var angle: float = ([0.9, 0.0, 1.57, 3.14, -2.2] as Array[float])[i % 5]
 		f.facing = Vector2.from_angle(angle)

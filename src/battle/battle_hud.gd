@@ -222,9 +222,24 @@ func _draw_small_bar(f: BattleSim.Fighter) -> void:
 	var box := Rect2(at.x - 44.0, at.y - 6.0, 88.0, 9.0)
 	draw_rect(box.grow(2), Color(UiTheme.NIGHT, 0.85))
 	draw_rect(Rect2(box.position, Vector2(box.size.x * f.part(), box.size.y)), Color("#58e08a") if f.team == me.team else Color("#ff5a4e"))
+	_draw_passive(f, box)
 	var state := Lang.t("Ogłuszenie") if f.stun > 0.0 else (Lang.t("Spowolnienie") if f.slow > 0.0 else "")
 	if state:
 		_words(_title_font, box.position + Vector2(-60, -7), state, 25, UiTheme.GOLD if f.stun > 0.0 else (Color("#9fdcff") if f.slow > 0.0 else Color("#ff9a50")), box.size.x + 120.0, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## What a passive has gathered: steam in the kettle (and how long the giant stays), or stolen seconds.
+func _draw_passive(f: BattleSim.Fighter, box: Rect2) -> void:
+	var at := box.position + Vector2(0, box.size.y + 4.0)
+	if f.has(Passives.Kind.KETTLE):
+		var part := f.giant / Passives.GIANT_TIME if f.giant > 0.0 else f.pressure / BattleSim.FULL
+		draw_rect(Rect2(at, Vector2(box.size.x, 6.0)).grow(2), Color(UiTheme.NIGHT, 0.85))
+		draw_rect(Rect2(at, Vector2(box.size.x * part, 6.0)), Color("#ff8a2c") if f.giant > 0.0 else Color("#d8f0ea").lerp(Color("#ff8a2c"), part * part))
+	elif f.has(Passives.Kind.POCKET):
+		for i: int in Passives.POCKET_MOST:
+			var spot := at + Vector2(8.0 + i * 18.0, 5.0)
+			draw_circle(spot, 6.5, Color(UiTheme.NIGHT, 0.85))
+			draw_circle(spot, 4.5, Color("#ffd768") if i < f.stolen else Color(0.35, 0.32, 0.5))
 
 
 func _draw_button(slot: int) -> void:
@@ -235,7 +250,7 @@ func _draw_button(slot: int) -> void:
 	var able := slot == 0 or sim.ready(me, slot)
 	var held := slot in _fingers.values()
 	draw_circle(at, r, Color(color.darkened(0.55) if able else Color("#1c1a33"), 0.82))
-	var picture: Texture2D = null if dodge else _picture(me.hero.skills[slot].card)
+	var picture: Texture2D = null if dodge else _picture(me.skill(slot).card)
 	if picture:
 		_draw_round(picture, at, r - 1.0, Color.WHITE if able else Color(0.42, 0.40, 0.55))
 	if slot == 4:
@@ -244,13 +259,13 @@ func _draw_button(slot: int) -> void:
 		if able:
 			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
 			draw_arc(at, r + 6.0 + pulse * 5.0, 0, TAU, 48, Color(UiTheme.GOLD, 0.9 - pulse * 0.5), 5.0, true)
-	if me.rush_slot == slot and able and slot > 0 and me.hero.skills[slot].trick == Skill.Trick.AGAIN:  # the second jump waits
+	if me.rush_slot == slot and able and slot > 0 and me.skill(slot).trick == Skill.Trick.AGAIN:  # the second jump waits
 		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.016)
 		draw_arc(at, r + 5.0 + pulse * 5.0, 0, TAU, 48, Color(Elements.COLORS[Elements.Kind.AIR], 1.0 - pulse * 0.4), 6.0, true)
 	draw_arc(at, r, 0, TAU, 48, Color.WHITE if held else (color if able else Color("#4a4668")), 5.0 if held else 3.0, true)
 	if picture == null:
-		SkillSymbol.draw(self, null if dodge else me.hero.skills[slot], at, r * 0.5, Color.WHITE if able else Color(1, 1, 1, 0.35))
-	var whole := BattleSim.DODGE_COOLDOWN if dodge else me.hero.skills[slot].cooldown
+		SkillSymbol.draw(self, null if dodge else me.skill(slot), at, r * 0.5, Color.WHITE if able else Color(1, 1, 1, 0.35))
+	var whole := BattleSim.DODGE_COOLDOWN if dodge else me.skill(slot).cooldown
 	var wait := me.waits[slot]
 	if wait > 0.0 and whole > 1.0 and slot != 4:
 		var pie := PackedVector2Array([at])

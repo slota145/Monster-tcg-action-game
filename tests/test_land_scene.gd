@@ -66,6 +66,7 @@ func run() -> void:
 	_pass(battle, 2.2)
 	var foe: Variant = battle.get("foe")
 	foe.health = 1.0
+	foe.risen = true  # his passive was already used
 	foe.safe = 0.0
 	foe.shield = 0.0
 	battle.get("sim").call("_lose", foe, 5.0)

@@ -207,6 +207,26 @@ def sheet(part, rows, color, top=None, thick=0.025, inside=None):
     solid(part, [outer[i] for i in loop] + [inner[i] for i in loop], [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)], top or color)
 
 
+def hand(part, at, out, fingers, skin="#2a2630", light="#4b4452"):
+    """A palm with three thick fingers and a thumb; fingers = directions."""
+    x, y, z = at
+    lump(part, at, (0.072, 0.066, 0.06), skin, light, 1, 0.05)
+    for i, (dx, dy, dz) in enumerate(fingers):
+        k = 0.15 if i < 3 else 0.11
+        tube(part, [(x + dx * 0.045, y + dy * 0.045, z + dz * 0.045, 0.040), (x + dx * k * 0.75, y + dy * k * 0.75, z + dz * k * 0.75 + out * 0.01, 0.036),
+            (x + dx * k * 1.1, y + dy * k * 1.1, z + dz * k * 1.1 + out * 0.035, 0.018)], skin, light, 5, side=(0.3, 0.9, 0.2))
+
+
+def skirt(z, rx, ry, a0, a1, n, x=0.0, wave=0.0, hem=(0,)):
+    """One row of points around the body for sheet()."""
+    row = []
+    for i in range(n):
+        a = math.radians(a0 + (a1 - a0) * i / (n - 1))
+        k = 1 + (wave if i % 2 else -wave)
+        row.append((x + math.cos(a) * rx * k, math.sin(a) * ry * k, z + hem[i % len(hem)]))
+    return row
+
+
 def finish(path, joints, parents):
     """One object for each part with its origin in the joint, saved as a glb."""
     done = {}

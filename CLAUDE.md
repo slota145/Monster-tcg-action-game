@@ -15,7 +15,7 @@
 - Statyczne typowanie wszędzie (`for x: int in ...`); teksty w grze po polsku, komentarze w kodzie po angielsku.
 - Każdy tekst dla gracza przechodzi przez `Lang.t("...")` i ma tłumaczenie w `lang/en.po` (pilnuje `tests/test_lang.gd`).
   Tytuły i opisy kart, bohaterów, aren i rywali tłumaczą się same. Podgląd po angielsku: `GAME_LANG=en tools/screenshot.sh ...`.
-- Imiona bohaterów i nazwy ras są międzynarodowe (Ignik, Boldrum, Squalia, Perlok, Lumoth, Ashorn) i nie tłumaczymy ich.
+- Imiona bohaterów i nazwy ras są międzynarodowe (Ignik, Boldrum, Squalia, Perlok, Lumoth, Ashorn, Velmo, Fulmi, Kettlo) i nie tłumaczymy ich.
   Identyfikatory zostały stare (`iskrak`, `glazomir`, `szkwalia`, `perlosz`, `switka`, `zgliszcz`), bo są w zapisach gry.
 - Testy: `tests/run_tests.sh`. Zrzuty: `tools/screenshot.sh [folder] [WxH] [ekran]`. Budowanie: `tools/build.sh`.
 - Modele powstają ze skryptów `tools/blender/`, muzyka i dźwięki okien z `tools/make_sounds.py`,
@@ -37,6 +37,10 @@
 - Umiejętności: każdy żywioł ma zasadę, a każda karta jeden własny haczyk (`docs/UMIEJETNOSCI.md`, pilnuje `tests/test_skills.gd`).
   Efekty składamy z klocków w `src/battle/fx/`. Podgląd: `tools/screenshot.sh [folder] [WxH] skill_<id>,<id>`.
 
+- Pasywki bohaterów to `passives.gd` (nazwy, opisy, liczby), działają w `battle_sim.gd`, obraz w `fx/hero_effects.gd`.
+  Atak czytaj przez `fighter.skill(slot)`, nie `hero.skills[slot]`: olbrzym z czajnika bije czymś innym.
+  Karta z `owner` jest unikalna: tylko dla tego bohatera i przychodzi razem z nim.
+
 - Wyczucie ciosu (zatrzymanie, drżenie, kamera, wibracje) to `impact.gd`: tylko obraz i dźwięk, zasady o nim nie wiedzą.
   Zwykłe ataki nie zatrzymują walki. Podgląd klatka po klatce: `tools/screenshot.sh [folder] [WxH] impact_<karta>`.
 
@@ -45,11 +49,11 @@
 - `src/land/land_sim.gd` to zasady wyprawy (bez grafiki, jak w walce), `land_view.gd` obraz, `land_hud.gd` dotyk,
   `land.gd` łączy całość. `expedition.gd` trzyma wyprawę także podczas pojedynku w innej scenie.
 - Każda istota wymaga innego podejścia. Po zmianie liczb uruchom `tests/test_land.gd`: gra tam też gracz
-  ze spóźnionym refleksem (`casual_keeper.gd`). Rośliny i skały: `tools/blender/make_land.py`.
+  ze spóźnionym refleksem (`casual_keeper.gd`). W dolinie żyją tylko `Heroes.WILD`, reszta stoi na targu. Rośliny i skały: `tools/blender/make_land.py`.
 
 ## Targ
 
-- `src/market/`: zasady to `trade.gd` (iskierki, stragan, stroje), `errands.gd` (zlecenia) i `rivals.gd` (rywale, gwiazdki);
+- `src/market/`: zasady to `trade.gd` (iskierki, stragan, stroje), `errands.gd` (zlecenia) i `rivals.gd` (rywale, gwiazdki), `guests.gd` (bohaterowie, którzy sami oddają echo);
   reszta to okna i `folk.gd` (postacie z brył). Wynik meczu rozlicza tylko `DuelMatch.settle()`.
 - Nowy klucz w zapisie gry dodajemy w `prepare()` danej klasy, żeby stare zapisy działały (`Session._prepare()`).
   Po zmianie cen uruchom `tests/test_market.gd`.

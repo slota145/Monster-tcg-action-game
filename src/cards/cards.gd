@@ -66,7 +66,7 @@ static func unique(hero: StringName) -> Array[StringName]:
 static func details(card: Card, level := 1) -> String:
 	if card.type == Type.HERO:
 		var hero := Heroes.get_hero(card.id)
-		return Lang.t("%s\n%s: %s\nZdrowie %d   •   Szybkość %.1f   •   Atak: %s (%d)") % [card.about, Passives.title(hero.passive), Passives.about(hero.passive), roundi(hero.health * (1.0 + Heroes.LEVEL_HEALTH * (level - 1))), hero.speed,
+		return Lang.t("%s\n%s: %s\nZdrowie %d   •   Szybkość %.1f   •   Atak: %s (%d)") % [card.about, Passives.title(hero.passive).trim_suffix("!"), Passives.about(hero.passive), roundi(hero.health * (1.0 + Heroes.LEVEL_HEALTH * (level - 1))), hero.speed,
 			hero.skills[0].title, roundi(hero.skills[0].damage * (1.0 + Heroes.LEVEL_POWER * (level - 1)))]
 	if card.type == Type.WEAPON:
 		return card.about
@@ -82,10 +82,10 @@ static func details(card: Card, level := 1) -> String:
 	if s.extra > 0.0:
 		facts.append("%s %d" % [Lang.t(EXTRA_NAMES.get(s.trick, "Potem")), roundi(s.extra)])
 	if s.pool_damage > 0.0:
-		facts.append(Lang.t("%s pali %d/s przez %s s") % [Lang.t("Ogień") if s.pool_hole > 0.0 or not s.ultimate else Lang.t("Lawa"), roundi(s.pool_damage), _seconds(s.pool)])
+		facts.append(Lang.t("%s pali %d/s przez %s s") % [Lang.t("Para") if s.trick in [Skill.Trick.CLOUD, Skill.Trick.FISTS] else Lang.t("Ogień") if s.pool_hole > 0.0 or not s.ultimate else Lang.t("Lawa"), roundi(s.pool_damage), _seconds(s.pool)])
 	if s.pool_heal > 0.0:
 		facts.append(Lang.t("Krąg leczy %d/s przez %s s") % [roundi(s.pool_heal), _seconds(s.pool)])
-	if s.element == Elements.Kind.WATER and s.pool > 0.0:
+	if s.element == Elements.Kind.WATER and s.pool > 0.0 and s.pool_damage <= 0.0:
 		facts.append(Lang.t("Woda na ziemi %s s") % _seconds(s.pool))
 	if s.rocks_for > 0.0:
 		facts.append(Lang.t("Skały stoją %s s") % _seconds(s.rocks_for))

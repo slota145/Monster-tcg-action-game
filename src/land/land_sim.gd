@@ -85,6 +85,8 @@ class Bait:
 	var left := 14.0
 
 
+var parcels: Array[Vector2] = []
+
 var at := START
 var before := START
 var facing := Vector2.DOWN
@@ -165,6 +167,12 @@ func _creature(id: StringName, home: Vector2) -> Creature:
 	return c
 
 
+## Things Fulmi lost; whoever walks by takes them.
+func leave_parcels(count: int) -> void:
+	for i: int in count:
+		parcels.append(keep_in(_free_spot(8.0), 0.9, true))
+
+
 func take_events() -> Array[Dictionary]:
 	var out := events
 	events = []
@@ -204,6 +212,10 @@ func _step_keeper() -> void:
 			energy = ENERGY
 			spent = false
 			_tell("lamp", {"at": Vector2(lamps[i].x, lamps[i].y)})
+	for spot: Vector2 in parcels.duplicate():
+		if at.distance_to(spot) < 1.5:
+			parcels.erase(spot)
+			_tell("parcel", {"at": spot})
 	var wanted := aim
 	if wanted == Vector2.ZERO:
 		if not light_on or _target == null or not _target.here() or _target.at.distance_to(at) > REACH + 3.0:

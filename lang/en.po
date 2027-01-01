@@ -738,8 +738,8 @@ msgstr "Darkness"
 msgid "Lawa"
 msgstr "Lava"
 
-msgid "%s\nZdrowie %d   •   Szybkość %.1f   •   Atak: %s (%d)"
-msgstr "%s\nHealth %d   •   Speed %.1f   •   Attack: %s (%d)"
+msgid "%s\n%s: %s\nZdrowie %d   •   Szybkość %.1f   •   Atak: %s (%d)"
+msgstr "%s\n%s: %s\nHealth %d   •   Speed %.1f   •   Attack: %s (%d)"
 
 msgid "Tarcza %d"
 msgstr "Shield %d"
@@ -1190,3 +1190,186 @@ msgstr "Flies to a lit lantern. Stand still and follow it with your light."
 
 msgid "Strażnik. Pozwoli się zeskanować tylko temu, kto go pokona."
 msgstr "A guardian. Only those who beat it may scan it."
+
+msgid "Goście"
+msgstr "Guests"
+
+msgid "oddają echa"
+msgstr "give their echoes"
+
+msgid "Za ukradzioną sekundę"
+msgstr "Per stolen second"
+
+msgid "Za paczkę"
+msgstr "Per parcel"
+
+msgid "To chyba Twoje?"
+msgstr "Is This Yours?"
+
+msgid "Rzucasz wrogowi pod nogi zegarek, który zaraz wybuchnie. Im więcej sekund mu ukradniesz, tym mocniej."
+msgstr "You toss a watch at the enemy's feet and it blows up a moment later. The more seconds you have stolen, the harder."
+
+msgid "Ekspres"
+msgstr "Express"
+
+msgid "Piorun skacze przez Twoje paczki prosto do wroga, nawet zza skały. Każda paczka go wzmacnia."
+msgstr "Lightning jumps through your parcels straight to the enemy, even around a rock. Each parcel makes it stronger."
+
+msgid "Burza za pobraniem"
+msgstr "Storm on Delivery"
+
+msgid "Pioruny gonią wroga jeden po drugim. Każda leżąca paczka dokłada jeszcze jeden."
+msgstr "Bolts chase the enemy one after another. Each parcel on the ground adds one more."
+
+msgid "Gwizdek"
+msgstr "Whistle"
+
+msgid "Chmura pary parzy wroga i ukrywa Cię, dopóki w niej stoisz i nie atakujesz."
+msgstr "A cloud of steam scalds the enemy and hides you for as long as you stay in it and do not attack."
+
+msgid "Wrzątek"
+msgstr "Boiling Point"
+
+msgid "Arenę zalewa para, a z niej spadają pięści olbrzyma. Każda zostawia wrzącą kałużę."
+msgstr "Steam floods the arena and the giant's fists come down from it. Each leaves a boiling puddle."
+
+msgid "−1 s"
+msgstr "−1 s"
+
+msgid "Jeszcze nie popiół!"
+msgstr "Not ash yet!"
+
+msgid "Handlarz sekretów w porcelanowej masce. Kradnie czas i oddaje go z procentem."
+msgstr "A dealer in secrets with a porcelain mask. Steals time and gives it back with interest."
+
+msgid "Drobne"
+msgstr "Small Change"
+
+msgid "Szybka moneta"
+msgstr "A quick coin"
+
+msgid "Goniec burzy. Dostarcza pioruny pod same drzwi, zwykle na czas."
+msgstr "A courier of the storm. Delivers lightning to your door, usually on time."
+
+msgid "Zwarcie"
+msgstr "Short Circuit"
+
+msgid "Szybka iskra"
+msgstr "A quick spark"
+
+msgid "Stary czajnik, który połknął echo olbrzyma. Radzimy nie stać przy gwizdku."
+msgstr "An old kettle that swallowed the echo of a giant. Do not stand near the whistle."
+
+msgid "Syk"
+msgstr "Hiss"
+
+msgid "Kłąb gorącej pary"
+msgstr "A puff of hot steam"
+
+msgid "Pięści z pary"
+msgstr "Fists of Steam"
+
+msgid "Zamach olbrzyma"
+msgstr "A giant's swing"
+
+msgid "Dolewanie oliwy"
+msgstr "Fuel to the Fire"
+
+msgid "Plecy z kamienia"
+msgstr "Back to the Rock"
+
+msgid "Drugi wiatr"
+msgstr "Second Wind"
+
+msgid "Z górką"
+msgstr "Overflowing"
+
+msgid "Dalekowidz"
+msgstr "Farsighted"
+
+msgid "Jeszcze nie popiół"
+msgstr "Not Ash Yet"
+
+msgid "Kieszonkowiec"
+msgstr "Pickpocket"
+
+msgid "Paczka pod drzwi"
+msgstr "Doorstep Delivery"
+
+msgid "Zagotowało się!"
+msgstr "Boiled Over!"
+
+msgid "Zwykły atak boli o 25% mocniej kogoś, kto się pali."
+msgstr "The basic attack hurts a burning enemy 25% more."
+
+msgid "Stojąc przy skale, obrywa o jedną czwartą słabiej."
+msgstr "Takes a quarter less damage next to a rock."
+
+msgid "Trafienie umiejętnością skraca czekanie na unik o 2 s."
+msgstr "Hitting with a skill makes the dodge ready 2 s sooner."
+
+msgid "Leczenie ponad pełne zdrowie zamienia się w tarczę."
+msgstr "Healing above full health turns into a shield."
+
+msgid "Im dalej jest wróg, tym mocniej boli: nawet o 15%."
+msgstr "The farther the enemy, the more it hurts: up to 15%."
+
+msgid "Raz na walkę, zamiast paść, wstaje z resztką życia."
+msgstr "Once per fight, instead of falling, gets up with a scrap of health."
+
+msgid "Trafienie umiejętnością kradnie sekundę: wróg czeka na swoją dłużej, a Velmo krócej."
+msgstr "Hitting with a skill steals a second: the enemy waits longer for theirs, and Velmo shorter."
+
+msgid "Unik zostawia paczkę (najwyżej dwie). Gdy trafisz umiejętnością, prąd biegnie z paczek do wroga."
+msgstr "A dodge leaves a parcel (two at most). When your skill hits, a current runs from the parcels to the enemy."
+
+msgid "Ciosy, zadane i otrzymane, podnoszą ciśnienie. Przy pełnym na 6 s wychodzi olbrzym z pary, a umiejętności są od razu gotowe."
+msgstr "Blows given and taken build up pressure. When it is full, a giant of steam comes out for 6 s and all skills are ready at once."
+
+msgid "Paczka Fulmiego! Masz już: %d"
+msgstr "Fulmi's parcel! You have: %d"
+
+msgid "Masz już wszystko, co mam. I wszystko uczciwie zapłacone. Czuję się nieswojo."
+msgstr "You have everything I had. And all of it honestly paid for. I feel uneasy."
+
+msgid "Wszystkie paczki doręczone! Tylko nie wiem, co teraz robić z rękami."
+msgstr "All parcels delivered! I just don't know what to do with my hands now."
+
+msgid "Dobra, dobra. Umiesz walczyć. Herbaty?"
+msgstr "Fine, fine. You can fight. Tea?"
+
+msgid "Jeszcze kawałek echa? Dla stałych klientów mam taniej. Zegarek gratis. To chyba Twój."
+msgstr "Another piece of echo? Regulars pay less. The watch is free. I think it's yours."
+
+msgid "Nie uwierzysz. Znowu się rozsypały. Ta torba ma dno, przysięgam!"
+msgstr "You won't believe it. They fell out again. This bag has a bottom, I swear!"
+
+msgid "Rewanż! Ostatnio miałem za mało wody."
+msgstr "Rematch! I was low on water last time."
+
+msgid "Sprzedam Ci swoje echo. Nie, nie jest kradzione. Wyjątkowo."
+msgstr "I'll sell you my echo. No, it isn't stolen. For once."
+
+msgid "Zgubiłem paczki w Dolinie Szeptów! Przynieś je, a dostaniesz moje echo. Tylko nimi nie potrząsaj."
+msgstr "I lost my parcels in the Valley of Whispers! Bring them and you'll get my echo. Just don't shake them."
+
+msgid "Echo? Pfff! Najpierw pokaż, że nie pękasz od odrobiny pary."
+msgstr "My echo? Pfff! First show me you won't crack from a little steam."
+
+msgid "Twoje iskierki: %d"
+msgstr "Your sparks: %d"
+
+msgid "Kupuję echo za %d"
+msgstr "Buy the echo for %d"
+
+msgid "Paczki znalezione w dolinie: %d / %d"
+msgstr "Parcels found in the valley: %d / %d"
+
+msgid "Oddaję paczki"
+msgstr "Hand over the parcels"
+
+msgid "Pojedynek jeden na jednego. Kto walczy?"
+msgstr "A one-on-one duel. Who fights?"
+
+msgid "Para"
+msgstr "Steam"

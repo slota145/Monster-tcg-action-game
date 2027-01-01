@@ -79,6 +79,28 @@ func run() -> void:
 	_press("Zamień")
 	await wait_frames(1)
 	check(game["errands"].size() == 3 and SaveFiles.newest()["errands"].size() == 3, "and there are new ones")
+	_press("Wróć")
+	await wait_frames(2)
+	game["parcels"] = 3
+	_plate("goscie").pressed.emit()
+	await wait_frames(2)
+	_press("Fulmi")
+	_press("Oddaję paczki")
+	await wait_frames(2)
+	check(Collection.owns(game, &"fulmi") and "fulmi" in SaveFiles.newest()["cards"], "parcels are changed for an echo")
+	for win: bool in [false, true]:
+		_press("Kettlo")
+		_press("Ignik")
+		await wait_frames(4)
+		var battle := current_scene
+		battle.set_process(false)
+		check(battle.get("foe").hero.id == &"kettlo", "a fight with Kettlo")
+		_pass(battle, 2.2)
+		battle.get("foe" if win else "me").health = 0.0
+		battle.get("sim").call("_judge")
+		battle.call("leave")
+		await wait_frames(4)
+		check(current_scene.name == "Market" and current_scene.get("_window") != null and Collection.owns(game, &"kettlo") == win, "back to him, %s" % ("with the echo" if win else "without it"))
 	remove_tree(DIR)
 
 
@@ -86,7 +108,7 @@ func run() -> void:
 func _places(size: Vector2i) -> void:
 	var fine := true
 	var seen: Array[Rect2] = []
-	for id: String in ["fela", "igielka", "plotka", "rywale"]:
+	for id: String in ["fela", "igielka", "plotka", "rywale", "goscie"]:
 		var box := _plate(id).get_global_rect()
 		fine = fine and Rect2(Vector2.ZERO, current_scene.size).encloses(box)
 		for other: Rect2 in seen:
@@ -107,6 +129,7 @@ func _round(hero: int) -> void:
 	_pass(battle, 2.2)
 	var foe: Variant = battle.get("foe")
 	foe.health = 1.0
+	foe.risen = true  # Ashorn would get up
 	foe.safe = 0.0
 	foe.shield = 0.0
 	battle.get("sim").call("_lose", foe, 5.0)

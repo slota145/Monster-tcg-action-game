@@ -21,6 +21,7 @@ func _init(game: Dictionary, random_seed := 0) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = random_seed if random_seed else randi()
 	sim = LandSim.new(_heroes(game, dice), _wisps(game, dice), dice.randi())
+	sim.leave_parcels(Guests.lost_now(game))
 
 
 ## Two new heroes at most, then those worth another scan, then anybody.
