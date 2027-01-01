@@ -10,6 +10,7 @@
 ## Projekt
 
 - „Echa Kolosa” (tytuł roboczy): Godot 4.7.2, GDScript, telefon i PC, tylko singleplayer. Wizja: `docs/WIZJA.md`.
+  Plan bohaterów (pasywki, kombinacje żywiołów, rzadkości): `docs/BOHATEROWIE.md`.
 - To oryginalna gra. Nie kopiujemy nazw, postaci, wyglądu kart ani muzyki z cudzych gier i seriali.
 - Statyczne typowanie wszędzie (`for x: int in ...`); teksty w grze po polsku, komentarze w kodzie po angielsku.
 - Testy: `tests/run_tests.sh`. Zrzuty: `tools/screenshot.sh [folder] [WxH] [ekran]`. Budowanie: `tools/build.sh`.

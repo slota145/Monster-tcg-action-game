@@ -26,7 +26,8 @@ Cudze gry i seriale są tylko ogólną inspiracją; niczego z nich nie kopiujemy
 - Bardzo rzadkie umiejętności mają dawać prawdziwe poczucie mocy.
 - Skan nie ma jakości. Ponowne skany rozwijają kartę.
 - Ramki kart: wspólny kształt, a każdy żywioł ma własny materiał i ozdoby (`docs/RAMKI_PROMPTY.md`).
-- Na później: każdy bohater ma pasywną właściwość, a niektórzy unikalną kartę umiejętności lub broni.
+- Każdy bohater ma własną, unikalną pasywkę, a kombinacje dwóch żywiołów mają nazwy i własne karty (`docs/BOHATEROWIE.md`).
+- Na później: niektórzy bohaterowie mają unikalną kartę umiejętności lub broni.
 - Kolejność: grafiki kart, ładne modele obecnych bohaterów, potem nowi bohaterowie.
 - Zestaw bohatera: broń, 3 umiejętności i 1 supermoc. **Bez pojazdów**: dublowałyby umiejętności.
 
@@ -56,14 +57,14 @@ Targ -> wyprawa do krainy -> skan -> nowa lub mocniejsza karta -> pojedynek
 - Woda > ogień > powietrze > ziemia > woda. Światło i ciemność są mocne przeciw sobie nawzajem.
 - Przewaga: +12% obrażeń. Słabszy żywioł: -8%. Światło i ciemność: +12% w obie strony.
   (Pierwotne +25% / -20% dawało w pojedynkach AI aż 98% wygranych, czyli żywioł decydował za gracza.)
-- Bohater używa umiejętności wszystkich swoich żywiołów oraz neutralnych.
+- Bohater używa umiejętności wszystkich swoich żywiołów oraz neutralnych. Karta dwużywiołowa wymaga obu żywiołów.
 - Przy kilku żywiołach celu mnożniki się mnożą.
 - Arena wzmacnia swój żywioł o 10%. Jest 7 aren: po jednej na żywioł i neutralny Plac Latarni.
 
 ### Karty
 
 - Rodzaje: bohater, umiejętność, supermoc, broń.
-- Rzadkości: zwykła, rzadka, epicka, legendarna.
+- Rzadkości: zwykła, rzadka, epicka, legendarna. Podział bohaterów: `docs/BOHATEROWIE.md`.
 
 ## Wyprawy i latarnia (propozycja)
 
