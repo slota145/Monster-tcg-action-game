@@ -83,13 +83,14 @@ Podział na rzadkości i nowa trójka są ustalone. Nazwy i liczby pasywek pierw
 | **Velmo** | ciemność | rzadka | Kieszonkowiec (niżej) |
 | **Fulmi** | ogień + powietrze (Grom) | epicka | Paczka pod drzwi (niżej) |
 | **Kettlo** | ogień + woda (Para) | legendarna, pierwsza w grze | Zagotowało się! (niżej) |
+| **Rootusk** | ziemia + woda (Natura) | zwykła | Z rozpędu (niżej) |
+| **Umbrelle** | światło + ciemność (Zmierzch) | epicka | Cień ma swoje zdanie (niżej) |
 
 Liczby i opisy pasywek: `src/battle/passives.gd`, działanie w `battle_sim.gd`, obraz w `fx/hero_effects.gd`, testy w `tests/test_passives.gd`.
 
 - Wybuch po trafieniu wroga stojącego w ogniu (dawny pomysł dla Ignika) czeka na rzadszego bohatera.
-- Później przydadzą się też zwykli bohaterowie dwukolorowi, żeby karty dwużywiołowe nie były tylko dla rzadkich.
-- Kolejność (propozycja): po trójce nowych (już jest) druga fala to Natura (dzika istota)
-  i Zmierzch (dziecko Lumeni i Umbrin, niechciane przez żadną stronę), potem Lawa, Lód i Kryształ.
+- Zwykli bohaterowie dwukolorowi (pierwszy: Rootusk) są po to, żeby karty dwużywiołowe nie były tylko dla rzadkich.
+- Kolejność (propozycja): trójka nowych i druga fala (Natura, Zmierzch) już są w grze, potem Lawa, Lód i Kryształ.
 
 ## Nowa trójka
 
@@ -127,7 +128,7 @@ Spotyka się ich w dolinie, nie na targu (decyzja autora). Szczegóły to propoz
 
 Cztery powyższe karty są unikalne, więc mogą śmiało korzystać z paczek i ciśnienia. Bez nich też mają coś robić.
 
-## Druga fala (propozycja, czeka na decyzję autora)
+## Druga fala (zaakceptowana, w grze)
 
 Obrazki: `docs/FALA2_PROMPTY.md`. Imiona sprawdzone tylko szybkim szukaniem.
 

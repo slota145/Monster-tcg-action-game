@@ -1,7 +1,7 @@
 """Builds the models of heroes after their card pictures (art/karty): assets/models/heroes/<id>.glb.
 Usage: blender -b --factory-startup -P tools/blender/make_heroes.py [-- id ...]
 Names of the parts tell src/battle/hero_body.gd how to move them: body, head, arm_*, fore_*, leg_*, shin_*, cloth_*, hair_*, float_*, tail_*,
-wing_*, hang_* (legs in the air), claw_*, leg_<number>_* (legs of a crab), spin."""
+wing_*, hang_* (legs in the air), claw_*, leg_<number>_* (legs of a crab), spin, umbrella (an arm with it), frog (hops)."""
 import math, os, random, sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import kit
@@ -601,8 +601,239 @@ def zgliszcz():
     return joints, parents
 
 
+def rootusk():
+    """A wild boar of mud and roots, a marsh on its back and a frog that does not mind."""
+    mud, wet, root_, pale = "#3f2a1e", "#6d4a33", "#7a5636", "#b08a5a"
+    moss, leaf, reed = "#5f8a34", "#7fb444", "#b9b25a"
+    water = [lit("#16a89c"), lit("#4ff0dc"), lit("#c8fff4")]
+    hull = [(-1.02, 0.88, 0.06), (-0.94, 0.90, 0.24), (-0.70, 0.93, 0.38), (-0.36, 0.96, 0.42), (-0.02, 1.06, 0.52), (0.30, 1.14, 0.58), (0.55, 1.10, 0.52), (0.76, 1.02, 0.36), (0.86, 1.0, 0.16)]
+    tube("body", [(x, 0, z, r) for x, z, r in hull], mud, wet, 10, 1.10, rough=0.05)
+
+    def skin(x, a, k=1.0):
+        """A point of the hide: a = degrees from the top, left is positive."""
+        for (x0, z0, r0), (x1, z1, r1) in zip(hull, hull[1:]):
+            if x0 <= x <= x1:
+                t = (x - x0) / (x1 - x0)
+                z, r = z0 + (z1 - z0) * t, (r0 + (r1 - r0) * t) * k
+                return (x, math.sin(math.radians(a)) * r, z + math.cos(math.radians(a)) * r * 1.10)
+
+    for s in (1, -1):  # thick roots from the withers down the shoulders and ribs
+        for way, fat in ((((0.20, 12), (0.34, 38), (0.42, 66), (0.34, 96), (0.40, 122)), 0.085), (((0.10, 16), (0.10, 46), (0.00, 74), (-0.06, 104)), 0.070),
+                (((0.34, 38), (0.56, 62), (0.62, 92)), 0.055), (((0.10, 46), (-0.18, 62), (-0.42, 84), (-0.55, 112)), 0.055), (((0.0, 20), (-0.30, 36), (-0.60, 48), (-0.80, 74)), 0.055), (((0.0, 74), (0.16, 98), (0.14, 124)), 0.045)):
+            n = len(way)
+            tube("body", [(*skin(x, s * a, 1.02), fat * (1 - 0.6 * i / (n - 1))) for i, (x, a) in enumerate(way)], root_, pale, 6, rough=0.08)
+        for way in (((0.20, 60), (0.24, 78), (0.20, 98)), ((-0.10, 56), (-0.16, 74), (-0.24, 92)), ((-0.48, 62), (-0.60, 82), (-0.60, 100)), ((0.50, 44), (0.56, 58)), ((-0.30, 50), (-0.44, 60)), ((0.08, 84), (0.02, 104))):
+            n = len(way)
+            tube("body", [(*skin(x, s * a, 1.01), 0.030 if 0 < i < n - 1 or n == 2 and i == 0 else 0.008) for i, (x, a) in enumerate(way)], None, sides=5, glow=True, colors=[water[i % 2 + (1 if n == 2 else 0)] for i in range(n)])
+        for x, a in ((-0.86, 60), (-0.55, 130), (-0.2, 128), (0.1, 138), (0.5, 128)):  # wet tatters under the belly
+            spike("body", skin(x, s * a, 0.96), (-0.3, s * 0.2, -1), 0.20, 0.055, mud, wet, 4)
+    for x, a, size in ((-0.72, 8, 0.20), (-0.45, -12, 0.24), (-0.16, 14, 0.26), (0.14, -6, 0.32), (0.42, 8, 0.28), (-0.80, 40, 0.13), (0.30, -40, 0.18), (-0.4, 42, 0.16)):
+        lump("body", skin(x, a, 0.97), (size * 1.2, size, size * 0.5), moss, leaf, 1, 0.12)
+    joints = {"body": (0, 0, 0.9), "head": (0.70, 0, 1.06)}
+    parents = {"head": "body"}
+    # the marsh on the back: three tufts that sway by themselves
+    for i, (x, tall) in enumerate(((-0.34, 0.62), (0.02, 0.88), (0.36, 0.92))):
+        part = f"tail_{i + 1}"
+        for k in range(15):
+            a = k * 2.4
+            far = 0.05 + 0.20 * (k / 15)
+            root = (x + math.cos(a) * far, math.sin(a) * far * 1.25, skin(x, 0)[2] - 0.06)
+            way = (-0.30 + math.cos(a) * 0.5, math.sin(a) * 0.62, 1)
+            spike(part, root, way, tall * random.uniform(0.55, 1.0), 0.052, "#3f6a26", leaf if k % 3 else reed, 4, flat=0.3, belly=0.45)
+        for k in range(2):  # bulrushes
+            y = (0.10, -0.14)[k] * (1 if i % 2 else -1)
+            top = (x - 0.12 - 0.05 * k, y * 1.8, skin(x, 0)[2] + tall * (0.98 - 0.14 * k))
+            tube(part, [(x, y, skin(x, 0)[2] - 0.05, 0.016), (*top, 0.012)], leaf, reed, 4)
+            tube(part, [(*top, 0.030), (top[0] - 0.015, top[1] * 1.03, top[2] + 0.06, 0.042), (top[0] - 0.03, top[1] * 1.06, top[2] + 0.17, 0.030)], "#6a4426", "#a8783e", 6)
+        fx, fy, fz = x + 0.05, (-0.26, 0.27, -0.25)[i], skin(x, 0)[2] + 0.22
+        for k in range(6):
+            a = k * math.tau / 6
+            spike(part, (fx, fy, fz), (math.cos(a), math.sin(a), 0.55), 0.13, 0.036, "#e8e2f4", "#ffffff", 4, flat=0.4, belly=0.55)
+        lump(part, (fx, fy, fz + 0.03), (0.032, 0.032, 0.032), lit("#ffcf4a"), None, 1, 0, glow=True)
+        joints[part], parents[part] = (x, 0, skin(x, 0)[2] - 0.05), "body"
+    # the frog sits behind the left ear
+    f = kit.Vector(skin(0.56, 24)) + kit.Vector((0, 0, 0.02))
+    green, lime = "#4f9a2c", "#9ad84e"
+    lump("frog", f + kit.Vector((0, 0, 0.09)), (0.15, 0.115, 0.095), green, lime, 2, 0.03)
+    lump("frog", f + kit.Vector((0.10, 0, 0.15)), (0.10, 0.105, 0.068), green, lime, 2, 0.03)
+    lump("frog", f + kit.Vector((0.10, 0, 0.085)), (0.085, 0.085, 0.045), "#e8e0b0", None, 1, 0)
+    for s in (1, -1):
+        lump("frog", f + kit.Vector((0.11, s * 0.065, 0.215)), (0.040, 0.036, 0.040), lime, None, 1, 0)
+        lump("frog", f + kit.Vector((0.138, s * 0.073, 0.222)), (0.022, 0.020, 0.024), lit("#ffb52a"), None, 1, 0, glow=True)
+        lump("frog", f + kit.Vector((0.156, s * 0.077, 0.222)), (0.009, 0.010, 0.016), "#1a1210", None, 1, 0)
+        tube("frog", [(*(f + kit.Vector((-0.04, s * 0.09, 0.05))), 0.050), (*(f + kit.Vector((0.02, s * 0.15, 0.06))), 0.040), (*(f + kit.Vector((-0.07, s * 0.15, 0.0))), 0.022)], green, lime, 5)
+        tube("frog", [(*(f + kit.Vector((0.08, s * 0.085, 0.08))), 0.026), (*(f + kit.Vector((0.14, s * 0.115, -0.01))), 0.022)], green, lime, 5)
+    joints["frog"], parents["frog"] = tuple(f), "body"
+    # head: low and heavy, the snout points a bit down
+    lump("head", (0.98, 0, 1.00), (0.34, 0.33, 0.35), mud, wet, 2, 0.05)
+    tube("head", [(0.98, 0, 0.98, 0.29), (1.20, 0, 0.90, 0.235), (1.42, 0, 0.80, 0.185), (1.54, 0, 0.745, 0.19)], mud, "#80593f", 8, 0.95, rough=0.03)
+    tube("head", [(1.52, 0, 0.755, 0.205), (1.60, 0, 0.72, 0.215), (1.625, 0, 0.71, 0.17)], "#7c4c42", "#b07666", 9, 0.86)
+    tube("head", [(1.02, 0, 0.78, 0.20), (1.26, 0, 0.67, 0.13), (1.44, 0, 0.61, 0.05)], mud, wet, 7, 0.7)
+    for k in range(3):  # wrinkles of a bad mood
+        x = 1.28 + k * 0.085
+        tube("head", [(x - 0.03, 0.13, 0.985 - k * 0.055, 0.016), (x, 0, 1.055 - k * 0.055, 0.026), (x - 0.03, -0.13, 0.985 - k * 0.055, 0.016)], mud, wet, 5, side=(1, 0, 0))
+    for s in (1, -1):
+        lump("head", (1.637, s * 0.080, 0.725), (0.018, 0.036, 0.050), "#1c100e", None, 1, 0)
+        lump("head", (1.190, s * 0.198, 1.050), (0.070, 0.050, 0.055), "#120c0a", None, 1, 0)
+        lump("head", (1.222, s * 0.214, 1.046), (0.050, 0.038, 0.036), lit("#1ce8d4"), lit("#9cfff2"), 1, 0, glow=True)
+        tube("head", [(1.06, s * 0.27, 1.20, 0.050), (1.20, s * 0.22, 1.135, 0.072), (1.33, s * 0.10, 1.050, 0.045)], root_, pale, 6, rough=0.05)  # brow
+        ear = (0.86, s * 0.22, 1.24)
+        spike("head", ear, (-0.28, s * 0.75, 1), 0.40, 0.125, mud, wet, 4, flat=0.5)
+        spike("head", (ear[0] + 0.045, ear[1] + s * 0.015, ear[2] + 0.04), (-0.26, s * 0.75, 1), 0.28, 0.072, "#8a4a40", "#b0705e", 4, flat=0.4)
+        for dz, tall in ((0.10, 0.26), (0.0, 0.30), (-0.10, 0.30), (-0.20, 0.26)):
+            spike("head", (1.00, s * 0.28, 0.98 + dz), (-0.8, s * 0.65, -0.35 + dz), tall, 0.085, mud, wet, 4, flat=0.45)
+        tusk = [(1.26, s * 0.15, 0.70, 0.095), (1.38, s * 0.33, 0.645, 0.105), (1.50, s * 0.48, 0.70, 0.096), (1.58, s * 0.55, 0.86, 0.078), (1.58, s * 0.545, 1.04, 0.050), (1.52, s * 0.50, 1.22, 0.004)]
+        tube("head", tusk, None, sides=7, colors=["#8a6a42", "#b8965e", "#dcbf86", "#eed9a8", "#f8ecc8", "#fffaea"])
+        tube("head", [(1.22, s * 0.18, 0.74, 0.07), (1.32, s * 0.27, 0.70, 0.115), (1.37, s * 0.34, 0.69, 0.105)], mud, wet, 6, rough=0.06)
+        tube("head", [(1.20, s * 0.265, 0.93, 0.012), (1.27, s * 0.235, 0.885, 0.026), (1.33, s * 0.215, 0.85, 0.008)], None, sides=5, glow=True, colors=[water[0], water[1], water[0]])
+    for k in range(7):  # the mane goes on between the ears
+        spike("head", (0.90 + 0.02 * k, (k - 3) * 0.05, 1.30), (-0.25, (k - 3) * 0.14, 1), 0.30 + 0.05 * (k % 3), 0.05, "#3f6a26", leaf, 4, flat=0.3, belly=0.45)
+    grow("head", (0.86, 0, 1.0), 1.10)
+    tube("tail_0", [(-0.96, 0, 1.00, 0.050), (-1.16, 0, 1.02, 0.040), (-1.27, 0, 1.16, 0.032), (-1.22, 0, 1.30, 0.025)], mud, root_, 6)
+    for k in range(5):
+        spike("tail_0", (-1.22, 0, 1.28), (-0.2 + 0.25 * (k - 2), 0.35 * math.sin(k * 2.4), 1), 0.24, 0.045, root_, leaf, 4, flat=0.5)
+    joints["tail_0"], parents["tail_0"] = (-0.95, 0, 1.0), "body"
+    for name, s in (("l", 1), ("r", -1)):
+        leg, shin, back, hock = f"leg_front_{name}", f"shin_front_{name}", f"leg_{name}", f"shin_{name}"
+        y = s * 0.33
+        tube(leg, [(0.38, y * 0.8, 1.02, 0.20), (0.42, y * 1.08, 0.84, 0.215), (0.45, y * 1.15, 0.62, 0.155), (0.45, y * 1.15, 0.46, 0.11)], mud, wet, 7, rough=0.05)
+        tube(leg, [(0.36, y * 1.35, 0.98, 0.055), (0.50, y * 1.55, 0.80, 0.060), (0.56, y * 1.45, 0.60, 0.042), (0.50, y * 1.30, 0.46, 0.018)], root_, pale, 6, rough=0.06)
+        tube(leg, [(0.44, y * 1.74, 0.86, 0.010), (0.47, y * 1.66, 0.74, 0.028), (0.44, y * 1.52, 0.62, 0.008)], None, sides=5, glow=True, colors=[water[0], water[1], water[0]])
+        tube(shin, [(0.45, y * 1.15, 0.54, 0.115), (0.47, y * 1.15, 0.44, 0.125), (0.48, y * 1.15, 0.24, 0.100), (0.48, y * 1.15, 0.12, 0.120)], mud, wet, 7, rough=0.05)
+        joints[leg], joints[shin], parents[shin] = (0.40, y, 0.90), (0.45, y * 1.15, 0.50), leg
+        tube(back, [(-0.66, y * 0.7, 0.98, 0.17), (-0.66, y * 0.98, 0.84, 0.215), (-0.60, y * 1.05, 0.66, 0.160), (-0.60, y * 1.05, 0.50, 0.10)], mud, wet, 7, rough=0.05)
+        tube(back, [(-0.72, y * 1.25, 0.96, 0.045), (-0.60, y * 1.58, 0.78, 0.048), (-0.58, y * 1.45, 0.58, 0.018)], root_, pale, 6, rough=0.06)
+        tube(hock, [(-0.60, y * 1.05, 0.57, 0.10), (-0.66, y * 1.05, 0.44, 0.115), (-0.70, y * 1.05, 0.26, 0.085), (-0.67, y * 1.05, 0.12, 0.105)], mud, wet, 7, rough=0.05)
+        joints[back], joints[hock], parents[hock] = (-0.66, y, 0.88), (-0.60, y * 1.05, 0.53), back
+        for part, x, w in ((shin, 0.50, y * 1.15), (hock, -0.65, y * 1.05)):
+            for k in range(5):  # a collar of mud over the hoof
+                a = k * math.tau / 5
+                spike(part, (x + math.cos(a) * 0.08, w + math.sin(a) * 0.08, 0.20), (math.cos(a) * 0.6, math.sin(a) * 0.6, -1), 0.15, 0.05, mud, wet, 4)
+            for d in (1, -1):
+                chunk(part, (x + 0.045, w + d * 0.052, 0.065), (0.115, 0.050, 0.068), "#2b3038", "#6a7280", (0, 0, d * 0.12), 0.25, 1.15)
+    return joints, parents
+
+
+def umbrelle():
+    """Child of Lumeni and Umbrin: half light, half dark, under an umbrella with a sunset inside."""
+    skin, light, coat, fold, cream = "#7a6aa4", "#b4a2dc", "#6a2c58", "#b0587e", "#fff0c8"
+    dark, sun = "#1b1a24", [lit("#ffd873"), lit("#ffb04a"), lit("#e88a6a"), lit("#a86aa0")]
+    gold = lit("#ffcf5a")
+    # body: a closed coat with a high collar
+    tube("body", [(0, 0, 0.98, 0.20), (0.01, 0, 1.12, 0.165), (0.02, 0, 1.30, 0.190), (0.02, 0, 1.46, 0.215), (0.01, 0, 1.56, 0.175), (0.01, 0, 1.63, 0.095)], coat, fold, 9, 0.74)
+    tube("body", [(0.01, 0, 1.56, 0.115), (0.015, 0, 1.64, 0.105), (0.03, 0, 1.715, 0.118)], coat, fold, 9, 0.95)
+    tube("body", [(0.03, 0, 1.70, 0.121), (0.032, 0, 1.722, 0.123)], cream, None, 9, 0.95)
+    tube("body", [(0.0, 0, 1.06, 0.182), (0.0, 0, 1.11, 0.176)], "#2c1428", coat, 9, 0.78)
+    for i in range(5):
+        lump("body", (0.150 + (0.012 if i in (2, 3) else -0.01 if i == 0 else 0), 0.035, 1.14 + i * 0.095), (0.016, 0.019, 0.019), "#f4ead0", None, 1, 0)
+    for s in (1, -1):
+        lump("body", (0.0, s * 0.205, 1.50), (0.095, 0.085, 0.080), coat, fold, 1, 0.04)
+    joints = {"body": (0, 0, 1.0), "head": (0.01, 0, 1.70)}
+    parents = {"head": "body"}
+    for name, a0, a1 in (("fl", 14, 92), ("fr", -92, -14), ("bl", 88, 182), ("br", 178, 272)):  # long tails of the coat with a cream lining
+        part = "cloth_" + name
+        rows = [skirt(z, rx, ry, a0 - o, a1 + o, 6, wave=w) for z, rx, ry, o, w in ((1.10, 0.172, 0.168, 4, 0), (0.86, 0.245, 0.250, 3, 0.02), (0.60, 0.325, 0.325, 1, 0.03), (0.36, 0.400, 0.395, -2, 0.04))]
+        sheet(part, rows, coat, fold, 0.022, cream)
+        sheet(part, [skirt(z, rx, ry, a0 + 2, a1 - 2, 6, wave=0.04) for z, rx, ry in ((0.375, 0.398, 0.393), (0.325, 0.418, 0.412))], cream, None, 0.02, cream)
+        mid = math.radians((a0 + a1) / 2)
+        joints[part], parents[part] = (math.cos(mid) * 0.15, math.sin(mid) * 0.15, 1.08), "body"
+    for name, s in (("l", 1), ("r", -1)):
+        leg, shin = f"leg_{name}", f"shin_{name}"
+        y = s * 0.105
+        tube(leg, [(0, y, 1.02, 0.105), (0.01, y * 1.05, 0.76, 0.092), (0.015, y * 1.1, 0.50, 0.068)], "#221a26", "#3c3040", 6)
+        tube(shin, [(0.015, y * 1.1, 0.54, 0.070), (0.0, y * 1.15, 0.36, 0.076), (-0.005, y * 1.15, 0.24, 0.062)], "#221a26", "#3c3040", 6)
+        tube(shin, [(-0.005, y * 1.15, 0.06, 0.070), (-0.005, y * 1.15, 0.20, 0.076), (-0.005, y * 1.15, 0.345, 0.092)], "#33241f", "#6a4c3c", 7)
+        lump(shin, (0.065, y * 1.15, 0.058), (0.155, 0.078, 0.062), "#33241f", "#6a4c3c", 1, 0.03)
+        joints[leg], joints[shin], parents[shin] = (0, y, 0.98), (0.015, y * 1.1, 0.53), leg
+    # the free arm
+    tube("arm_l", [(0.0, 0.225, 1.52, 0.072), (0.0, 0.285, 1.36, 0.072), (0.02, 0.325, 1.20, 0.060)], coat, fold, 7)
+    tube("fore_l", [(0.02, 0.325, 1.23, 0.060), (0.06, 0.345, 1.10, 0.066), (0.10, 0.355, 0.99, 0.078)], coat, fold, 7)
+    tube("fore_l", [(0.097, 0.354, 1.00, 0.082), (0.108, 0.356, 0.965, 0.084)], cream, None, 7)
+    hand("fore_l", (0.125, 0.360, 0.915), 0, ((0.25, 0.25, -1), (0.35, 0.0, -1), (0.3, -0.25, -1), (0.8, -0.35, -0.4)), skin, light)
+    tube("fore_l", [(0.155, 0.405, 0.975, 0.006), (0.180, 0.405, 0.930, 0.013), (0.195, 0.400, 0.880, 0.006)], None, sides=4, glow=True, colors=[gold] * 3)
+    joints.update({"arm_l": (0, 0.215, 1.52), "fore_l": (0.02, 0.325, 1.215)})
+    parents.update({"arm_l": "body", "fore_l": "arm_l"})
+    # the other one holds the umbrella and moves with it
+    u = "umbrella"
+    tube(u, [(0.0, -0.225, 1.52, 0.072), (0.04, -0.320, 1.38, 0.072), (0.09, -0.345, 1.25, 0.064)], coat, fold, 7)
+    tube(u, [(0.08, -0.345, 1.24, 0.064), (0.19, -0.320, 1.27, 0.068), (0.28, -0.285, 1.33, 0.076)], coat, fold, 7)
+    tube(u, [(0.275, -0.287, 1.327, 0.080), (0.302, -0.277, 1.345, 0.082)], cream, None, 7)
+    grip = kit.Vector((0.34, -0.262, 1.37))
+    top = kit.Vector((-0.86, -0.06, 2.30))
+    d = (top - grip).normalized()
+    hand(u, tuple(grip), 0, ((0.2, 0.5, 0.35), (0.35, 0.45, 0.05), (0.35, 0.4, -0.25), (-0.1, 0.6, 0.6)), skin, light)
+    low = grip - d * 0.26
+    tube(u, [(*low, 0.022), (*(grip + d * 0.1), 0.022), (*(top + d * 0.12), 0.018)], "#4a3324", "#7a5a3a", 6)
+    tube(u, [(*(low + d * 0.02), 0.030), (low.x + 0.045, low.y, low.z - 0.055, 0.032), (low.x + 0.105, low.y, low.z - 0.050, 0.032), (low.x + 0.125, low.y, low.z + 0.02, 0.026)], "#3a281e", "#6a4a34", 6)
+    spike(u, tuple(top + d * 0.02), tuple(d), 0.17, 0.028, "#3a281e", "#8a6a4a", 5)
+    a_, b_ = d.cross(kit.Vector((0, 1, 0))).normalized(), None
+    b_ = d.cross(a_)
+    ribs, steps = 8, ((0.02, 0.0), (0.34, 0.055), (0.64, 0.19), (0.86, 0.38))
+    def canopy(r, drop, i, k=1.0, more=0.0):
+        t = i * math.tau / (ribs * 2)
+        valley = 0.93 if i % 2 else 1.0  # cloth hangs in between the ribs
+        return top + (a_ * math.cos(t) + b_ * math.sin(t)) * r * k * valley - d * (drop + more - (0.05 * r if i % 2 else 0))
+    n = ribs * 2
+    for inside in (False, True):
+        verts, faces, paint = [], [], []
+        for j, (r, drop) in enumerate(steps):
+            for i in range(n):
+                verts.append(canopy(r, drop, i, 0.985 if inside else 1.0, 0.018 if inside else 0.0))
+                paint.append(sun[j] if inside else ("#20202a", "#262632", "#2f2f3e", "#3d3c50")[j])
+        for j in range(len(steps) - 1):
+            for i in range(n):
+                q = (j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i)
+                faces.append(q if inside else tuple(reversed(q)))
+        solid(u, verts, faces, None, colors=paint, glow=inside, facets=False, jitter=0.10)
+    for i in range(0, n, 2):
+        line = [(*canopy(r, drop, i, 1.0, -0.006), 0.013) for r, drop in steps]
+        tube(u, line, "#101016", "#4a485c", 4)
+        tip = canopy(*steps[-1], i)
+        lump(u, tip, (0.028, 0.028, 0.028), gold, None, 1, 0, glow=True)
+        mid = canopy(*steps[2], i, 0.9, 0.03)
+        tube(u, [(*(top - d * 0.52), 0.009), (*mid, 0.007)], "#4a3324", None, 4)
+    for i in range(n):  # the sunset shines through at the hem
+        p, q = canopy(*steps[-1], i), canopy(*steps[-1], (i + 1) % n)
+        tube(u, [(*p, 0.014), (*q, 0.014)], None, sides=4, glow=True, colors=[sun[1], sun[1]], side=tuple(d))
+    for i, (r, t) in enumerate(((0.3, 0.6), (0.5, 2.0), (0.62, 3.4), (0.42, 4.6), (0.7, 5.4), (0.75, 1.1), (0.22, 3.0), (0.78, 2.7), (0.6, 0.1))):
+        drop = 0.055 + (r - 0.36) * 0.42 if r > 0.36 else 0.05
+        at = top + (a_ * math.cos(t) + b_ * math.sin(t)) * r - d * (max(0.05, drop) + 0.11)
+        for way in (a_, -a_, b_, -b_):
+            spike(u, tuple(at), tuple(way), 0.045 + 0.02 * (i % 3), 0.010, lit("#fff6d0"), None, 4, glow=True, belly=0.1)
+    joints[u], parents[u] = (0.02, -0.235, 1.50), "body"
+    # head: long drooping ears, antennae with lights, hair in two colours
+    tube("head", [(0.01, 0, 1.62, 0.060), (0.015, 0, 1.78, 0.058)], skin, None, 6)
+    def face(v):
+        k = 1 - 0.36 * max(0, -v.z) ** 1.3
+        return (v.x * (k + 0.05), v.y * k, v.z)
+    lump("head", (0.035, 0, 1.905), (0.150, 0.138, 0.172), skin, light, 2, 0.01, shape=face)
+    spike("head", (0.172, 0, 1.895), (0.55, 0, -0.75), 0.055, 0.020, light, None, 4)
+    tube("head", [(0.158, 0.028, 1.820, 0.006), (0.168, 0, 1.816, 0.010), (0.158, -0.028, 1.824, 0.006)], "#5a3a6a", None, 4, side=(1, 0, 0))
+    for s, eye, hair, shine in ((1, "#b25cff", "#15131c", "#4a4660"), (-1, "#ffc62e", "#d8cba8", "#fff6dc")):
+        lump("head", (0.148, s * 0.062, 1.912), (0.030, 0.040, 0.036), "#fbf6ff", None, 1, 0)
+        lump("head", (0.166, s * 0.062, 1.910), (0.017, 0.026, 0.029), lit(eye), None, 1, 0, glow=True)
+        lump("head", (0.180, s * 0.062, 1.910), (0.006, 0.010, 0.016), "#181020", None, 1, 0)
+        tube("head", [(0.160, s * 0.024, 1.950, 0.007), (0.160, s * 0.066, 1.963, 0.012), (0.132, s * 0.108, 1.945, 0.006)], hair, None, 4, side=(1, 0, 0))
+        tube("head", [(0.140, s * 0.078, 1.868, 0.005), (0.132, s * 0.082, 1.835, 0.008), (0.112, s * 0.080, 1.800, 0.004)], None, sides=4, glow=True, colors=[gold] * 3)
+        ear = (0.0, s * 0.125, 1.915)
+        spike("head", ear, (-0.12, s * 1, -0.30), 0.40, 0.066, skin, light, 4, flat=0.45, belly=0.32)
+        spike("head", (0.022, s * 0.150, 1.912), (-0.10, s * 1, -0.30), 0.30, 0.040, "#a8607e", "#d89aa8", 4, flat=0.4, belly=0.32)
+        for k in range(6):  # a straight bob to the chin
+            a = math.radians(52 + k * 25)
+            x, y = math.cos(a), math.sin(a) * s
+            tube("head", [(0.015 + x * 0.085, y * 0.080, 2.065, 0.050), (0.012 + x * 0.150, y * 0.142, 1.965, 0.058), (0.008 + x * 0.165, y * 0.158, 1.840, 0.052), (0.02 + x * 0.158, y * 0.150, 1.735 + 0.012 * (k % 2), 0.018)], hair, shine, 5, 0.75, side=(-math.sin(a), math.cos(a) * s, 0))
+        tube("head", [(0.03, s * 0.030, 2.085, 0.050), (0.120, s * 0.055, 2.040, 0.045), (0.160, s * 0.090, 1.975, 0.016)], hair, shine, 5, 0.6)  # fringe
+        stem = [(0.095, s * 0.050, 2.045, 0.014), (0.125, s * 0.075, 2.170, 0.012), (0.165, s * 0.125, 2.265, 0.011), (0.235, s * 0.175, 2.280, 0.010)]
+        tube("head", stem, skin, light, 5)
+        lump("head", (0.258, s * 0.190, 2.262), (0.036, 0.036, 0.044), lit("#ffc845"), lit("#fff0b0"), 1, 0, glow=True)
+    lump("head", (-0.005, 0.045, 2.045), (0.125, 0.088, 0.062), "#15131c", "#4a4660", 1, 0.02)
+    lump("head", (-0.005, -0.045, 2.045), (0.125, 0.088, 0.062), "#d8cba8", "#fff6dc", 1, 0.02)
+    grow("head", (0.02, 0, 1.72), 1.22)
+    return joints, parents
+
+
 HEROES = {"iskrak": iskrak, "glazomir": glazomir, "szkwalia": szkwalia, "perlosz": perlosz, "switka": switka, "zgliszcz": zgliszcz,
-    "velmo": velmo, "fulmi": fulmi, "kettlo": kettlo, "kettlo_olbrzym": giant}
+    "velmo": velmo, "fulmi": fulmi, "kettlo": kettlo, "rootusk": rootusk, "umbrelle": umbrelle, "kettlo_olbrzym": giant}
 os.makedirs(OUT, exist_ok=True)
 for hero in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else HEROES):
     kit.start()

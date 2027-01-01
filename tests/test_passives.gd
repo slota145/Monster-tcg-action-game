@@ -17,6 +17,8 @@ func run() -> void:
 	_velmo()
 	_fulmi()
 	_kettlo()
+	_rootusk()
+	_umbrelle()
 	_unique()
 
 
@@ -224,6 +226,72 @@ func _kettlo() -> void:
 	check(_lost(b) > 250.0 and sim.pools.size() >= 3, "Wrzątek: fists and boiling puddles (%d)" % _lost(b))
 
 
+func _rootusk() -> void:
+	_duel(&"rootusk", &"glazomir", 2.0)
+	sim.cast(a, 0, Vector2.RIGHT)
+	_go(0.3)
+	var still := _lost(b)
+	_duel(&"rootusk", &"glazomir", 2.0)
+	a.at.x = -9.0
+	a.move = Vector2.RIGHT
+	_go(1.1)
+	check(a.run > 0.4 and a.run < 0.6, "Z rozpędu: running fills it (%.2f)" % a.run)
+	a.run = 1.0
+	a.at = b.at - Vector2(2, 0)
+	sim.cast(a, 0, Vector2.RIGHT)
+	_go(0.2)
+	check(absf(_lost(b) / still - 1.0 - Passives.RUNNING) < 0.02 and a.run < 0.2, "a blow at full run hurts more and uses it up")
+	_duel(&"rootusk", &"glazomir", 4.0)
+	a.charge = 0.0
+	sim.cast(a, 1, Vector2.RIGHT)
+	_go(0.6)
+	var ran := _lost(b)
+	check(ran > 0.0 and b.slow > 0.0 and a.at.x > b.at.x, "Zaorane: runs through, and the mud slows (%d)" % roundi(ran))
+	_go(0.7)
+	check(_lost(b) > ran and b.root > 0.0, "roots catch who stays in the furrow")
+	b.move = Vector2.DOWN
+	var at := b.at
+	_go(0.3)
+	check(b.at.distance_to(at) < 0.1 and sim.cast(b, 0, Vector2.RIGHT), "they hold the legs, not the hands")
+	_go(0.3)
+	check(sim.cast(b, BattleSim.DODGE, Vector2.DOWN) and b.root == 0.0, "a dodge tears free")
+
+
+func _umbrelle() -> void:
+	_duel(&"umbrelle", &"iskrak", 6.0)
+	var home := a.at
+	check(a.shade == home, "the shadow begins beside her")
+	sim.cast(a, 3, Vector2.RIGHT)
+	_go(0.16)
+	check(a.shade == home and sim.shots.size() == 1, "her skill first")
+	a.at = Vector2(-3, 5)
+	_go(1.0)
+	var both := _lost(b)
+	_duel(&"umbrelle", &"iskrak", 6.0)
+	a.hero.passive = Passives.Kind.NONE
+	sim.cast(a, 3, Vector2.RIGHT)
+	_go(1.2)
+	a.hero.passive = Passives.Kind.SHADE
+	check(both > _lost(b) * 1.3 and both < _lost(b) * 1.5, "then the shadow repeats it, weaker (%d, alone %d)" % [roundi(both), roundi(_lost(b))])
+	_duel(&"umbrelle", &"iskrak", 2.0)
+	a.shade = Vector2(6, 0)
+	sim.cast(a, 1, Vector2.RIGHT)
+	_go(0.6)
+	check(a.at.distance_to(Vector2(6, 0)) < 0.3 and a.shade.distance_to(Vector2(-1, 0)) < 0.3 and _lost(b) > 50.0, "Zamiana: they change places, darkness stays behind (%d)" % roundi(_lost(b)))
+	_duel(&"umbrelle", &"glazomir", 6.0)
+	a.charge = 100.0
+	b.at = Vector2(3, 1.5)
+	sim.cast(a, 4, Vector2(6, 0))
+	_go(1.3)
+	var day := _lost(b)
+	b.at = Vector2(3, 1.5)
+	_go(0.7)
+	check(day > 0.0 and _lost(b) == day, "Ani dzień, ani noc: the day half strikes, the night passes by")
+	b.at = Vector2(3, -1.5)
+	_go(1.0)
+	check(_lost(b) == day, "and who crosses in time is safe (%d)" % roundi(day))
+
+
 func _unique() -> void:
 	var fine := true
 	var all: Array[StringName] = []
@@ -234,7 +302,7 @@ func _unique() -> void:
 		all.append(id)
 		for hero: StringName in Heroes.IDS:
 			fine = fine and Cards.fits(card, hero) == (hero == card.owner)
-	check(fine and all.size() == 12, "unique cards are only for their heroes %s" % [all])
+	check(fine and all.size() == 15, "unique cards are only for their heroes %s" % [all])
 	var game := {}
 	Collection.prepare(game)
 	var news := Collection.add(game, &"fulmi")

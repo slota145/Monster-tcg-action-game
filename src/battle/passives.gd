@@ -14,10 +14,13 @@ enum Kind {
 	POCKET,   ## Velmo: a hit with a skill steals a second
 	PARCELS,  ## Fulmi: a dodge leaves a parcel; a hit with a skill sends current from parcels to the enemy
 	KETTLE,   ## Kettlo: blows raise the pressure; at the top a giant of steam comes out
+	RUNNING,  ## Rootusk: the longer he runs, the harder the next blow
+	SHADE,    ## Umbrelle: her shadow stays where she used a skill and repeats the next one from there
 }
 
 const TITLES: Dictionary[Kind, String] = {Kind.OIL: "Dolewanie oliwy", Kind.ROCK: "Plecy z kamienia", Kind.WIND: "Drugi wiatr", Kind.SPILL: "Z górką",
-	Kind.FAR: "Dalekowidz", Kind.RISE: "Jeszcze nie popiół", Kind.POCKET: "Kieszonkowiec", Kind.PARCELS: "Paczka pod drzwi", Kind.KETTLE: "Zagotowało się!"}
+	Kind.FAR: "Dalekowidz", Kind.RISE: "Jeszcze nie popiół", Kind.POCKET: "Kieszonkowiec", Kind.PARCELS: "Paczka pod drzwi", Kind.KETTLE: "Zagotowało się!",
+	Kind.RUNNING: "Z rozpędu", Kind.SHADE: "Cień ma swoje zdanie"}
 const ABOUT: Dictionary[Kind, String] = {
 	Kind.OIL: "Zwykły atak boli o 25% mocniej kogoś, kto się pali.",
 	Kind.ROCK: "Stojąc przy skale, obrywa o jedną czwartą słabiej.",
@@ -28,6 +31,8 @@ const ABOUT: Dictionary[Kind, String] = {
 	Kind.POCKET: "Trafienie umiejętnością kradnie sekundę: wróg czeka na swoją dłużej, a Velmo krócej.",
 	Kind.PARCELS: "Unik zostawia paczkę (najwyżej dwie). Gdy trafisz umiejętnością, prąd biegnie z paczek do wroga.",
 	Kind.KETTLE: "Ciosy, zadane i otrzymane, podnoszą ciśnienie. Przy pełnym na 6 s wychodzi olbrzym z pary, a umiejętności są od razu gotowe.",
+	Kind.RUNNING: "Im dłużej biegnie bez przerwy, tym mocniej boli następny cios: nawet o 30%.",
+	Kind.SHADE: "Cień zostaje tam, gdzie ostatnio użyła umiejętności, i powtarza następną, słabiej. Potem idzie w nowe miejsce.",
 }
 
 const OIL := 1.25
@@ -54,6 +59,12 @@ const PRESSURE := 0.08
 const GIANT_TIME := 6.0
 const GIANT_BODY := 1.0
 const GIANT_PACE := 1.4
+const RUNNING := 0.3
+## Seconds of running to the top.
+const RUNNING_TIME := 2.2
+## Part of the power of a skill that the shadow has, and how late it is.
+const SHADE := 0.4
+const SHADE_LATE := 0.25
 
 
 static func title(kind: Kind) -> String:

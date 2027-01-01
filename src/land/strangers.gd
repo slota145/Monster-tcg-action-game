@@ -1,10 +1,12 @@
 class_name Strangers
 extends RefCounted
 ## Heroes who only pass through the valley: not met on every trip, and each has to be won in another way (land_sim.gd).
-## Velmo and Fulmi come by chance, Kettlo only after enough of his hot tracks were found on earlier trips.
+## Velmo, Fulmi and Umbrelle come by chance, Kettlo only after enough of his hot tracks were found on earlier trips.
 ## In the save: "strangers" = {"waited": trips without any of them, "tracks": found, "luck": seed of the next trip}.
 
-const IDS: Array[StringName] = [&"velmo", &"fulmi", &"kettlo"]
+const IDS: Array[StringName] = [&"velmo", &"fulmi", &"kettlo", &"umbrelle"]
+## Those who come by chance.
+const BY_CHANCE: Array[StringName] = [&"velmo", &"fulmi", &"umbrelle"]
 ## The first trips belong to those who live here.
 const FROM_TRIP := 2
 ## Chance that somebody comes, more for every trip without anybody.
@@ -72,7 +74,7 @@ static func who(game: Dictionary) -> StringName:
 		return &""
 	var ids: Array[StringName] = []
 	var weights := PackedFloat32Array()
-	for id: StringName in [&"velmo", &"fulmi"]:
+	for id: StringName in BY_CHANCE:
 		if not finished(game, id):
 			ids.append(id)
 			weights.append((1.0 if Collection.owns(game, id) else 3.0) * (1.5 if id == &"velmo" else 1.0))
@@ -104,7 +106,7 @@ static func trip_over(game: Dictionary, met: StringName, something: bool) -> voi
 		return
 	game["strangers"]["luck"] = randi_range(1, 1 << 30)
 	if not _early(game):
-		game["strangers"]["waited"] = 0 if met in [&"velmo", &"fulmi"] else int(game["strangers"]["waited"]) + 1
+		game["strangers"]["waited"] = 0 if met in BY_CHANCE else int(game["strangers"]["waited"]) + 1
 
 
 static func boss(level := 1) -> Heroes.Hero:
@@ -123,6 +125,8 @@ static func rumour(game: Dictionary) -> String:
 		return Lang.t("„Znowu parujące ślady! Masz już %d z %d. Jeszcze trochę i go znajdziesz.”") % [tracks(game), tracks_needed(game)]
 	if not finished(game, &"kettlo"):
 		return Lang.t("„Ślady są już wszystkie. On tam siedzi i kipi ze złości. Idźcie we troje!”")
+	if not finished(game, &"umbrelle") and (Collection.owns(game, &"fulmi") or int(game.get("trips", 0)) % 2 == 1):
+		return Lang.t("„Chodzi tam taka z parasolem, choć nie pada. A jej cień chodzi sobie obok i stroi miny!”")
 	if not finished(game, &"fulmi"):
 		return Lang.t("„Goniec znowu pogubił paczki w dolinie. W torbie ma więcej dziur niż kieszeni.”")
 	if not finished(game, &"velmo"):

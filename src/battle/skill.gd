@@ -55,6 +55,9 @@ enum Trick {
 	ANTLERS,   ## the line gets longer with every wound of its hero
 	FOREST,    ## trees shut a circle around the enemy and close in; only a dodge leads out
 	LURE,      ## a lantern that draws the enemy for a while, then flashes
+	FURROW,    ## a charge; roots come out of its way a moment later and hold whoever stands there
+	SWAP,      ## the hero and the shadow change places (Passives.SHADE)
+	HALVES,    ## one half of the circle goes off, then the other, then the first again
 }
 
 ## The card it comes from; empty for a basic attack.
@@ -84,6 +87,8 @@ var lasts := 0.0
 var knock := 0.0
 var stun := 0.0
 var slow := 0.0
+## Cannot walk for so long, only attack and dodge; blasts only.
+var root := 0.0
 ## Draws enemies in the whole time, in meters per second.
 var pull := 0.0
 ## Shield: how much faster the hero walks behind it.
@@ -139,9 +144,9 @@ func multiplier(target: Array[Elements.Kind]) -> float:
 
 ## Does it land on a chosen spot (and not just fly in a direction)?
 func is_placed() -> bool:
-	return kind in [Kind.BLAST, Kind.RAIN, Kind.BLINK] or trick == Trick.STICK or across
+	return (kind in [Kind.BLAST, Kind.RAIN, Kind.BLINK] and trick != Trick.SWAP) or trick == Trick.STICK or across
 
 
 ## Does it work without aiming?
 func is_around() -> bool:
-	return kind in [Kind.NOVA, Kind.SHIELD, Kind.STORM]
+	return kind in [Kind.NOVA, Kind.SHIELD, Kind.STORM] or trick == Trick.SWAP

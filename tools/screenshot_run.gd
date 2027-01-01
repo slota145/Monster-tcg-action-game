@@ -31,7 +31,7 @@ func _ready() -> void:
 	if args[2].begins_with("land"):
 		_trip(args[2])
 	if args[2] == "cards":
-		for id: StringName in [&"velmo", &"fulmi", &"kettlo", &"zgliszcz", &"switka", &"perlosz", &"krag_ognia", &"mlot_dzwonnika", &"echo", &"lyk_z_targu"]:
+		for id: StringName in [&"velmo", &"fulmi", &"kettlo", &"zgliszcz", &"switka", &"perlosz", &"rootusk", &"umbrelle", &"krag_ognia", &"mlot_dzwonnika", &"echo", &"lyk_z_targu"]:
 			Collection.add(Session.game, id)
 		Collection.set_hero(Session.game, 0, &"zgliszcz")
 		Collection.set_hero(Session.game, 1, &"kettlo")
@@ -239,6 +239,8 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 			hero = id
 	if what.owner:
 		hero = what.owner
+	elif OS.has_environment("HERO"):
+		hero = StringName(OS.get_environment("HERO"))
 	Battle.mine = Heroes.with_cards(hero, [card, &"echo", &"echo", card], &"")
 	Battle.theirs = Heroes.get_hero(&"glazomir" if hero != &"glazomir" else &"iskrak")
 	var red := OS.get_environment("FOE") != ""  # the same skill, used by the enemy
@@ -296,6 +298,12 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 		for i: int in 7:
 			sim.step()
 		times = [0.14, 0.2, 0.28, 0.45]
+	if me.has(Passives.Kind.SHADE):
+		me.shade = Vector2(0.6, 6.2)
+	if s.trick == Skill.Trick.FURROW:
+		times = [0.25, 0.5, 1.1, 1.5]
+	elif s.trick == Skill.Trick.HALVES:
+		times = [0.8, end + 0.1, end + s.gap - 0.15, end + s.gap + 0.1]
 	if me.has(Passives.Kind.PARCELS):
 		for spot: Vector2 in [Vector2(-0.5, 5.2), Vector2(2.0, 0.2)]:
 			me.at = spot
@@ -419,7 +427,7 @@ func _card_sizes(menu: Node) -> void:
 	for near: int in 2:
 		var x := 30.0 + near * 625.0
 		for height: float in [560.0, 262.0, 145.0]:
-			var view := CardView.new(Cards.get_card(&"iskrak"), height)
+			var view := CardView.new(Cards.get_card(StringName(OS.get_environment("HERO")) if OS.has_environment("HERO") else &"iskrak"), height)
 			view.level = 3
 			if near == 0:
 				view.part = Rect2(0, 0, 1, 1)

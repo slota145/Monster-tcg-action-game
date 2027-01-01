@@ -1454,3 +1454,87 @@ msgstr "The Forest Remembers"
 
 msgid "Spalony las zamyka wroga w kręgu, pali i się zaciska. Wyrwie się tylko unikiem, ale drzewa go poparzą. Gdy już raz wstaniesz z popiołu, las jest większy."
 msgstr "A burnt forest shuts the enemy in, burns them and closes in. Only a dodge leads out, and the trees still burn. Once you have risen from the ashes, the forest is bigger."
+
+msgid "Korzenie"
+msgstr "Roots"
+
+msgid "Wybuch ciemności"
+msgstr "Burst of darkness"
+
+msgid "Trzyma w miejscu %s s"
+msgstr "Holds in place for %s s"
+
+msgid "Zaorane"
+msgstr "Ploughed"
+
+msgid "Szarża ryje w ziemi bruzdę, a z niej po chwili wyrastają korzenie. Kogo złapią, ten nie ucieknie. Chyba że unikiem."
+msgstr "A charge ploughs a furrow, and a moment later roots burst out of it. Whoever they catch can't get away. Unless they dodge."
+
+msgid "Zamiana"
+msgstr "Trading Places"
+
+msgid "Zamieniasz się miejscami ze swoim cieniem. Przy Tobie błyska światło, a tam, skąd znikasz, wybucha ciemność."
+msgstr "You trade places with your shadow. Light flashes around you, and darkness bursts where you vanished."
+
+msgid "Ani dzień, ani noc"
+msgstr "Neither Day nor Night"
+
+msgid "Wielki krąg dzieli się na pół. Uderza dzień, potem noc i jeszcze raz dzień. Bezpieczna jest zawsze tylko druga połowa."
+msgstr "A great circle splits in half. Day strikes, then night, then day once more. Only the other half is ever safe."
+
+msgid "W korzeniach"
+msgstr "Rooted"
+
+msgid "Dzik z błota i korzeni. Nie zatrzymuje się. Żaba na grzbiecie nie ma z tym problemu."
+msgstr "A boar of mud and roots. He doesn't stop. The frog on his back is fine with that."
+
+msgid "Szable"
+msgstr "Tusks"
+
+msgid "Zamach kłami"
+msgstr "A swing of the tusks"
+
+msgid "Dla Lumeni za ciemna, dla Umbrin za jasna. Parasol nosi na obie pogody."
+msgstr "Too dark for the Lumeni, too bright for the Umbrin. Her umbrella is for both kinds of weather."
+
+msgid "Szpic parasola"
+msgstr "Umbrella Tip"
+
+msgid "Szybki promyk"
+msgstr "A quick little ray"
+
+msgid "Z rozpędu"
+msgstr "Running Start"
+
+msgid "Cień ma swoje zdanie"
+msgstr "A Shadow with Opinions"
+
+msgid "Im dłużej biegnie bez przerwy, tym mocniej boli następny cios: nawet o 30%."
+msgstr "The longer he runs without stopping, the more the next blow hurts: up to 30%."
+
+msgid "Cień zostaje tam, gdzie ostatnio użyła umiejętności, i powtarza następną, słabiej. Potem idzie w nowe miejsce."
+msgstr "Her shadow stays where she last used a skill and repeats the next one, weaker. Then it moves to the new spot."
+
+msgid "Ktoś spaceruje z parasolem. Cienie są dwa…"
+msgstr "Someone is out for a walk with an umbrella. There are two shadows…"
+
+msgid "Bach! Teraz świeć!"
+msgstr "Bam! Shine now!"
+
+msgid "Auć! Odskakuj w bok!"
+msgstr "Ouch! Jump aside!"
+
+msgid "kręci mu się w głowie"
+msgstr "seeing stars"
+
+msgid "a cień?"
+msgstr "and the shadow?"
+
+msgid "Światło go złości i zaraz szarżuje! Odskocz tak, żeby wpadł na drzewo albo skałę, i świeć, gdy kręci mu się w głowie."
+msgstr "Light makes him angry, and then he charges! Jump aside so that he hits a tree or a rock, and shine while he is seeing stars."
+
+msgid "Jej cień chodzi, gdzie chce. Stań tak, żeby świecić naraz na nią i na niego."
+msgstr "Her shadow goes where it likes. Stand so that your light falls on both of them at once."
+
+msgid "„Chodzi tam taka z parasolem, choć nie pada. A jej cień chodzi sobie obok i stroi miny!”"
+msgstr "“There's someone out there with an umbrella, and it isn't even raining. And her shadow strolls beside her, making faces!”"

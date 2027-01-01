@@ -33,11 +33,12 @@ enum Mood { CALM, FLEE, EAT, HIDE, AWAKE, SCANNED, GONE }
 const PLACES: Dictionary[StringName, Vector2] = {
 	&"iskrak": Vector2(-20, -12), &"szkwalia": Vector2(1, -14), &"glazomir": Vector2(22, -11),
 	&"perlosz": Vector2(19, 11), &"switka": Vector2(-3, 14), &"zgliszcz": Vector2(-25, 9),
+	&"rootusk": Vector2(8, 13.5),
 }
 ## Seconds of light a scan takes.
 const NEEDS: Dictionary[StringName, float] = {
 	&"iskrak": 5.0, &"szkwalia": 5.6, &"glazomir": 6.5, &"perlosz": 5.5, &"switka": 5.0, &"zgliszcz": 3.0,
-	&"velmo": 5.5, &"fulmi": 3.5, &"kettlo": 4.0,
+	&"velmo": 5.5, &"fulmi": 3.5, &"kettlo": 4.0, &"rootusk": 5.0, &"umbrelle": 4.5,
 }
 const HINTS: Dictionary[StringName, String] = {
 	&"iskrak": "Lubi się bawić w berka: goni tego, kto ucieka. Odejdź od niego, a potem stań i zaświeć.",
@@ -48,6 +49,8 @@ const HINTS: Dictionary[StringName, String] = {
 	&"zgliszcz": "Strażnik. Pozwoli się zeskanować tylko temu, kto go pokona.",
 	&"velmo": "Skrada się do Ciebie, gdy latarnia nie świeci. Daj mu podejść i zaświeć mu prosto w maskę!",
 	&"fulmi": "Pogubił trzy paczki. Po pierwszej zegar rusza: zbierz wszystkie, zanim wystygną, a sam przybiegnie.",
+	&"rootusk": "Światło go złości i zaraz szarżuje! Odskocz tak, żeby wpadł na drzewo albo skałę, i świeć, gdy kręci mu się w głowie.",
+	&"umbrelle": "Jej cień chodzi, gdzie chce. Stań tak, żeby świecić naraz na nią i na niego.",
 	&"kettlo": "Legenda doliny. Ma dużo zdrowia, więc walczy z nim cała drużyna, bohater po bohaterze.",
 }
 const WISP_NEEDS := 2.6
@@ -55,6 +58,15 @@ const WISP_NEEDS := 2.6
 const RED_HANDED := 5.0
 const CAUGHT := 2.5
 ## Fulmi: parcels to find, and the time for the rest of them after the first one.
+## Rootusk: seconds of light until he is angry, how fast and far he charges, how long his head spins after a crash.
+const TEMPER := 1.3
+const WARNING := 0.75
+const CHARGE := 11.5
+const CHARGE_FAR := 15.0
+const DIZZY := 4.6
+## Umbrelle: how far from her the shadow walks, and how long it stands the light before it goes elsewhere.
+const SHADE_FAR := 3.0
+const SHADE_PATIENCE := 2.6
 const PARCELS := 3
 const DELIVERY := 40.0
 
@@ -86,6 +98,13 @@ class Creature:
 	## Velmo keeps away for a while after a theft or a fright.
 	var rest := 0.0
 	var turn := 0.0
+	## Rootusk: the way of the charge; ZERO = none. `aiming` = stamps before it.
+	var charge := Vector2.ZERO
+	var aiming := 0.0
+	var goal_way := Vector2.RIGHT
+	## Umbrelle: where her shadow is.
+	var shade := Vector2.ZERO
+	var shade_before := Vector2.ZERO
 
 	func here() -> bool:
 		return mood != Mood.SCANNED and mood != Mood.GONE
@@ -153,7 +172,8 @@ func _build() -> void:
 	# the land is always the same, only its guests change
 	rocks = [Vector3(0, -3.6, 2.4), Vector3(18.5, -15.5, 1.7), Vector3(26.5, -13.5, 2.0), Vector3(25.5, -6.5, 1.3), Vector3(17.0, -7.5, 1.2),
 		Vector3(11.5, -3.0, 1.4), Vector3(-10.5, -5.5, 1.3), Vector3(-13.0, 4.5, 1.5), Vector3(8.5, 6.5, 1.1), Vector3(-7.5, -16.0, 1.5),
-		Vector3(9.5, -17.5, 1.4), Vector3(27.5, 3.0, 1.6), Vector3(-29.0, -3.0, 1.8), Vector3(5.0, 18.0, 1.2)]
+		Vector3(9.5, -17.5, 1.4), Vector3(27.5, 3.0, 1.6), Vector3(-29.0, -3.0, 1.8), Vector3(5.0, 18.0, 1.2),
+		Vector3(3.0, 11.2, 1.0), Vector3(12.5, 17.2, 1.1)]
 	bushes = [Vector3(-4.5, -9.5, 1.7), Vector3(6.5, -10.5, 1.7), Vector3(16.5, -11.5, 1.4), Vector3(12.0, 12.5, 1.7), Vector3(-14.5, -9.0, 1.6),
 		Vector3(-9.5, 12.0, 1.6), Vector3(-19.5, 11.5, 1.6), Vector3(24.0, 4.0, 1.5)]
 	lamps = [Vector3(-12.5, 0.0, 1), Vector3(13.0, 3.0, 1)]
@@ -181,6 +201,8 @@ func _creature(id: StringName, home: Vector2) -> Creature:
 	c.at = home
 	c.before = home
 	c.goal = home
+	c.shade = home + Vector2(SHADE_FAR, 0)
+	c.shade_before = c.shade
 	c.turn = _dice.randf() * TAU
 	creatures.append(c)
 	return c
@@ -329,14 +351,18 @@ func throw_bait(way := Vector2.ZERO) -> bool:
 
 
 func is_lit(c: Creature) -> bool:
-	var to := c.at - at
+	return shines_on(c.at)
+
+
+func shines_on(spot: Vector2) -> bool:
+	var to := spot - at
 	var far := to.length()
 	if not light_on or far > REACH:
 		return false
 	if absf(beam.angle_to(to)) > WIDE + asin(clampf(0.6 / maxf(far, 0.6), 0.0, 1.0)):
 		return false
 	for rock: Vector3 in rocks:
-		if Geometry2D.get_closest_point_to_segment(Vector2(rock.x, rock.y), at, c.at).distance_to(Vector2(rock.x, rock.y)) < rock.z * 0.8:
+		if Geometry2D.get_closest_point_to_segment(Vector2(rock.x, rock.y), at, spot).distance_to(Vector2(rock.x, rock.y)) < rock.z * 0.8:
 			return false
 	return true
 
@@ -347,6 +373,8 @@ func open(c: Creature) -> bool:
 		return true
 	if c.card in [&"zgliszcz", &"kettlo"]:
 		return c.willing
+	if c.card == &"umbrelle":
+		return shines_on(c.shade)
 	return not c.running and c.mood != Mood.HIDE and c.mood != Mood.AWAKE
 
 
@@ -388,13 +416,15 @@ func _step_creature(c: Creature) -> void:
 			&"zgliszcz", &"kettlo": _guardian(c)
 			&"velmo": _velmo(c)
 			&"fulmi": _fulmi(c)
+			&"rootusk": _rootusk(c)
+			&"umbrelle": _umbrelle(c)
 	var to := c.goal - c.at
 	if to.length() > 0.1 and c.pace > 0.0:
 		var flies := c.wisp or c.card == &"switka"
 		var next := c.at + to.limit_length(c.pace * STEP)
 		c.at = next.clamp(-HALF, HALF) if flies else keep_in(next, 0.6, false)
 		c.facing = to.normalized()
-	elif c.lit or c.mood == Mood.AWAKE or c.asked:
+	elif (c.lit and c.dazzled <= 0.0) or c.mood == Mood.AWAKE or c.asked or c.aiming > 0.0:
 		c.facing = (at - c.at).normalized()
 	if c.lit and open(c) and c.mood != Mood.FLEE:
 		c.progress += STEP / (WISP_NEEDS if c.wisp else NEEDS[c.card])
@@ -635,6 +665,88 @@ func _fulmi(c: Creature) -> void:
 	var far := c.at.distance_to(at)
 	c.goal = at + (c.at - at).normalized() * 4.0 if far > 5.0 else c.at
 	c.pace = 9.0
+
+
+## Hates light and company: stamps, then charges straight at where the keeper was. Into a tree or a rock his head spins.
+func _rootusk(c: Creature) -> void:
+	var far := c.at.distance_to(at)
+	c.running = c.dazzled <= 0.0
+	c.pace = 0.0
+	if c.dazzled > 0.0:
+		c.dazzled -= STEP
+		c.goal = c.at
+		if c.dazzled <= 0.0:
+			c.rest = 1.0
+		return
+	if c.charge != Vector2.ZERO:
+		var next := c.at + c.charge * CHARGE * STEP
+		if at.distance_to(next) < 1.5:
+			push = c.charge.rotated(0.6 if c.charge.cross(at - c.at) > 0.0 else -0.6) * 21.0
+			energy = maxf(0.0, energy - ENERGY * 0.25)
+			c.charge = Vector2.ZERO
+			c.rest = 2.5
+			_tell("rammed", {"at": at})
+		elif keep_in(next, 0.6, false).distance_to(next) > 0.01:
+			var wall := absf(next.x) > HALF.x or absf(next.y) > HALF.y
+			c.charge = Vector2.ZERO
+			c.dazzled = DIZZY * (0.5 if wall else 1.0)
+			_tell("crash", {"at": next})
+		elif c.at.distance_to(c.home) > CHARGE_FAR:
+			c.charge = Vector2.ZERO
+			c.rest = 1.5
+		else:
+			c.pace = CHARGE
+			c.goal = c.at + c.charge
+			return
+		c.goal = c.at
+		return
+	if c.aiming > 0.0:
+		c.aiming -= STEP
+		if c.aiming > WARNING * 0.45:  # then he has made up his mind: time to step aside
+			c.goal_way = (at - c.at).normalized()
+		c.goal = c.at
+		if c.aiming <= 0.0:
+			c.alert = 0.0
+			c.charge = c.goal_way
+			c.home = c.at  # from here the charge is measured
+		return
+	c.rest = maxf(0.0, c.rest - STEP)
+	if c.rest <= 0.0 and _wary(c, (1.0 / TEMPER if c.lit else 0.0) + (1.2 if far < 3.2 else 0.0)):
+		c.aiming = WARNING
+		c.goal = c.at
+		_tell("snort", {"at": c.at})
+		return
+	c.pace = 2.2
+	if c.rest <= 0.0 and c.left <= 0.0 and c.at.distance_to(PLACES[&"rootusk"]) > 5.0:
+		c.home = PLACES[&"rootusk"]  # back to his mud
+	_stroll(c, 3.5)
+	if c.lit:
+		c.goal = c.at
+
+
+## Walks slowly with her umbrella. The shadow goes around her as it likes; both have to be in the light.
+func _umbrelle(c: Creature) -> void:
+	var far := c.at.distance_to(at)
+	c.shade_before = c.shade
+	c.rest = maxf(0.0, c.rest - STEP)
+	var both := c.lit and shines_on(c.shade)
+	c.dazzled = c.dazzled + STEP if both else maxf(0.0, c.dazzled - 0.4 * STEP)
+	if c.dazzled > SHADE_PATIENCE:  # offended: goes to another side
+		c.dazzled = 0.0
+		c.willing = not c.willing
+		c.rest = _dice.randf_range(0.5, 0.9)
+		_tell("huff", {"at": c.shade})
+	c.turn += STEP * (1.0 if c.willing else -1.0) * (2.6 if c.rest > 0.0 else 0.16)
+	var spot := (c.at + Vector2.from_angle(c.turn) * SHADE_FAR).clamp(-HALF, HALF)
+	c.shade = c.shade.move_toward(spot, 9.0 * STEP)
+	c.pace = 1.5
+	if far < 2.0:
+		c.goal = keep_in(c.at + (c.at - at).normalized() * 2.0, 0.7, false)
+		c.pace = 3.0
+	elif c.lit:
+		c.goal = c.at
+	else:
+		_stroll(c, 4.0)
 
 
 func duel_result(won: bool, who: StringName = &"zgliszcz") -> void:

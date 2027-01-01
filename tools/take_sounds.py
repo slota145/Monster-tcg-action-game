@@ -105,11 +105,13 @@ for e in ("fire", "water", "lumen", "air"):
     make("shot_" + e, 0.40, -27, L("shot_" + e, 1, THIN, 0.14, pitch=0.28 if e == "lumen" else 1.0), attack=0.002)
 for e in ("earth", "dark"):
     make("shot_" + e, 0.42, -26, L("swing_" + e, 1, THIN), attack=0.004)
-for hero in ("iskrak", "glazomir", "szkwalia", "perlosz", "switka", "zgliszcz", "velmo", "fulmi", "kettlo"):
+for hero in ("iskrak", "glazomir", "szkwalia", "perlosz", "switka", "zgliszcz", "velmo", "fulmi", "kettlo", "rootusk", "umbrelle"):
     make("hurt_" + hero, 0.60, -20, L("hurt_" + hero, 1, PLAIN if hero != "glazomir" else THIN, 0.30, hold=0.20), attack=0.004)
 # passives and unique cards (passives.gd)
 make("thunder", 0.90, -17, L("thunder", 1, FULL, 0.25, 2.2, hold=0.10), L("hit_none_2", 0.4, FULL, 0.05))
 make("boil", 2.20, -15, L("boil", 1, PLAIN, start=0.15), attack=0.01)
 make("steam", 1.20, -23, L("steam", 1, PLAIN, 0.45, hold=0.3), attack=0.006)
+make("roots", 0.70, -20, L("roots", 1, FULL, 0.22, 2))
+make("swap", 0.90, -20, L("swap", 1, PLAIN, 0.40, hold=0.2), attack=0.004)
 make("stolen", 0.50, -22, L("stolen", 1, PLAIN, 0.25, hold=0.15))
 make("rise", 1.30, -15, L("rise", 1, FULL, 0.5, 2.2, hold=0.4, start=0.15), attack=0.01)

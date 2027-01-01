@@ -6,18 +6,23 @@ const STEAM := Color("#d8f0ea")
 const EMBER := Color("#ff8a2c")
 const BOLT := Color("#ffe27a")
 const COPPER := Color("#b8683c")
+const MUD := Color("#6a4630")
+const ROOT := Color("#9a6e44")
+const NIGHT := Color("#8a3cf0")
 
 ## Small things that stay beside somebody: "what:fighter" -> node
 var _beside: Dictionary[String, Node3D] = {}
 var _parcels: Dictionary[int, Node3D] = {}
 var _helpers: Dictionary[int, Node3D] = {}
 var _hop := 0.0
+## The shadow of Umbrelle: fighter -> flat figure with two eyes.
+var _shades: Dictionary[int, Node3D] = {}
 
 
 # --- pieces
 
 ## Lightning: a broken line, white inside, always turned to the camera.
-func _bolt(from: Vector3, to: Vector3, wide := 0.5, seconds := 0.35, wild := 0.45) -> void:
+func _bolt(from: Vector3, to: Vector3, wide := 0.5, seconds := 0.35, wild := 0.45, tint := BOLT) -> void:
 	var parts := clampi(int(from.distance_to(to) / 0.9), 3, 11)
 	var aside := (to - from).cross(Ribbon.VIEW).normalized()
 	var line := PackedVector3Array([from])
@@ -33,7 +38,7 @@ func _bolt(from: Vector3, to: Vector3, wide := 0.5, seconds := 0.35, wild := 0.4
 			for side: float in [-1.0, 1.0]:
 				mesh.surface_add_vertex(line[i] + half * side + Ribbon.VIEW * 0.05 * layer)
 		mesh.surface_end()
-		var look := _veil(BOLT if layer == 0 else Color.WHITE, 1.2, 0.85 if layer == 0 else 1.0)
+		var look := _veil(tint if layer == 0 else Color.WHITE, 1.2, 0.85 if layer == 0 else 1.0)
 		look.cull_mode = BaseMaterial3D.CULL_DISABLED
 		var flash := _put(mesh, look, Vector3.ZERO)
 		var tween := flash.create_tween()
@@ -390,6 +395,15 @@ func _forest(zone: BattleSim.Zone) -> void:
 func _blast(skill: Skill, at: Vector2, radius: float, inner := 0.0) -> float:
 	var spot := to_3d(at, 0.1)
 	match skill.trick:
+		Skill.Trick.FURROW:
+			_roots(spot, radius)
+			_chunks(spot + Vector3.UP * 0.2, MUD, 9, 6.0, 0.6, 0.2)
+			_bits(WATER, spot + Vector3.UP * 0.3, 7, 6.0, 0.6, 0.11)
+			return 0.18
+		Skill.Trick.SWAP:
+			_ring(spot + Vector3.UP * 0.2, Color("#ffe8b0"), radius * 1.1, 0.3)
+			_bits(LIGHT, spot + Vector3.UP * 0.5, 10, 6.0, 0.6, 0.2)
+			return 0.3
 		Skill.Trick.WATCH:
 			_ring(spot + Vector3.UP * 0.2, Color("#ffd768"), radius * 1.1, 0.3)
 			_wall(spot, Elements.COLORS[DARK], 0.4, radius, 1.2, 0.35, 0.4)
@@ -511,6 +525,8 @@ func _beam(path: PackedVector2Array, skill: Skill) -> void:
 
 
 func _pool_body(pool: BattleSim.Pool, mine: bool) -> Node3D:
+	if pool.skill.trick == Skill.Trick.FURROW:
+		return _mud(pool, mine)
 	if pool.skill.trick not in [Skill.Trick.CLOUD, Skill.Trick.FISTS]:
 		return super(pool, mine)
 	var node := Node3D.new()
@@ -637,3 +653,238 @@ func _rose(body: HeroBody) -> void:
 	_ring(at + Vector3.UP * 0.2, Color("#b070ff"), 2.6, 0.5)
 	_bits(FIRE, at + Vector3.UP, 40, 7.0, 1.1, 0.26, Vector3.UP)
 	_flash_at(at + Vector3.UP * 2.0, EMBER, 10.0)
+
+
+# --- Rootusk
+
+## A puddle of mud in the furrow, with clods at its edge.
+func _mud(pool: BattleSim.Pool, mine: bool) -> Node3D:
+	var node := Node3D.new()
+	add_child(node)
+	var wet := StandardMaterial3D.new()
+	wet.albedo_color = Color("#4a3022")
+	wet.roughness = 0.25
+	wet.metallic_specular = 0.8
+	_put(HeroBody._cone(pool.radius * 0.95, pool.radius * 0.95, 0.03, 9), wet, Vector3.ZERO, node).rotation.y = pool.id
+	node.add_child(_mark(pool.radius, Color("#4ff0dc") if mine else ENEMY, 0))
+	((node.get_child(1) as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("body", 0.0)
+	((node.get_child(1) as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("strength", 0.35)
+	for i: int in 6:
+		var a := i * TAU / 6.0 + pool.id
+		_put(HeroBody._ball(_dice.randf_range(0.14, 0.26), 5), _plain(MUD, 0.12), Vector3(cos(a), 0.05, sin(a)) * pool.radius * 0.9, node).scale.y = 0.6
+	return node
+
+
+## Bent roots shoot out of the ground, stay for a moment and sink.
+func _roots(spot: Vector3, size: float, seconds := 0.8, count := 5) -> Node3D:
+	var node := Node3D.new()
+	node.position = spot - Vector3.UP * 0.1
+	node.rotation.y = _dice.randf() * TAU
+	add_child(node)
+	var bark := _plain(ROOT, 0.25)
+	var tip := _plain(Color("#f0dcae"), 0.5)
+	for i: int in count:
+		var a := i * TAU / count
+		var out := Vector3(cos(a), 0, sin(a))
+		var tall := _dice.randf_range(1.0, 1.7)
+		var spots: Array[Vector3] = [out * size * 0.62, out * size * 0.72 + Vector3.UP * tall * 0.5, out * size * 0.42 + Vector3.UP * tall * 0.9, out * size * 0.1 + Vector3.UP * tall * 1.05]
+		_wood(spots[0], spots[1], 0.17, 0.12, bark, node)
+		_wood(spots[1], spots[2], 0.12, 0.08, bark, node)
+		_wood(spots[2], spots[3], 0.08, 0.0, tip, node)
+	node.scale = Vector3(1.0, 0.05, 1.0)
+	var tween := node.create_tween()
+	tween.tween_property(node, "scale", Vector3.ONE, 0.12).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tween.tween_interval(seconds)
+	tween.tween_property(node, "scale", Vector3(1.0, 0.02, 1.0), 0.25).set_ease(Tween.EASE_IN)
+	tween.tween_callback(node.queue_free)
+	return node
+
+
+## Roots around the legs of somebody caught.
+func _hold(body: HeroBody, seconds: float) -> void:
+	_roots(Vector3(body.position.x, 0.1, body.position.z), 1.0, seconds, 7)
+	_ring(body.position + Vector3.UP * 0.2, Color("#4ff0dc"), 1.5, 0.3)
+
+
+## Two waves of mud fly from under the tusks.
+func _plough(body: Node3D, way: Vector2, run: float) -> void:
+	var side := to_3d(way.orthogonal())
+	for turn: float in [-1.0, 1.0]:
+		_ribbon(body, MUD, 0.8, 0.3, run, side * turn * 0.6 + Vector3.UP * 0.4)
+	_trail(body, MUD, run + 0.05, 1.1, Bits.Kind.STONE, 26)
+	_trail(body, TINTS[WATER], run + 0.05, 1.0, Bits.Kind.DROP, 22)
+	_rubble(body.position + Vector3.UP * 0.2, 8, 5.0, 0.5, 0.2, to_3d(-way))
+
+
+## The faster he is, the more mud flies from under his feet.
+func _show_run(f: BattleSim.Fighter, body: HeroBody) -> void:
+	if not f.has(Passives.Kind.RUNNING):
+		return
+	var key := "run:%d" % f.id
+	if not _beside.has(key):
+		var node := Node3D.new()
+		add_child(node)
+		var drops := _particles(MUD, 22, 0.16, Bits.Kind.STONE)
+		drops.one_shot = false
+		drops.lifetime = 0.5
+		drops.direction = Vector3(-1, 1.2, 0)
+		drops.spread = 35.0
+		drops.initial_velocity_min = 3.0
+		drops.initial_velocity_max = 5.5
+		drops.gravity = Vector3(0, -14, 0)
+		node.add_child(drops)
+		for side: float in [-1.0, 1.0]:  # steam of water at the tusks when the blow is ready
+			var glint := _put(Shapes.moon(0.7), _veil(Color("#4ff0dc"), 1.2, 0.85), Vector3(0.25, 0.55 + side * 0.12, 0), node)
+			glint.scale = Vector3.ONE * (1.5 + side * 0.15)
+		_beside[key] = node
+	var node := _beside[key]
+	node.visible = body.visible and f.alive()
+	node.position = body.position
+	node.rotation.y = body.rotation.y
+	(node.get_child(0) as CPUParticles3D).emitting = f.run > 0.35 and node.visible
+	for i: int in [1, 2]:
+		(node.get_child(i) as Node3D).visible = f.run > 0.95
+
+
+func _rammed(o: BattleSim.Fighter, by: HeroBody) -> void:
+	var spot := to_3d(o.at, 0.9)
+	_flare(spot, Color("#9cfff0"), 2.0, 0.28, 8)
+	_rubble(to_3d(o.at, 0.3), 12, 7.0, 0.5, 0.22, (spot - by.position).normalized())
+	_bits(WATER, spot, 12, 7.0, 0.5, 0.12)
+
+
+# --- Umbrelle
+
+## Her shadow lies on the ground with its hands on its hips, looks where it likes, and has eyes.
+static func shade_body() -> Node3D:
+	var node := Node3D.new()
+	var ink := StandardMaterial3D.new()
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.albedo_color = Color("#160a2e")
+	var figure := Node3D.new()
+	node.add_child(figure)
+	# flat on the ground, the head away from the camera; lengths in meters
+	var flat := 0.03
+	for part: Array in [[Vector2(0, -0.55), 0.55, 0.75], [Vector2(0, -1.45), 0.34, 0.34]]:  # coat and head
+		figure.add_child(Props._node(HeroBody._cone(1.0, 1.0, flat, 14), ink, _flat(part[0]), Vector3.ZERO, Vector3(part[1], 1, part[2])))
+	figure.add_child(Props._node(HeroBody._cone(0.95, 0.95, flat, 8), ink, _flat(Vector2(0.45, -1.95), -0.005), Vector3(0, -0.35, 0), Vector3(1.0, 1.0, 0.55)))
+	for side: float in [-1.0, 1.0]:
+		for bone: Array in [[Vector2(0.35, -1.0), Vector2(0.85, -0.7)], [Vector2(0.85, -0.7), Vector2(0.4, -0.42)], [Vector2(0.2, 0.0), Vector2(0.24, 0.62)], [Vector2(0.28, -1.5), Vector2(0.78, -1.38)]]:
+			var from: Vector2 = bone[0] * Vector2(side, 1)
+			var to: Vector2 = bone[1] * Vector2(side, 1)
+			figure.add_child(Props._node(HeroBody._box(from.distance_to(to) + 0.12, flat, 0.17), ink, _flat((from + to) * 0.5), Vector3(0, -(to - from).angle(), 0)))
+		figure.add_child(Props._node(HeroBody._ball(0.085, 8), Props.glow(Color("#b55cff"), 1.9), _flat(Vector2(side * 0.14, -1.5), 0.03), Vector3.ZERO, Vector3(1.0, 0.4, 0.75)))
+	return node
+
+
+static func _flat(spot: Vector2, up := 0.0) -> Vector3:
+	return Vector3(spot.x, up, spot.y)
+
+
+func _show_shade(f: BattleSim.Fighter, body: HeroBody, delta: float) -> void:
+	if not f.has(Passives.Kind.SHADE):
+		return
+	if not _shades.has(f.id):
+		_shades[f.id] = shade_body()
+		add_child(_shades[f.id])
+		_shades[f.id].add_child(_ground_mark(0.9, 4, Color(NIGHT, 0.5)))
+		_shades[f.id].position = to_3d(f.shade, 0.05)
+	var node := _shades[f.id]
+	node.visible = f.alive() and body.visible
+	if float(node.get_meta("busy", 0.0)) > 0.0:  # strikes first, then goes
+		node.set_meta("busy", float(node.get_meta("busy")) - delta)
+	else:
+		node.position = node.position.lerp(to_3d(f.shade, 0.05), 1.0 - exp(-11.0 * delta))
+	var figure := node.get_child(0) as Node3D
+	figure.rotation.y = lerp_angle(figure.rotation.y, 0.35 * sin(_hop * 1.3), 1.0 - exp(-6.0 * delta))
+	figure.scale = figure.scale.lerp(Vector3.ONE, 1.0 - exp(-8.0 * delta))
+
+
+func _shade_strikes(event: Dictionary) -> void:
+	var node: Node3D = _shades.get(event["who"])
+	var at: Vector2 = event["at"]
+	var skill: Skill = event["skill"]
+	if node:
+		node.position = to_3d(at, 0.05)
+		node.set_meta("busy", 0.3)
+		(node.get_child(0) as Node3D).scale = Vector3(1.45, 1.0, 1.45)
+	_ring(to_3d(at, 0.2), NIGHT, 1.7, 0.3)
+	_bits(DARK, to_3d(at, 0.5), 9, 4.0, 0.5, 0.2)
+	if skill.kind == Skill.Kind.SLASH:
+		_slash(at, skill, event["way"])
+
+
+## In battle_view.gd.
+func _slash(_from: Vector2, _skill: Skill, _way: Vector2) -> void:
+	pass
+
+
+## Light where she comes out, darkness where she was; two trails cross between them.
+func _swapped(from: Vector2, to: Vector2) -> void:
+	_pillar(to_3d(to), GOLD, 0.8, 6.0, 0.4)
+	_flare(to_3d(to, 1.0), Color("#ffe9b0"), 2.4, 0.35, 8)
+	_puff(to_3d(from), Color("#22093f"), 1.5)
+	_bits(DARK, to_3d(from, 0.6), 18, 7.0, 0.7, 0.28)
+	var aside := (to - from).orthogonal().normalized() * minf(1.6, from.distance_to(to) * 0.25)
+	for turn: float in [-1.0, 1.0]:
+		var last := from
+		for i: int in range(1, 8):
+			var part := i / 7.0
+			var next := from.lerp(to, part) + aside * turn * sin(part * PI)
+			_streak(to_3d(last, 0.9), to_3d(next, 0.9), GOLD if turn > 0.0 else NIGHT, 0.3, 0.45)
+			last = next
+
+
+## The circle is a great umbrella seen from above: eight thin ribs on the ground, half of them day, half night.
+func _sky_umbrella(zone: BattleSim.Zone) -> void:
+	var node := Node3D.new()
+	node.position = to_3d(zone.at, 0.09)
+	node.rotation.y = -zone.half.angle()
+	add_child(node)
+	var r := zone.radius
+	for i: int in 8:
+		var a := (i + 0.5) * TAU / 8.0
+		var color := Color("#ffc860") if cos(a) > 0.0 else Color("#9a5cf5")
+		var rib := _put(HeroBody._box(r, 0.02, 0.07), _veil(color, 1.1, 0.75), Vector3(cos(a), 0, sin(a)) * r * 0.5, node)
+		rib.rotation.y = -a
+		_put(HeroBody._ball(0.13, 6), _glow(color, 1.2), Vector3(cos(a), 0, sin(a)) * r, node)
+	node.scale = Vector3(0.05, 1.0, 0.05)
+	var tween := node.create_tween()
+	tween.tween_property(node, "scale", Vector3.ONE, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tween.tween_interval(maxf(0.1, zone.skill.delay + zone.skill.gap - 0.3))
+	tween.tween_property(node, "scale", Vector3(0.05, 1.0, 0.05), 0.25).set_ease(Tween.EASE_IN)
+	tween.tween_callback(node.queue_free)
+
+
+## Darkness bursts where Umbrelle stood a moment ago.
+func _night_falls(at: Vector2, radius: float) -> float:
+	var spot := to_3d(at)
+	_ring(spot + Vector3.UP * 0.15, NIGHT, radius * 1.1, 0.35)
+	_puff(spot, Color("#22093f"), radius * 0.9)
+	_bits(DARK, spot + Vector3.UP * 0.4, 20, 7.0, 0.7, 0.3)
+	for i: int in 6:
+		var out := to_3d(Vector2.from_angle(i * TAU / 6.0))
+		_streak(spot + out * 0.3, spot + out * radius * 0.9 + Vector3.UP * 1.3, NIGHT, 0.35, 0.3)
+	return 0.3
+
+
+## Sun or lightning on one half of the circle.
+func _half_blast(at: Vector2, radius: float, half: Vector2, night: bool) -> float:
+	var color := NIGHT if night else GOLD
+	var along := half.orthogonal()
+	for i: int in 7:  # a curtain of light on the line
+		var spot := to_3d(at + along * radius * (i / 3.0 - 1.0), 0.05)
+		_streak(spot, spot + Vector3.UP * (2.6 - absf(i - 3) * 0.4), color, 0.4, 0.3)
+	for i: int in 7:
+		var far := radius * (0.35 + 0.5 * (i % 3) / 2.0)
+		var spot := at + half.rotated((i / 6.0 - 0.5) * 2.5) * far
+		if night:
+			if i % 2 == 0:
+				_bolt(to_3d(spot, 7.0) + Vector3(_dice.randf_range(-1, 1), 0, -1), to_3d(spot), 0.6, 0.32, 0.7, Color("#a050ff"))
+			_bits(DARK, to_3d(spot, 0.3), 7, 6.0, 0.7, 0.3)
+		else:
+			_pillar(to_3d(spot), GOLD, 0.45, 5.0, 0.35)
+			_bits(LIGHT, to_3d(spot, 0.4), 6, 6.0, 0.6, 0.2)
+		_ring(to_3d(spot, 0.15), color, 1.3, 0.3)
+	_flash_at(to_3d(at + half * radius * 0.5, 2.5), color, 10.0)
+	return 0.75

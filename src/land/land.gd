@@ -58,7 +58,8 @@ func _ready() -> void:
 		if int(Session.game.get("trips", 0)) == 0:
 			_welcome()
 		elif trip.stranger:
-			hud.say(Lang.t({&"velmo": "Ktoś się tu skrada…", &"fulmi": "Ktoś tu pędzi jak burza!", &"kettlo": "Z głębi doliny słychać gwizd czajnika…"}[trip.stranger]), 5.0)
+			hud.say(Lang.t({&"velmo": "Ktoś się tu skrada…", &"fulmi": "Ktoś tu pędzi jak burza!", &"kettlo": "Z głębi doliny słychać gwizd czajnika…",
+				&"umbrelle": "Ktoś spaceruje z parasolem. Cienie są dwa…"}[trip.stranger]), 5.0)
 
 
 func _fit() -> void:
@@ -116,6 +117,16 @@ func _news() -> void:
 			"alarm": UiSound.play("alarm")
 			"giggle": UiSound.play("alarm")
 			"stomp": UiSound.play("burst")
+			"snort": UiSound.play("hurt_rootusk")
+			"huff": UiSound.play("stolen")
+			"crash":
+				UiSound.play("slam")
+				Settings.buzz(60)
+				hud.say(Lang.t("Bach! Teraz świeć!"))
+			"rammed":
+				UiSound.play("heavy_1")
+				Settings.buzz(60)
+				hud.say(Lang.t("Auć! Odskakuj w bok!"))
 			"parcel":
 				UiSound.play("coins")
 				hud.say(Lang.t("Paczka Fulmiego! Masz już: %d") % event["count"] if event["count"] < LandSim.PARCELS else Lang.t("Wszystkie paczki! Fulmi już biegnie."))

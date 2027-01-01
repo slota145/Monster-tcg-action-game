@@ -32,6 +32,8 @@ Pilnuje tego `tests/test_skills.gd`.
   Gorąca głowa to ognisko, które strzela. Kamienny kumpel to chodząca skała. Wietrzna sfora skręca za wrogiem.
   Wielkie szczypce leczą tym, co wycisną. Do światła! wabi, a potem oślepia.
   Poroże z popiołu rośnie z ranami Ashorna. Las pamięta zamyka wroga w kręgu.
+  Zaorane ryje bruzdę, z której wyrastają korzenie (trzymają nogi, nie ręce; unik wyrywa). Zamiana przenosi Umbrelle do jej cienia.
+  Ani dzień, ani noc to krąg z dwóch połówek: dzień, noc, dzień.
 
 ## Zasady wspólne
 

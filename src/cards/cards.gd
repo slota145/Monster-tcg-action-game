@@ -34,7 +34,7 @@ class Card:
 const EXTRA_NAMES: Dictionary[Skill.Trick, String] = {Skill.Trick.STICK: "Wybuch", Skill.Trick.SHELL: "Odłamki", Skill.Trick.SHATTER: "Kawałek skały",
 	Skill.Trick.RETURN: "Powrót", Skill.Trick.FINALE: "Finał", Skill.Trick.ANSWER: "Perła", Skill.Trick.CARRY: "O ścianę", Skill.Trick.SWARM: "Rozbłysk",
 	Skill.Trick.LIFE_BALL: "Oddaje Ci", Skill.Trick.RING: "Za przekroczenie", Skill.Trick.WATCH: "Za ukradzioną sekundę", Skill.Trick.EXPRESS: "Za paczkę", Skill.Trick.CROWN: "Iskra", Skill.Trick.PAL: "Skok głazu",
-	Skill.Trick.PINCH: "Leczy Cię o", Skill.Trick.FOREST: "Żar co pół sekundy", Skill.Trick.NONE: "Drugi błysk"}
+	Skill.Trick.PINCH: "Leczy Cię o", Skill.Trick.FOREST: "Żar co pół sekundy", Skill.Trick.FURROW: "Korzenie", Skill.Trick.SWAP: "Wybuch ciemności", Skill.Trick.NONE: "Drugi błysk"}
 
 static var _all: Dictionary[StringName, Card] = {}
 
@@ -76,7 +76,7 @@ static func details(card: Card, level := 1) -> String:
 	if s.kind == Skill.Kind.SHIELD:
 		facts.append(Lang.t("Tarcza %d") % roundi(s.damage))
 	elif s.damage > 0.0:
-		var times := s.count if s.kind in [Skill.Kind.SHOT, Skill.Kind.RAIN] and s.count > 1 else (2 if s.trick == Skill.Trick.REPEAT else 1)
+		var times := s.count if s.kind in [Skill.Kind.SHOT, Skill.Kind.RAIN] and s.count > 1 else (2 if s.trick == Skill.Trick.REPEAT else 3 if s.trick == Skill.Trick.HALVES else 1)
 		if s.kind == Skill.Kind.STORM:
 			times = roundi(s.lasts / BattleSim.TICK)
 		facts.append(Lang.t("Obrażenia %s%d%s") % [Lang.t("co chwilę ") if s.trick == Skill.Trick.TWISTER else "", roundi(s.damage), " × %d" % times if times > 1 else ""])
@@ -96,6 +96,8 @@ static func details(card: Card, level := 1) -> String:
 		facts.append(Lang.t("Oddaje Ci %d%% obrażeń") % roundi(s.drain * 100.0))
 	if s.stun > 0.0:
 		facts.append(Lang.t("Ogłusza %s s") % _seconds(s.stun))
+	if s.root > 0.0:
+		facts.append(Lang.t("Trzyma w miejscu %s s") % _seconds(s.root))
 	if s.slow > 0.0:
 		facts.append(Lang.t("Spowalnia %s s") % _seconds(s.slow))
 	if not s.ultimate:
@@ -221,6 +223,12 @@ static func _skills() -> void:
 	_only_for(&"zgliszcz", &"poroze_z_popiolu", e.FIRE)
 	_ultimate(&"las_pamieta", e.DARK, r.EPIC, "Las pamięta", "Spalony las zamyka wroga w kręgu, pali i się zaciska. Wyrwie się tylko unikiem, ale drzewa go poparzą. Gdy już raz wstaniesz z popiołu, las jest większy.", {"kind": k.BLAST, "trick": t.FOREST, "damage": 470.0, "extra": 52.0, "windup": 0.35, "reach": 8.0, "radius": 4.3, "delay": 2.6, "slow": 1.0, "drain": 0.25})
 	_only_for(&"zgliszcz", &"las_pamieta", e.FIRE)
+	_skill(&"zaorane", e.EARTH, r.COMMON, "Zaorane", "Szarża ryje w ziemi bruzdę, a z niej po chwili wyrastają korzenie. Kogo złapią, ten nie ucieknie. Chyba że unikiem.", {"kind": k.RUSH, "trick": t.FURROW, "damage": 70.0, "extra": 55.0, "cooldown": 7.0, "windup": 0.12, "reach": 7.0, "radius": 1.0, "speed": 20.0, "delay": 0.55, "root": 1.1, "pool": 2.6, "pool_radius": 1.15, "pool_slow": true})
+	_only_for(&"rootusk", &"zaorane", e.WATER)
+	_skill(&"zamiana", e.LIGHT, r.EPIC, "Zamiana", "Zamieniasz się miejscami ze swoim cieniem. Przy Tobie błyska światło, a tam, skąd znikasz, wybucha ciemność.", {"kind": k.BLINK, "trick": t.SWAP, "damage": 85.0, "extra": 105.0, "cooldown": 6.0, "windup": 0.05, "reach": 30.0, "radius": 2.2, "delay": 0.2, "slow": 1.0})
+	_only_for(&"umbrelle", &"zamiana", e.DARK)
+	_ultimate(&"ani_dzien_ani_noc", e.LIGHT, r.EPIC, "Ani dzień, ani noc", "Wielki krąg dzieli się na pół. Uderza dzień, potem noc i jeszcze raz dzień. Bezpieczna jest zawsze tylko druga połowa.", {"kind": k.BLAST, "trick": t.HALVES, "damage": 300.0, "windup": 0.35, "reach": 8.5, "radius": 5.0, "delay": 0.8, "gap": 0.75, "slow": 0.8})
+	_only_for(&"umbrelle", &"ani_dzien_ani_noc", e.DARK)
 	# weapons
 	_add(&"widly_mgiel", Type.WEAPON, r.RARE, [e.NONE], "Widły mgieł", "Strzelcy wypuszczają dwa słabsze pociski naraz. Walczący z bliska sięgają dalej.").weapon = {"twin": true}
 	_add(&"mlot_dzwonnika", Type.WEAPON, r.RARE, [e.NONE], "Młot dzwonnika", "Atak podstawowy jest wolniejszy, ale mocny i odpycha.").weapon = {"damage": 1.48, "cooldown": 1.5, "knock": 5.0}

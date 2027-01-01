@@ -190,6 +190,22 @@ func _creatures() -> void:
 	_place(sim, Vector2(0, -14))
 	check(not _go(sim, 15.0) and sim.at.distance_to(sim.creatures[0].at) > 6.0, "lumoth: no light, no visit")
 
+	sim = _alone(&"rootusk")
+	sim.creatures[0].at = Vector2(8, 11)
+	_place(sim, Vector2(-3.6, 0.2))  # a rock right behind the keeper
+	sim.creatures[0].left = 9.0
+	var bull := func() -> void:
+		var c := sim.creatures[0]
+		sim.light(c.aiming <= 0.0 and c.charge == Vector2.ZERO)
+		sim.move = Vector2.UP if c.aiming > 0.0 and c.aiming < 0.3 or c.charge else Vector2.ZERO
+	_go(sim, 5.0, bull)
+	check(_heard(sim, "snort") and _heard(sim, "crash") and sim.creatures[0].progress > 0.2, "rootusk: charges the light, hits a rock, can be scanned (%.2f)" % sim.creatures[0].progress)
+	sim = _alone(&"rootusk")
+	_place(sim, Vector2(0, -5))
+	sim.light(true)
+	_go(sim, 4.0)
+	check(_heard(sim, "rammed") and sim.creatures[0].progress == 0.0, "rootusk: who does not step aside is rammed")
+
 	sim = _alone(&"zgliszcz")
 	_place(sim, Vector2(3.5, 0))
 	sim.light(true)
@@ -321,6 +337,17 @@ func _strangers() -> void:
 	_place(sim, Vector2(-8, 0))
 	_go(sim, 9.0)
 	check(_heard(sim, "robbed") and sim.baits_left == LandSim.BAITS - 1, "velmo: steals from who does not watch")
+	sim = _alone(&"umbrelle")
+	sim.creatures[0].at = Vector2(-8, 8)
+	sim.creatures[0].shade = Vector2(-5, 8)
+	sim.creatures[0].turn = 0.0
+	_place(sim, Vector2(0, -5))
+	sim.light(true)
+	_go(sim, 1.0)
+	check(sim.creatures[0].lit and sim.creatures[0].progress == 0.0, "umbrelle: light on her alone does nothing")
+	_place(sim, Vector2(-4, 0))
+	_go(sim, 1.0)
+	check(sim.creatures[0].progress > 0.1, "umbrelle: in one line with her shadow it does")
 	sim = _alone(&"fulmi")
 	check(sim.parcels.size() == LandSim.PARCELS and not _go(sim, 5.0, func() -> void: sim.light(true)), "fulmi does not stop for the light")
 	sim.at = sim.parcels[0]
@@ -341,7 +368,7 @@ func _strangers() -> void:
 			got += int(sim.creatures[0].mood == LandSim.Mood.SCANNED)
 		check(got >= 15, "%s: a new player catches %d%%" % [id, got * 100 / 30])
 	# how long it takes to meet them
-	var first := {&"velmo": 0.0, &"fulmi": 0.0, &"kettlo": 0.0}
+	var first := {&"velmo": 0.0, &"fulmi": 0.0, &"kettlo": 0.0, &"umbrelle": 0.0}
 	var count := 30
 	for i: int in count:
 		seed(i + 1)
@@ -362,8 +389,8 @@ func _strangers() -> void:
 			game["trips"] = trips
 			if left.is_empty():
 				break
-		check(left.is_empty(), "all three were met") if not left.is_empty() else null
-	check(first[&"kettlo"] >= 7.5 and first[&"velmo"] > 3.0 and first[&"fulmi"] > 3.0 and first[&"fulmi"] < 16.0, "on average Velmo comes on trip %.1f, Fulmi %.1f, Kettlo %.1f" % [first[&"velmo"], first[&"fulmi"], first[&"kettlo"]])
+		check(left.is_empty(), "all of them were met") if not left.is_empty() else null
+	check(first[&"kettlo"] >= 7.5 and first[&"velmo"] > 3.0 and first[&"fulmi"] > 3.0 and first[&"fulmi"] < 16.0 and first[&"umbrelle"] > 3.0 and first[&"umbrelle"] < 16.0, "on average Velmo comes on trip %.1f, Fulmi %.1f, Umbrelle %.1f, Kettlo %.1f" % [first[&"velmo"], first[&"fulmi"], first[&"umbrelle"], first[&"kettlo"]])
 	var game := {"trips": 5, "parcels": 2, "strangers": {"tracks": "x", "waited": -3, "luck": INF}}
 	Collection.prepare(game)
 	Strangers.prepare(game)

@@ -167,12 +167,16 @@ func _draw_creature(c: LandSim.Creature) -> void:
 				words = "z" + "z".repeat(1 + int(sim.time * 1.5) % 3)
 			elif c.card == &"velmo":
 				words = Lang.t("przyłapany") if c.dazzled > 0.0 else ""
+			elif c.card == &"rootusk":
+				words = Lang.t("kręci mu się w głowie") if c.dazzled > 0.0 else "!" if c.aiming > 0.0 or c.charge else ""
+			elif c.card == &"umbrelle":
+				words = Lang.t("a cień?") if c.lit and not sim.shines_on(c.shade) else ""
 			elif c.card in [&"zgliszcz", &"kettlo"]:
 				words = "" if c.willing else "?"
 	if words in ["!", Lang.t("zamknięte")]:
 		tint = UiTheme.RED
 	if words:
-		_words(UiTheme.TITLE_FONT, at + Vector2(-80, 9 if c.progress <= 0.0 else -34), words, 30, tint, 160.0)
+		_words(UiTheme.TITLE_FONT, at + Vector2(-160, 9 if c.progress <= 0.0 else -34), words, 30, tint, 320.0)
 	if c.alert > 0.02 and c.mood in [LandSim.Mood.CALM, LandSim.Mood.EAT]:  # how close it is to being scared
 		var bar := Rect2(at.x - 36.0, at.y + 32.0, 72.0, 8.0)
 		draw_rect(bar.grow(2), Color(UiTheme.NIGHT, 0.85))

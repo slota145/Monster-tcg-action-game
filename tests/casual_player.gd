@@ -30,6 +30,8 @@ func step() -> void:
 	var gap := clampf((to.length() - likes) / 1.5, -1.0, 1.0)
 	_me.move = (to.normalized() * gap + to.normalized().orthogonal() * _side).limit_length(1.0)
 	for zone: BattleSim.Zone in _sim.zones:
+		if zone.half and (_me.at - zone.at).dot(zone.half) < -0.3:  # sees that this is the other half
+			continue
 		if zone.by != _me.id and zone.armed <= 0.0 and _me.at.distance_to(zone.at) < zone.radius + 0.6:
 			if not _seen.has(zone.id):
 				_seen[zone.id] = _sim.time + _dice.randf_range(0.4, 0.7) + (99.0 if _dice.randf() < 0.4 else 0.0)
@@ -51,7 +53,9 @@ func step() -> void:
 	var moving := (foe.at - foe.before) / BattleSim.STEP
 	for slot: int in [4, 1, 2, 3, 0]:
 		var skill := _me.skill(slot)
-		var far := 6.0 if skill.kind == Skill.Kind.SHIELD else (skill.radius if skill.is_around() else skill.reach)
+		if skill.trick == Skill.Trick.SWAP and to.length() > skill.radius + 0.6 and foe.at.distance_to(_me.shade) > skill.radius + 0.3:
+			continue
+		var far := 30.0 if skill.trick == Skill.Trick.SWAP else 6.0 if skill.kind == Skill.Kind.SHIELD else (skill.radius if skill.is_around() else skill.reach)
 		if skill.heal > 0.0 and skill.kind == Skill.Kind.SHIELD and _me.part() > 0.85:
 			continue
 		if _sim.ready(_me, slot) and to.length() < far + 0.6 and _sim.cast(_me, slot, _tap(foe, skill, moving)):

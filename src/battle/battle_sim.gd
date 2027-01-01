@@ -111,6 +111,13 @@ class Fighter:
 	var pressure := 0.0
 	## For how long the giant is still out.
 	var giant := 0.0
+	## Passives.RUNNING: 0-1.
+	var run := 0.0
+	## Passives.SHADE: where the shadow stands, and what it can do (slot -> weaker skill).
+	var shade := Vector2.ZERO
+	var shade_skills: Dictionary[int, Skill] = {}
+	## Held by roots: for how long.
+	var root := 0.0
 
 	func alive() -> bool:
 		return health > 0.0
@@ -179,6 +186,9 @@ class Zone:
 	## Trick.FOREST: who is shut in, and how wide it was at first.
 	var caught: Array[int] = []
 	var wide := 0.0
+	## Trick.HALVES: only the half on this side goes off; `night` = the dark one.
+	var half := Vector2.ZERO
+	var night := false
 	## Leaves a rock behind, maybe a bit farther than the blast.
 	var rock := false
 	var rock_at := Vector2.ZERO
@@ -289,6 +299,7 @@ func add(hero: Heroes.Hero, team: int, at: Vector2) -> Fighter:
 	f.before = at
 	f.facing = Vector2(-signf(at.x) if at.x else 1.0, 0.0)
 	f.health = hero.health
+	f.shade = at
 	fighters.append(f)
 	return f
 
@@ -361,6 +372,7 @@ func cast(f: Fighter, slot: int, aim: Vector2) -> bool:
 		f.rush_speed = DODGE_SPEED
 		f.rush_skill = null
 		f.safe = DODGE_TIME + 0.05
+		f.root = 0.0
 		if f.has(Passives.Kind.PARCELS):
 			_leave_parcel(f)
 		_tell("dodge", {"who": f.id})
@@ -431,6 +443,7 @@ func _step_fighter(f: Fighter) -> void:
 		f.marks = 0
 	f.steady = maxf(0.0, f.steady - STEP)
 	f.burn = maxf(0.0, f.burn - STEP)
+	f.root = maxf(0.0, f.root - STEP)
 	f.passive_wait = maxf(0.0, f.passive_wait - STEP)
 	if f.giant > 0.0:
 		f.giant -= STEP
@@ -455,14 +468,21 @@ func _step_fighter(f: Fighter) -> void:
 	else:
 		var way := f.move.limit_length(1.0)
 		var pace := f.hero.speed * (0.6 if f.slow > 0.0 else 1.0) * (0.45 if f.casting >= 0 else 1.0) * (f.haste if f.shield > 0.0 else 1.0) * (f.quick if f.quick_left > 0.0 else 1.0) * (Passives.GIANT_PACE if f.giant > 0.0 else 1.0)
+		if f.root > 0.0:
+			pace = 0.0
 		f.at += way * pace * STEP
+		if f.has(Passives.Kind.RUNNING) and f.casting < 0:  # an attack does not stop him
+			f.run = clampf(f.run + (STEP / Passives.RUNNING_TIME if way.length() > 0.5 and f.root <= 0.0 else -STEP * 2.0), 0.0, 1.0)
 		if f.casting >= 0:
 			f.cast_left -= STEP
 			if f.cast_left <= 0.0:
 				var slot := f.casting
 				f.casting = -1
 				f.rush_slot = slot
+				var from := f.at
 				_release(f, f.skill(slot))
+				if f.has(Passives.Kind.SHADE) and slot in [1, 2, 3] and f.skill(slot).trick != Skill.Trick.SWAP:
+					_shade(f, slot, from)
 		elif way.length() > 0.1:
 			f.facing = way.normalized()
 		if f.next_slot >= 0:
@@ -480,6 +500,7 @@ func _step_rush(f: Fighter) -> void:
 	f.rush_left -= STEP
 	var way := f.aim.normalized()
 	f.at += way * f.rush_speed * STEP
+	f.run = minf(1.0, f.run + STEP / Passives.RUNNING_TIME) if f.has(Passives.Kind.RUNNING) else 0.0
 	var skill := f.rush_skill
 	if skill == null:
 		return
@@ -554,9 +575,11 @@ func _part_bodies() -> void:
 				_keep_in(b)
 
 
-func _release(f: Fighter, skill: Skill) -> void:
+## `quiet` = not done by the hero but by the shadow.
+func _release(f: Fighter, skill: Skill, quiet := false) -> void:
 	var way := f.aim.normalized()
-	_tell("release", {"who": f.id, "skill": skill, "way": way})
+	if not quiet:
+		_tell("release", {"who": f.id, "skill": skill, "way": way})
 	if skill.heal > 0.0 and skill.kind != Skill.Kind.SHIELD:
 		_heal(f, skill.heal)
 	match skill.kind:
@@ -594,6 +617,12 @@ func _release(f: Fighter, skill: Skill) -> void:
 			f.safe = maxf(f.safe, f.rush_left)
 			if skill.pool > 0.0:
 				_pool(f, skill, f.at)
+			if skill.trick == Skill.Trick.FURROW:  # from end to end, even if a rock stops the charge
+				var hit: Array[int] = []
+				var count := ceili(skill.reach / skill.radius / 1.6)
+				for i: int in count:
+					var root := _zone(f, skill, (f.at + way * skill.reach * (i + 0.5) / count).clamp(-HALF, HALF), f.rush_left + skill.delay + i * 0.03, hit)
+					root.power = skill_part(skill)
 		Skill.Kind.BLAST:
 			var zone := _zone(f, skill, (f.at + f.aim.limit_length(skill.reach)).clamp(-HALF, HALF), skill.delay, [])
 			if skill.pool > 0.0 and skill.element == Elements.Kind.WATER:  # the water comes first
@@ -605,6 +634,8 @@ func _release(f: Fighter, skill: Skill) -> void:
 				zone.radius *= FOREST_RISEN if f.risen else 1.0
 				zone.wide = zone.radius
 				zone.tick = FOREST_BURNS
+			if skill.trick == Skill.Trick.HALVES:
+				_halves(f, zone, way)
 			if skill.trick == Skill.Trick.TRAP:
 				zone.armed = skill.lasts
 				var mine := zones.filter(func(z: Zone) -> bool: return z.armed > 0.0 and z.by == f.id)
@@ -663,6 +694,18 @@ func _release(f: Fighter, skill: Skill) -> void:
 				_beam(f, skill, way)
 		Skill.Kind.BLINK:
 			_blink(f, skill)
+
+
+## The line between day and night goes along the throw; the day begins on the side of the enemy.
+func _halves(f: Fighter, day: Zone, way: Vector2) -> void:
+	var foe := nearest_seen(f)
+	day.half = way.orthogonal()
+	if foe and (foe.at - day.at).dot(day.half) < 0.0:
+		day.half = -day.half
+	for i: int in [1, 2]:
+		var next := _zone(f, day.skill, day.at, day.skill.delay + day.skill.gap * i, [])
+		next.half = day.half if i == 2 else -day.half
+		next.night = i == 1
 
 
 func _echo(f: Fighter, skill: Skill, way: Vector2) -> void:
@@ -836,6 +879,9 @@ func has_room(spot: Vector2) -> bool:
 func _blink(f: Fighter, skill: Skill) -> void:
 	var from := f.at
 	var to := f.at + f.aim.limit_length(skill.reach)
+	if skill.trick == Skill.Trick.SWAP:
+		to = f.shade
+		f.shade = from
 	if skill.trick == Skill.Trick.BEHIND:
 		var foe := nearest_seen(f)
 		if foe and foe.at.distance_to(f.at) < skill.reach + 1.5 and absf(f.aim.angle_to(foe.at - f.at)) < 1.0:  # aimed elsewhere it is a way out
@@ -853,7 +899,9 @@ func _blink(f: Fighter, skill: Skill) -> void:
 	_tell("blink", {"who": f.id, "from": from, "to": f.at, "skill": skill})
 	_zone(f, skill, f.at, skill.delay, [])
 	if skill.extra > 0.0:
-		_zone(f, skill, from, skill.delay + 0.1, []).power = skill.extra / skill.damage
+		var left := _zone(f, skill, from, skill.delay + 0.1, [])
+		left.power = skill.extra / skill.damage
+		left.night = skill.trick == Skill.Trick.SWAP
 
 
 func _zone(f: Fighter, skill: Skill, at: Vector2, wait: float, hit: Array[int]) -> Zone:
@@ -1053,13 +1101,13 @@ func _step_zone(zone: Zone) -> void:
 			_shut_in(zone, by)
 		return
 	zones.erase(zone)
-	_tell("blast", {"at": zone.at, "skill": skill, "radius": zone.radius, "inner": zone.inner})
+	_tell("blast", {"at": zone.at, "skill": skill, "radius": zone.radius, "inner": zone.inner, "half": zone.half, "night": zone.night})
 	_burst(zone, by)
 	if zone.rock:
 		_grow_rock(zone)
 	if skill.trick == Skill.Trick.CROWN:
 		_help(by, skill, zone.at)
-	if skill.pool > 0.0 and skill.trick != Skill.Trick.STICK and not (skill.kind == Skill.Kind.BLAST and skill.element == Elements.Kind.WATER):
+	if skill.pool > 0.0 and skill.trick not in [Skill.Trick.STICK, Skill.Trick.FURROW] and not (skill.kind == Skill.Kind.BLAST and skill.element == Elements.Kind.WATER):
 		_pool(by, skill, zone.at)
 
 
@@ -1160,8 +1208,11 @@ func has_pal(f: Fighter) -> bool:
 func _burst(zone: Zone, by: Fighter) -> void:
 	for o: Fighter in rivals(by):
 		var to := o.at - zone.at
-		if to.length() < zone.radius + o.body * 0.6 and to.length() > zone.inner - BODY * 0.6 and (zone.skill.kind == Skill.Kind.STORM or o.id not in zone.hit):
+		if to.length() < zone.radius + o.body * 0.6 and to.length() > zone.inner - BODY * 0.6 and (zone.skill.kind == Skill.Kind.STORM or o.id not in zone.hit) and not (zone.half and to.dot(zone.half) < -o.body * 0.3):
 			zone.hit.append(o.id)
+			if zone.skill.root > 0.0 and o.safe <= 0.0 and o.shield <= 0.0:
+				o.root = zone.skill.root
+				_tell("rooted", {"who": o.id})
 			_hurt(o, by, zone.skill, to.normalized() if to.length() > 0.1 else by.facing, zone.power)
 	for rock: Rock in rocks.duplicate():
 		if rock.skill != zone.skill and rock.at.distance_to(zone.at) < zone.radius + rock.radius * 0.5:
@@ -1286,6 +1337,10 @@ func _hurt(o: Fighter, by: Fighter, skill: Skill, way: Vector2, power := 1.0, pl
 	_tell("hurt", {"who": o.id, "by": by.id, "amount": amount, "factor": factor, "skill": skill, "way": way, "shield": taken >= amount})
 	if skill.trick == Skill.Trick.PINCH and not plain and by.alive():
 		_heal(by, skill.extra)
+	if by.has(Passives.Kind.RUNNING) and not plain and by.run > 0.0:
+		if by.run > 0.6:
+			_tell("rammed", {"who": o.id, "by": by.id})
+		by.run = 0.0
 	if skill.drain > 0.0 and by.alive():
 		_heal(by, (amount - taken) * skill.drain)
 	_lose(o, amount - taken)
@@ -1338,6 +1393,8 @@ func _passive_power(by: Fighter, o: Fighter, skill: Skill) -> float:
 		out *= Passives.OIL
 	if by.has(Passives.Kind.FAR):
 		out *= 1.0 + Passives.FAR * clampf((by.at.distance_to(o.at) - Passives.FAR_FROM) / Passives.FAR_MORE, 0.0, 1.0)
+	if by.has(Passives.Kind.RUNNING):
+		out *= 1.0 + Passives.RUNNING * by.run
 	if o.has(Passives.Kind.ROCK) and near_rock(o):
 		out *= Passives.ROCK
 	return out
@@ -1345,6 +1402,51 @@ func _passive_power(by: Fighter, o: Fighter, skill: Skill) -> float:
 
 func near_rock(f: Fighter) -> bool:
 	return has_pal(f) or rocks.any(func(rock: Rock) -> bool: return rock.at.distance_to(f.at) < rock.radius + BODY + Passives.ROCK_NEAR)
+
+
+## The shadow does the same from where it stands, then goes to where the skill was used.
+func _shade(f: Fighter, slot: int, from: Vector2) -> void:
+	if not f.shade_skills.has(slot):
+		f.shade_skills[slot] = _weaker(f.skill(slot))
+	_later.append({"left": Passives.SHADE_LATE, "do": _shade_strikes.bind(f, f.shade_skills[slot], f.shade, from + f.aim)})
+	f.shade = from
+
+
+static func _weaker(skill: Skill) -> Skill:
+	var out := skill.copy()
+	for what: StringName in Skill.POWER:
+		out.set(what, float(out.get(what)) * Passives.SHADE)
+	out.heal = 0.0
+	out.stun = 0.0
+	out.knock *= 0.5
+	out.pool *= 0.6
+	if out.trick == Skill.Trick.REPEAT:
+		out.trick = Skill.Trick.NONE
+	elif out.trick == Skill.Trick.SWARM:
+		out.count = 2
+	if out.kind in [Skill.Kind.RUSH, Skill.Kind.BLINK, Skill.Kind.SHIELD]:  # a shadow does not run or drink: it bursts
+		out.kind = Skill.Kind.NOVA
+		out.trick = Skill.Trick.NONE
+		out.extra = 0.0
+		out.radius = 2.2
+		out.delay = 0.15
+	return out
+
+
+func _shade_strikes(f: Fighter, skill: Skill, from: Vector2, spot: Vector2) -> void:
+	if not f.alive():
+		return
+	var foe := nearest_seen(f)
+	var at := f.at
+	var aim := f.aim
+	f.at = from  # only for the moment of the blow
+	f.aim = (spot if skill.is_placed() or foe == null else foe.at) - from
+	if f.aim.length() < 0.1:
+		f.aim = f.facing
+	_tell("shade", {"who": f.id, "at": from, "way": f.aim.normalized(), "skill": skill})
+	_release(f, skill, true)
+	f.at = at
+	f.aim = aim
 
 
 ## A skill of `by` landed.

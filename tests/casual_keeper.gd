@@ -35,7 +35,7 @@ func step() -> bool:
 		_old.clear()
 		if _target == null:
 			return false
-	_old.append({"at": _target.at, "mood": _target.mood, "alert": _target.alert, "far": _target.at.distance_to(_sim.at)})
+	_old.append({"at": _target.at, "mood": _target.mood, "alert": _target.alert, "far": _target.at.distance_to(_sim.at), "busy": _target.dazzled > 0.0, "charging": _target.aiming > 0.0 or _target.charge != Vector2.ZERO})
 	if _old.size() > roundi(LATE / LandSim.STEP):
 		_old.pop_front()
 	var seen := _old[0]
@@ -89,6 +89,26 @@ func step() -> bool:
 				_walk(near - _sim.at)
 				_sim.light(false)
 				return true
+		&"rootusk":
+			stop = 5.5
+			shine = far < 7.5 and (seen["busy"] or not seen["charging"])
+			if seen["charging"]:  # aside, and so that something stands behind
+				_walk(to.orthogonal() * (1.0 if _sim.rocks.any(func(r: Vector3) -> bool: return Vector2(r.x, r.y).distance_to(_sim.at - to.normalized() * 3.0) < 4.0) else _side))
+				_sim.light(false)
+				return true
+		&"umbrelle":
+			var line := (_target.at - _target.shade).normalized()
+			var near := _target.at + line * 3.6
+			var other := _target.shade - line * 3.6
+			if other.distance_to(_sim.at) < near.distance_to(_sim.at):
+				near = other
+			shine = near.distance_to(_sim.at) < 2.0
+			_sim.light(shine)
+			if near.distance_to(_sim.at) > 1.2:
+				_walk(near - _sim.at)
+			else:
+				_sim.move = Vector2.ZERO
+			return true
 		&"kettlo":
 			stop = 3.5
 			if _target.asked and not _target.willing:

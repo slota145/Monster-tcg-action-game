@@ -10,6 +10,7 @@ const EDGE := 14.0
 const GROUNDS: Dictionary[StringName, Color] = {
 	&"iskrak": Color("#6b4048"), &"szkwalia": Color("#3f8078"), &"glazomir": Color("#67607a"),
 	&"perlosz": Color("#3c6a86"), &"switka": Color("#6f6a86"), &"zgliszcz": Color("#372f44"),
+	&"rootusk": Color("#4f4a34"),
 }
 const GROUND := Color("#35605f")
 
@@ -32,6 +33,9 @@ var _parcels: Dictionary[Vector2, Node3D] = {}
 var _track: Node3D
 var _trees: Array[MeshInstance3D] = []
 var _lamps: Array[Array] = []
+## Of Umbrelle, when she is here.
+var _shade: Node3D
+var _shade_ring: MeshInstance3D
 var _look_at := Vector3.ZERO
 var _time := 0.0
 
@@ -128,6 +132,14 @@ func _show_creature(c: LandSim.Creature, delta: float, part: float) -> void:
 		elif c.card == &"velmo":  # hard to see until he is caught
 			(node as HeroBody).fade(0.5 if c.running else 0.0)
 			small = Vector3(1.0, 0.85, 1.0) if c.running else Vector3.ONE
+		elif c.card == &"rootusk":
+			pose.stun = 1.0 if c.dazzled > 0.0 else 0.0
+			small = Vector3(1.08, 0.86 + absf(sin(_time * 16.0)) * 0.1, 1.08) if c.aiming > 0.0 else Vector3.ONE
+			_dizzy_stars(node, c.dazzled > 0.0)
+			if (c.charge or c.aiming > 0.0) and int(_time * 60.0) % 3 == 0:
+				_chunks(to_3d(c.at - c.facing * 0.8, 0.2), Color("#6a4630"), 5, 4.0, 0.5, 0.16)
+		elif c.card == &"umbrelle":
+			_show_her_shade(c, part, delta)
 		elif c.mood == LandSim.Mood.EAT:
 			small = Vector3(1.0, 0.9 + sin(_time * 14.0) * 0.05, 1.0)
 		node.scale = node.scale.lerp(small, 1.0 - exp(-10.0 * delta))
@@ -136,6 +148,41 @@ func _show_creature(c: LandSim.Creature, delta: float, part: float) -> void:
 	var look := sign_mark.material_override as ShaderMaterial
 	look.set_shader_parameter("fill", c.progress)
 	look.set_shader_parameter("strength", 1.3 if c.lit else 0.65 + sin(_time * 2.0 + c.id) * 0.15)
+
+
+func _dizzy_stars(node: Node3D, on: bool) -> void:
+	var stars := node.get_node_or_null("dizzy") as Node3D
+	if stars == null:
+		stars = Node3D.new()
+		stars.name = "dizzy"
+		stars.position.y = 2.3
+		node.add_child(stars)
+		for i: int in 4:
+			var star := MeshInstance3D.new()
+			star.mesh = Shapes.star(5, 0.42)
+			var look := _glow(Color("#ffe45a"), 1.3)
+			look.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+			look.billboard_keep_scale = true
+			look.cull_mode = BaseMaterial3D.CULL_DISABLED
+			star.material_override = look
+			star.scale = Vector3.ONE * 0.32
+			star.position = to_3d(Vector2.from_angle(i * TAU / 4.0) * 0.9)
+			stars.add_child(star)
+	stars.visible = on
+	stars.rotation.y = _time * 5.0
+
+
+## The shadow with its own opinion; a thin thread shows whose it is.
+func _show_her_shade(c: LandSim.Creature, part: float, delta: float) -> void:
+	if _shade == null:
+		_shade = HeroEffects.shade_body()
+		add_child(_shade)
+		_shade_ring = _mark(1.0, Color("#b55cff"), 0)
+		add_child(_shade_ring)
+	_shade.position = to_3d(c.shade_before.lerp(c.shade, part), 0.06)
+	(_shade.get_child(0) as Node3D).rotation.y = lerp_angle((_shade.get_child(0) as Node3D).rotation.y, sin(_time * 1.3) * 0.35, 1.0 - exp(-6.0 * delta))
+	_shade_ring.position = to_3d(c.shade, 0.05)
+	(_shade_ring.material_override as ShaderMaterial).set_shader_parameter("strength", 1.3 if sim.shines_on(c.shade) else 0.5)
 
 
 func _show_baits(delta: float) -> void:
@@ -242,6 +289,17 @@ func handle(event: Dictionary) -> void:
 		"stomp":
 			_ring(to_3d(event["at"], 0.15), Color("#d9a441"), 4.6, 0.45)
 			_chunks(to_3d(event["at"], 0.2), Color("#6d6690"), 30, 7.0, 0.8, 0.22)
+		"crash":
+			_ring(to_3d(event["at"], 0.15), Color("#9a6e44"), 3.0, 0.35)
+			_chunks(to_3d(event["at"], 0.8), Color("#7fb444"), 26, 6.0, 0.8, 0.2)
+			_chunks(to_3d(event["at"], 0.4), Color("#6a4630"), 22, 7.0, 0.7, 0.22)
+		"rammed":
+			_ring(to_3d(event["at"], 0.3), Color("#ff6a4a"), 2.4, 0.3)
+			_chunks(to_3d(event["at"], 0.8), Color("#6a4630"), 20, 6.0, 0.6, 0.2)
+		"snort":
+			_chunks(to_3d(event["at"], 1.0), Color("#e8dcc8"), 14, 4.0, 0.6, 0.2)
+		"huff":
+			_chunks(to_3d(event["at"], 0.4), Color("#7a3cf0"), 16, 4.0, 0.6, 0.14)
 		"red_handed":
 			_ring(to_3d(event["at"], 0.2), Color("#ffe08a"), 2.4, 0.35)
 			_flash_at(to_3d(event["at"], 2.0), Color("#ffe08a"), 7.0)
@@ -262,6 +320,9 @@ func _caught(c: LandSim.Creature) -> void:
 	_chunks(spot + Vector3.UP, color, 50, 7.0, 1.1, 0.14)
 	_flash_at(spot + Vector3.UP * 2.0, color, 9.0)
 	_signs[c.id].queue_free()
+	if c.card == &"umbrelle" and _shade:
+		_shade.queue_free()
+		_shade_ring.queue_free()
 	var node := bodies[c.id]
 	bodies.erase(c.id)
 	var tween := create_tween().set_parallel()

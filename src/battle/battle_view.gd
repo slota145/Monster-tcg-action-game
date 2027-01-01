@@ -137,6 +137,8 @@ func show_state(delta: float, part: float, real := delta) -> void:
 	_show_helpers(sim.helpers, sim, part, delta)
 	for f: BattleSim.Fighter in sim.fighters:
 		var oil := sim.fighters.any(func(o: BattleSim.Fighter) -> bool: return o.team != f.team and o.has(Passives.Kind.OIL))
+		_show_run(f, bodies[f.id])
+		_show_shade(f, bodies[f.id], delta)
 		_show_passives(f, bodies[f.id], oil, f.has(Passives.Kind.ROCK) and sim.near_rock(f))
 	_flash.light_energy = maxf(0.0, _flash.light_energy - real * 30.0)
 	_shake = maxf(0.0, _shake - real * 2.6)
@@ -220,6 +222,8 @@ func show_aim(skill: Skill, aim: Vector2) -> void:
 	look.set_shader_parameter("shape", 0)
 	quad.size = Vector2.ONE * skill.radius * 2.0
 	match skill.kind:
+		Skill.Kind.BLINK when skill.trick == Skill.Trick.SWAP:
+			at = me.shade
 		Skill.Kind.BLINK:
 			at += aim.limit_length(skill.reach)
 			var foe := sim.nearest_seen(me)
@@ -295,7 +299,12 @@ func handle(event: Dictionary) -> void:
 			if event["hit"]:
 				_ring(to_3d(event["at"], 0.9), Elements.COLORS[skill.element], 0.5 + skill.radius, 0.2)
 		"blast":
-			shake(_blast(event["skill"], event["at"], event["radius"], event["inner"]))
+			if event["half"]:
+				shake(_half_blast(event["at"], event["radius"], event["half"], event["night"]))
+			elif event["night"]:
+				shake(_night_falls(event["at"], event["radius"]))
+			else:
+				shake(_blast(event["skill"], event["at"], event["radius"], event["inner"]))
 		"beam":
 			_beam(event["path"], event["skill"])
 		"blink":
@@ -355,6 +364,12 @@ func handle(event: Dictionary) -> void:
 			var node := _rocks[rock.id]
 			node.position.y = -2.6
 			create_tween().tween_property(node, "position:y", 0.0, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+		"shade":
+			_shade_strikes(event)
+		"rooted":
+			_hold(bodies[event["who"]], sim.fighters[event["who"]].root)
+		"rammed":
+			_rammed(sim.fighters[event["who"]], bodies[event["by"]])
 		"spark":
 			_flare(to_3d(event["at"], 1.5), EMBER, 1.1, 0.2, 6)
 		"shut":
@@ -413,7 +428,7 @@ func _released(f: BattleSim.Fighter, skill: Skill, way: Vector2) -> void:
 	var hand := to_3d(f.at + way * 0.7, 1.0)
 	match skill.kind:
 		Skill.Kind.SLASH:
-			_slash(f, skill, way)
+			_slash(f.at, skill, way)
 		Skill.Kind.RUSH:
 			_ring(to_3d(f.at, 0.2), color, 1.6, 0.3)
 			var run := skill.reach / skill.speed
@@ -421,6 +436,8 @@ func _released(f: BattleSim.Fighter, skill: Skill, way: Vector2) -> void:
 				_ribbon(body, color, 1.5, 0.22, run, Vector3.UP * 0.8)
 				_bow(body, way, color, 1.5, run)
 				_trail(body, TINTS[AIR], run, 0.7, Bits.Kind.SLIVER)
+			elif skill.trick == Skill.Trick.FURROW:
+				_plough(body, way, run)
 			elif skill.element == Elements.Kind.NONE:  # a cloud of dust and a dull wall of air
 				_trail(body, DUST, run + 0.05, 1.7, Bits.Kind.DUST, 40)
 				_bow(body, way, Color("#f4e6c8"), 1.25, run)
@@ -461,27 +478,27 @@ func _bow(body: Node3D, way: Vector2, color: Color, size: float, seconds: float)
 
 
 ## Claws, a gust or a stone fist.
-func _slash(f: BattleSim.Fighter, skill: Skill, way: Vector2) -> void:
+func _slash(from: Vector2, skill: Skill, way: Vector2) -> void:
 	var color := Elements.COLORS[skill.element]
-	var middle := f.at + way * skill.reach * 0.5
+	var middle := from + way * skill.reach * 0.5
 	if skill.trick == Skill.Trick.DEFLECT:
 		for i: int in 3:  # moons of wind that run ahead
-			var moon := _put(Shapes.moon(), _veil(color if i else color.lightened(0.5), 1.15, 0.9), to_3d(f.at + way * 0.4, 0.5 + i * 0.35))
+			var moon := _put(Shapes.moon(), _veil(color if i else color.lightened(0.5), 1.15, 0.9), to_3d(from + way * 0.4, 0.5 + i * 0.35))
 			moon.rotation.y = -way.angle()
 			moon.scale = Vector3.ONE * 0.7
 			var tween := create_tween().set_parallel()
-			tween.tween_property(moon, "position", to_3d(f.at + way * (skill.reach - 2.6 + i * 0.5), 0.5 + i * 0.35), 0.28).set_ease(Tween.EASE_OUT).set_delay(i * 0.03)
+			tween.tween_property(moon, "position", to_3d(from + way * (skill.reach - 2.6 + i * 0.5), 0.5 + i * 0.35), 0.28).set_ease(Tween.EASE_OUT).set_delay(i * 0.03)
 			tween.tween_property(moon, "scale", Vector3.ONE * (2.9 - i * 0.3), 0.28).set_ease(Tween.EASE_OUT).set_delay(i * 0.03)
 			tween.tween_property(moon.material_override, "albedo_color:a", 0.0, 0.16).set_delay(0.18)
 			tween.chain().tween_callback(moon.queue_free)
-		_bits(AIR, to_3d(f.at + way, 0.5), 22, 13.0, 0.45, 0.16, to_3d(way) * 2.0)
+		_bits(AIR, to_3d(from + way, 0.5), 22, 13.0, 0.45, 0.16, to_3d(way) * 2.0)
 		return
 	if skill.trick == Skill.Trick.THIEF:
 		for i: int in 3:  # three long scratches
 			_cut(to_3d(middle + way * (0.95 - i * 0.62), 1.0 + i * 0.05), way.angle() + 0.35, 1.9 - absf(i - 1) * 0.25, Color("#a04cff"), Color("#12031f"), 0.42)
 		_bits(DARK, to_3d(middle, 0.8), 10, 5.0, 0.5, 0.22, to_3d(way))
 		return
-	var moon := _put(Shapes.moon(deg_to_rad(skill.spread * 0.45)), _veil(color, 1.15, 0.6), to_3d(f.at, 0.8))
+	var moon := _put(Shapes.moon(deg_to_rad(skill.spread * 0.45)), _veil(color, 1.15, 0.6), to_3d(from, 0.8))
 	moon.scale = Vector3.ONE * (skill.reach + 0.3)
 	moon.rotation.y = -way.angle() + 0.7
 	var tween := create_tween().set_parallel()
@@ -489,16 +506,18 @@ func _slash(f: BattleSim.Fighter, skill: Skill, way: Vector2) -> void:
 	tween.tween_property(moon.material_override, "albedo_color:a", 0.0, 0.2).set_ease(Tween.EASE_IN)
 	tween.chain().tween_callback(moon.queue_free)
 	if skill.element == EARTH:
-		_rubble(to_3d(f.at + way * skill.reach * 0.6, 0.8), 8, 5.0, 0.35, 0.16, to_3d(way))
+		_rubble(to_3d(from + way * skill.reach * 0.6, 0.8), 8, 5.0, 0.35, 0.16, to_3d(way))
 	else:
-		_bits(skill.element, to_3d(f.at + way * skill.reach * 0.6, 0.8), 8, 5.0, 0.35, 0.15, to_3d(way))
+		_bits(skill.element, to_3d(from + way * skill.reach * 0.6, 0.8), 8, 5.0, 0.35, 0.15, to_3d(way))
 
 
 func _blinked(event: Dictionary) -> void:
 	var skill: Skill = event["skill"]
 	var from: Vector2 = event["from"]
 	var to: Vector2 = event["to"]
-	if skill.element == DARK:
+	if skill.trick == Skill.Trick.SWAP:
+		_swapped(from, to)
+	elif skill.element == DARK:
 		_steps(from, to)
 		_puff(to_3d(from), Color("#1d0c35"), 1.2)
 		_puff(to_3d(to), Color("#2c1050"), 1.1)
@@ -666,6 +685,10 @@ func _show_zones() -> void:
 		var node := _zones[zone.id]
 		node.position = to_3d(zone.at, 0.07)
 		(node.material_override as ShaderMaterial).set_shader_parameter("fill", 1.0 - zone.wait / zone.total if zone.total > 0.0 else 1.0)
+		if zone.half:  # the half that comes next is the bright one
+			var next := not sim.zones.any(func(z: BattleSim.Zone) -> bool: return z.by == zone.by and z.skill == zone.skill and z.wait < zone.wait)
+			node.visible = next or zone.night
+			(node.material_override as ShaderMaterial).set_shader_parameter("strength", 1.0 if next else 0.25)
 		if zone.wide > 0.0:
 			node.scale = Vector3.ONE * zone.radius / zone.wide
 		if zone.skill.trick == Skill.Trick.WAVES:  # the ring that comes next is the bright one
@@ -685,6 +708,19 @@ func _zone_body(zone: BattleSim.Zone, mine: bool) -> MeshInstance3D:
 		trap.set_meta("trap", true)
 		add_child(trap)
 		return trap
+	if zone.half:
+		var side := _mark(zone.radius, (Color("#a24dff") if zone.night else GOLD) if mine else (Color("#c03cff") if zone.night else ENEMY), 1)
+		(side.material_override as ShaderMaterial).set_shader_parameter("half_angle", PI * 0.5)
+		(side.material_override as ShaderMaterial).set_shader_parameter("body", 0.6 if mine else 1.0)
+		side.rotation.y = -zone.half.angle()
+		add_child(side)
+		if not zone.night and not sim.zones.any(func(z: BattleSim.Zone) -> bool: return z.by == zone.by and z.skill == zone.skill and z.wait < zone.wait):
+			_sky_umbrella(zone)
+		return side
+	if zone.night:
+		var dark := _mark(zone.radius, Color("#a24dff") if mine else Color("#c03cff"), 0)
+		add_child(dark)
+		return dark
 	var mark := _mark(zone.radius, (Elements.COLORS[zone.skill.element].lightened(0.15) if zone.skill.element else Color("#ffd88a")) if mine else ENEMY, 0)
 	(mark.material_override as ShaderMaterial).set_shader_parameter("rim", (0.11 if mine else 0.2) / maxf(1.0, zone.radius))
 	# own circles are only an edge in the colour of the element; the full red ones are to run away from

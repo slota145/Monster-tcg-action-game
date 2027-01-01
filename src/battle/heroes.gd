@@ -41,9 +41,9 @@ class Hero:
 const LEVEL_HEALTH := 0.02
 const LEVEL_POWER := 0.0125
 
-const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"velmo", &"fulmi", &"kettlo"]
+const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"velmo", &"fulmi", &"kettlo", &"rootusk", &"umbrelle"]
 ## Live in the valley and can be scanned; the others only pass through (src/land/strangers.gd).
-const WILD: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz"]
+const WILD: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"rootusk"]
 
 static var _made: Dictionary[StringName, Hero] = {}
 
@@ -124,7 +124,7 @@ static func _make_all() -> void:
 	_add(&"perlosz", "Perlok", "Pancerny krab o miękkim sercu. Przyciąga, topi i sam się łata.", [e.WATER], r.RARE, p.SPILL, 2450.0, 5.8, 4.8,
 		[&"harpun_fali", &"gejzer", &"perlowa_luska", &"wielka_fala"],
 		{"title": "Bąbel", "about": "Duży, niezbyt szybki pocisk", "kind": k.SHOT, "damage": 50.0, "cooldown": 0.62, "windup": 0.1, "reach": 7.0, "speed": 16.0, "radius": 0.6})
-	_add(&"switka", "Lumoth", "Ćma, która zjadła latarnię. Krucha, ale razi z bardzo daleka.", [e.LIGHT], r.RARE, p.FAR, 2080.0, 6.6, 7.0,
+	_add(&"switka", "Lumoth", "Ćma, która zjadła latarnię. Krucha, ale razi z bardzo daleka.", [e.LIGHT], r.RARE, p.FAR, 2000.0, 6.6, 7.0,
 		[&"promien_switu", &"odlamki_blasku", &"cieply_blask", &"tysiac_switow"],
 		{"title": "Pyłek światła", "about": "Bardzo daleki pocisk", "kind": k.SHOT, "damage": 40.0, "cooldown": 0.46, "windup": 0.07, "reach": 10.5, "speed": 19.0, "radius": 0.35})
 	_add(&"zgliszcz", "Ashorn", "Rogaty strażnik spalonego lasu. Włada ogniem i ciemnością.", [e.DARK, e.FIRE], r.EPIC, p.RISE, 2230.0, 6.9, 2.2,
@@ -140,3 +140,9 @@ static func _make_all() -> void:
 		[&"gwizdek", &"gejzer", &"slup_zaru", &"wrzatek"],
 		{"title": "Syk", "about": "Kłąb gorącej pary", "kind": k.SHOT, "damage": 42.0, "cooldown": 0.56, "windup": 0.08, "reach": 7.0, "speed": 15.0, "radius": 0.5}).giant = Skill.make(
 		{"title": "Pięści z pary", "about": "Zamach olbrzyma", "element": e.FIRE, "kind": k.SLASH, "damage": 100.0, "cooldown": 0.55, "windup": 0.1, "reach": 3.8, "spread": 130.0, "knock": 3.0})
+	_add(&"rootusk", "Rootusk", "Dzik z błota i korzeni. Nie zatrzymuje się. Żaba na grzbiecie nie ma z tym problemu.", [e.EARTH, e.WATER], r.COMMON, p.RUNNING, 2680.0, 6.5, 1.9,
+		[&"zaorane", &"gejzer", &"wstrzas", &"gniew_gory"],
+		{"title": "Szable", "about": "Zamach kłami", "kind": k.SLASH, "damage": 66.0, "cooldown": 0.68, "windup": 0.1, "reach": 2.9, "spread": 110.0, "knock": 2.0})
+	_add(&"umbrelle", "Umbrelle", "Dla Lumeni za ciemna, dla Umbrin za jasna. Parasol nosi na obie pogody.", [e.LIGHT, e.DARK], r.EPIC, p.SHADE, 2420.0, 6.6, 5.0,
+		[&"zamiana", &"promien_switu", &"kolec_nocy", &"ani_dzien_ani_noc"],
+		{"title": "Szpic parasola", "about": "Szybki promyk", "kind": k.SHOT, "damage": 48.0, "cooldown": 0.47, "windup": 0.06, "reach": 7.5, "speed": 19.0, "radius": 0.35})

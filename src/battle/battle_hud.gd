@@ -223,7 +223,7 @@ func _draw_small_bar(f: BattleSim.Fighter) -> void:
 	draw_rect(box.grow(2), Color(UiTheme.NIGHT, 0.85))
 	draw_rect(Rect2(box.position, Vector2(box.size.x * f.part(), box.size.y)), Color("#58e08a") if f.team == me.team else Color("#ff5a4e"))
 	_draw_passive(f, box)
-	var state := Lang.t("Ogłuszenie") if f.stun > 0.0 else (Lang.t("Spowolnienie") if f.slow > 0.0 else "")
+	var state := Lang.t("Ogłuszenie") if f.stun > 0.0 else Lang.t("W korzeniach") if f.root > 0.0 else (Lang.t("Spowolnienie") if f.slow > 0.0 else "")
 	if state:
 		_words(_title_font, box.position + Vector2(-60, -7), state, 25, UiTheme.GOLD if f.stun > 0.0 else (Color("#9fdcff") if f.slow > 0.0 else Color("#ff9a50")), box.size.x + 120.0, HORIZONTAL_ALIGNMENT_CENTER)
 
