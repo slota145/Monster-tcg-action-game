@@ -65,7 +65,8 @@ Karty pierwszej szóstki (piątka jest w grze):
 | Squalia | Wietrzna sfora | dwie bestie z wiatru gonią wroga i przeskakują skały, Squalia biegnie szybciej |
 | Perlok | Wielkie szczypce | wodne szczypce łapią wroga i leczą |
 | Lumoth | Do światła! | latarnia ze skrzydłami wabi wroga, a na koniec oślepia |
-| Ashorn | umiejętność i supermoc | do wymyślenia |
+| Ashorn | Poroże z popiołu (propozycja) | płonące poroża wyrastają z ziemi w linii, podrzucają wroga i na chwilę zostają jako ściana; im mniej życia ma Ashorn, tym dalej sięgają |
+| Ashorn | Las pamięta (supermoc, propozycja) | spalony las zamyka wroga w kręgu, pali i na koniec się zaciska; większy, jeśli Ashorn już raz wstał z popiołu |
 
 ## Kto jest kim
 
