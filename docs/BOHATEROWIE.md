@@ -92,12 +92,13 @@ Podział na rzadkości i nowa trójka są ustalone. Nazwy i liczby pasywek pierw
 | **Umbrelle** | światło + ciemność (Zmierzch) | epicka | Cień ma swoje zdanie (niżej) |
 | **Basalda** | ogień + ziemia (Lawa) | rzadka | Stygnie! (niżej) |
 | **Rimvald** | woda + powietrze (Lód) | epicka | Zimna krew (niżej) |
+| *Glimra (plan)* | światło + ziemia (Kryształ) | epicka | Rozszczepienie (niżej) |
 
 Liczby i opisy pasywek: `src/battle/passives.gd`, działanie w `battle_sim.gd`, obraz w `fx/hero_effects.gd`, testy w `tests/test_passives.gd`.
 
 - Wybuch po trafieniu wroga stojącego w ogniu (dawny pomysł dla Ignika) czeka na rzadszego bohatera.
 - Zwykli bohaterowie dwukolorowi (pierwszy: Rootusk) są po to, żeby karty dwużywiołowe nie były tylko dla rzadkich.
-- Kolejność (propozycja): trójka nowych, druga fala (Natura, Zmierzch) i trzecia (Lawa, Lód) już są w grze. Potem Kryształ.
+- Kolejność (propozycja): trójka nowych, druga fala (Natura, Zmierzch) i trzecia (Lawa, Lód) już są w grze. Teraz Kryształ (Glimra, czeka na obrazki).
 
 ## Nowa trójka
 
@@ -179,6 +180,27 @@ Ramię i kolce na barku ma z lodu, walczy glewią z masztu. Z bliska i na średn
 
 Ryzyka do sprawdzenia: skały Basaldy nie mogą zamknąć nikogo w pułapce ani zasłonić połowy areny; Rimvald nie może być nieśmiertelny
 (AI musi umieć odczekać, aż zamrożone rany zabolą); ślizgawka ma być krótka, bo utrata sterowania szybko irytuje.
+
+## Kryształ: Glimra (postać zaakceptowana, czeka na obrazki)
+
+Obrazki: `docs/KRYSZTAL_PROMPTY.md`. Imię sprawdzone tylko szybkim szukaniem. Szczegóły niżej to propozycja.
+
+**Glimra** (`glimra`): Kryształ (światło + ziemia), epicka. Pół Gorrun, pół Lumeni. Kradnie najpiękniejsze kryształy świata, żeby je rozbić,
+bo kocha ten jeden błysk, gdy pękają. Roześmiana i zachwycona, nigdy komiczna ani zła. Jej szaleństwo to zachwyt, nie chaos:
+bez warkoczy, broni palnej i bomb, żeby nie przypominała Jinx. Na plecach ma wachlarz ze skradzionych kryształów (sylwetka z góry).
+Daleki i średni dystans, krucha, gra „w bilard”.
+
+- Pasywka „Rozszczepienie”: trafienie umiejętnością zostawia na arenie kryształ (najwyżej trzy, po kilku sekundach gasną).
+  Jej pocisk lub promień, który przez niego przeleci, rozszczepia się na trzy. Boczne lekko skręcają do wroga, żeby dało się tym trafiać na telefonie.
+  Każdy z trzech jest słabszy, a jeden strzał rozszczepia się tylko raz.
+- Umiejętność „Błyskotka” (`blyskotka`): rzuca wielki kryształ tam, gdzie celujesz. Uderza, błyska i zostaje. Strzał przez niego rozszczepia się na pięć.
+- Supermoc „Arcydzieło” (`arcydzielo`): z nieba spada olbrzymi kryształ, a światło biegnie od niego przez wszystkie jej kryształy i tnie arenę.
+  Na koniec wszystko pęka naraz. Im więcej kryształów stało, tym więcej promieni.
+- W dolinie przechodzi (`strangers.gd`). Zwykłe światło ją nudzi, chce barwnego. W pobliżu stoją trzy kryształy: dotknięty obraca się,
+  a latarnia, która w niego świeci, puszcza promień dalej. Trzeba poprowadzić światło od kryształu do kryształu aż do niej.
+
+Ryzyka do sprawdzenia: trzy promienie w jednego wroga z bliska nie mogą boleć trzy razy mocniej; dużo promieni nie może zasłonić ostrzeżeń na ziemi;
+AI musi umieć strzelać przez kryształ i schodzić z linii; rywal musi mieć na nią sposób (np. podejść blisko); zagadka w dolinie ma być krótka i czytelna na telefonie.
 
 ## Rasy
 
