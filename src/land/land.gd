@@ -59,7 +59,8 @@ func _ready() -> void:
 			_welcome()
 		elif trip.stranger:
 			hud.say(Lang.t({&"velmo": "Ktoś się tu skrada…", &"fulmi": "Ktoś tu pędzi jak burza!", &"kettlo": "Z głębi doliny słychać gwizd czajnika…",
-				&"umbrelle": "Ktoś spaceruje z parasolem. Cienie są dwa…"}[trip.stranger]), 5.0)
+				&"umbrelle": "Ktoś spaceruje z parasolem. Cienie są dwa…", &"basalda": "Ziemia drży od ciężkich kroków. Pachnie lawą…",
+				&"rimvald": "Staw zamarzł w jednej chwili. Ktoś chodzi po lodzie…"}[trip.stranger]), 5.0)
 
 
 func _fit() -> void:
@@ -118,6 +119,15 @@ func _news() -> void:
 			"giggle": UiSound.play("alarm")
 			"stomp": UiSound.play("burst")
 			"snort": UiSound.play("hurt_rootusk")
+			"boiled_over":
+				UiSound.play("lava_splash")
+				Settings.buzz(60)
+				hud.say(Lang.t("Wykipiało! Spróbuj jeszcze raz, delikatniej."))
+			"ice_cracks": UiSound.play("ice_crack")
+			"ice_broke":
+				UiSound.play("ice_shatter")
+				Settings.buzz(60)
+				hud.say(Lang.t("Kra pękła! Świeć krócej i idź cicho."))
 			"huff": UiSound.play("stolen")
 			"crash":
 				UiSound.play("slam")

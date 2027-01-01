@@ -253,6 +253,7 @@ func _growth() -> void:
 		var own := Heroes.get_hero(id).own
 		for i: int in 16:
 			var sim := BattleSim.new()
+			sim._dice.seed = i + 1
 			var a := BattleAi.new(sim, sim.add(Heroes.with_cards(id, own, &"", 5), 0, Vector2(-7.5, 0)), BattleAi.Level.HARD, i * 5 + 1)
 			var b := BattleAi.new(sim, sim.add(Heroes.get_hero(id), 1, Vector2(7.5, 0)), BattleAi.Level.HARD, i * 7 + 2)
 			while not sim.over:
@@ -356,6 +357,8 @@ func _strangers() -> void:
 	sim.at = LandSim.START
 	_go(sim, LandSim.DELIVERY)
 	check(_heard(sim, "late") and sim.carried == 0 and sim.parcels.size() == LandSim.PARCELS, "too late: they are all lost again")
+	_cauldron()
+	_ice()
 	for id: StringName in Strangers.IDS:
 		var got := 0
 		for i: int in 30:
@@ -368,7 +371,7 @@ func _strangers() -> void:
 			got += int(sim.creatures[0].mood == LandSim.Mood.SCANNED)
 		check(got >= 15, "%s: a new player catches %d%%" % [id, got * 100 / 30])
 	# how long it takes to meet them
-	var first := {&"velmo": 0.0, &"fulmi": 0.0, &"kettlo": 0.0, &"umbrelle": 0.0}
+	var first := {&"velmo": 0.0, &"fulmi": 0.0, &"kettlo": 0.0, &"umbrelle": 0.0, &"basalda": 0.0, &"rimvald": 0.0}
 	var count := 30
 	for i: int in count:
 		seed(i + 1)
@@ -376,7 +379,7 @@ func _strangers() -> void:
 		Collection.prepare(game)
 		Strangers.prepare(game)
 		var left := Strangers.IDS.duplicate()
-		for trips: int in range(1, 80):
+		for trips: int in range(1, 120):
 			var trip := Expedition.new(game, i * 100 + trips)
 			if trip.sim.track.is_finite():
 				Strangers.found_track(game)
@@ -390,7 +393,9 @@ func _strangers() -> void:
 			if left.is_empty():
 				break
 		check(left.is_empty(), "all of them were met") if not left.is_empty() else null
-	check(first[&"kettlo"] >= 7.5 and first[&"velmo"] > 3.0 and first[&"fulmi"] > 3.0 and first[&"fulmi"] < 16.0 and first[&"umbrelle"] > 3.0 and first[&"umbrelle"] < 16.0, "on average Velmo comes on trip %.1f, Fulmi %.1f, Umbrelle %.1f, Kettlo %.1f" % [first[&"velmo"], first[&"fulmi"], first[&"umbrelle"], first[&"kettlo"]])
+	check(first[&"kettlo"] >= 7.5, "Kettlo is there on trip %.1f on average" % first[&"kettlo"])
+	for id: StringName in Strangers.BY_CHANCE:
+		check(first[id] > 3.0 and first[id] < 16.0, "%s comes on trip %.1f on average" % [id, first[id]])
 	var game := {"trips": 5, "parcels": 2, "strangers": {"tracks": "x", "waited": -3, "luck": INF}}
 	Collection.prepare(game)
 	Strangers.prepare(game)
@@ -403,6 +408,33 @@ func _strangers() -> void:
 	check(Strangers.tracks(game) == Strangers.TRACKS and Strangers.who(game) == &"kettlo" and not Strangers.has_track(game), "the tracks lead to Kettlo")
 	Strangers.fought(game, false)
 	check(Strangers.tracks(game) == Strangers.TRACKS - Strangers.TRACKS_LOST and Strangers.has_track(game), "when he wins, some have to be found again")
+
+
+func _cauldron() -> void:
+	var sim := _alone(&"basalda")
+	_place(sim, Vector2(-4, 0))
+	sim.light(true)
+	check(not _go(sim, 5.0) and _heard(sim, "boiled_over") and sim.at.distance_to(sim.creatures[0].at) > 5.0, "basalda: light without a break boils over and throws back")
+	sim = _alone(&"basalda")
+	_place(sim, Vector2(-4, 0))
+	check(not _go(sim, 9.0) and sim.creatures[0].heat == 0.0, "basalda: without light the fire dies down")
+	check(_go(sim, 20.0, func() -> void: sim.light(sim.creatures[0].heat < 0.64)) and not _heard(sim, "boiled_over"), "basalda: kept in the green she gives the card")
+
+
+func _ice() -> void:
+	var sim := _alone(&"rimvald")
+	check(sim.floes.size() == 19 and not sim.has(&"perlosz"), "the pond freezes")
+	var c := sim.creatures[0]
+	sim.at = Vector2(LandSim.POND.x - LandSim.POND.z - 0.8, LandSim.POND.y)
+	sim.light(true)
+	_go(sim, 2.0)
+	check(c.progress == 0.0, "rimvald: from the shore the light does nothing")
+	sim.at = sim.floes[7].at
+	sim.before = sim.at
+	_go(sim, 3.5)
+	check(_heard(sim, "ice_broke") and sim.floes.any(func(f: LandSim.Floe) -> bool: return f.broken > 0.0), "rimvald: light melts the floe under the keeper")
+	_go(sim, LandSim.OPEN_WATER + 0.5)
+	check(sim.floes.all(func(f: LandSim.Floe) -> bool: return f.broken <= 0.0), "and it freezes again")
 
 
 ## Kettlo against a whole team in the hands of a person: a hard fight, not a hopeless one.
@@ -420,6 +452,7 @@ static func boss_fight(team: Array[StringName], level: int, i: int) -> bool:
 	var health := Strangers.boss().health
 	for id: StringName in team:
 		var sim := BattleSim.new()
+		sim._dice.seed = i + 1
 		var me := sim.add(Heroes.with_cards(id, Heroes.get_hero(id).own, &"", level), 0, Vector2(-7.5, 0))
 		var player := Fighter.new(sim, me, i * 7 + 1)
 		var foe := sim.add(Strangers.boss(), 1, Vector2(7.5, 0))

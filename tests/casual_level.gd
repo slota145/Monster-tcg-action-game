@@ -18,6 +18,7 @@ func run() -> void:
 		for b: StringName in Heroes.IDS:
 			for i: int in GAMES:
 				var sim := BattleSim.new()
+				sim._dice.seed = i + 1
 				var me := sim.add(Heroes.get_hero(a), 0, Vector2(-7.5, 0))
 				var player := Casual.new(sim, me, i * 7 + 1)
 				var ai := BattleAi.new(sim, sim.add(Heroes.get_hero(b), 1, Vector2(7.5, 0)), level as BattleAi.Level, i * 5 + 3)

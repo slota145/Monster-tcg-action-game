@@ -92,6 +92,8 @@ func _walk(foe: BattleSim.Fighter) -> Vector2:
 	var likes := me.likes()
 	if foe.giant > 0.0:  # nobody boxes with a giant
 		likes = maxf(likes, [3.0, 5.5, 7.5][_level])
+	if foe.frozen > 70.0 and foe.frozen_left < 2.0:  # soon it will hurt them: no need to give them anything to hit
+		likes += [0.0, 1.0, 2.5][_level]
 	if me.part() < 0.3 and foe.part() > 0.35:
 		likes += 1.5
 	var ahead := clampf((far - likes) / 1.5, -RETREAT[_level], 1.0)
@@ -173,7 +175,7 @@ func _avoid() -> bool:
 			return _sim.cast(me, BattleSim.DODGE, out)
 		return false
 	for shot: BattleSim.Shot in _sim.shots:
-		if _sim.fighters[shot.by].team == me.team or shot.wait > 0.0 or shot.gift > 0.0:
+		if _sim.fighters[shot.by].team == me.team or shot.wait > 0.0 or shot.gift > 0.0 or shot.frozen > 0.0:
 			continue
 		var to := me.at - shot.at
 		var along := to.dot(shot.way)
@@ -222,6 +224,8 @@ func _attack(foe: BattleSim.Fighter) -> void:
 		if skill.trick == Skill.Trick.HOOK and me.part() < 0.35 and far < 4.0 and _escape(slot, foe):
 			return
 		var eager := EAGER[_level] if skill.element != Elements.Kind.WATER or not _sim.wet(foe) else maxf(0.6, EAGER[_level])
+		if me.frozen > 60.0:  # break the ice before it hurts
+			eager = minf(1.0, eager * 1.5)
 		if _dice.randf() < eager and _worth(skill, foe, far):
 			if _use(slot, skill, foe):
 				return
@@ -314,6 +318,8 @@ func _worth(skill: Skill, foe: BattleSim.Fighter, far: float) -> bool:
 				return far < 7.0
 			if skill.trick == Skill.Trick.SHATTER and far < 8.0 and _sim.near_rocks(me).size() == 2 and _dice.randf() < 0.04:
 				return true
+			if skill.trick == Skill.Trick.ZERO:
+				return far < skill.radius * 0.62
 			return far < skill.radius * (0.7 if skill.delay > 0.0 else 1.0)
 		Skill.Kind.STORM:
 			return far < skill.radius

@@ -171,12 +171,23 @@ func _draw_creature(c: LandSim.Creature) -> void:
 				words = Lang.t("kręci mu się w głowie") if c.dazzled > 0.0 else "!" if c.aiming > 0.0 or c.charge else ""
 			elif c.card == &"umbrelle":
 				words = Lang.t("a cień?") if c.lit and not sim.shines_on(c.shade) else ""
+			elif c.card == &"basalda":
+				words = Lang.t("za zimno") if c.heat <= LandSim.GOOD.x else Lang.t("zaraz wykipi!") if c.heat >= LandSim.GOOD.y else ""
+			elif c.card == &"rimvald":
+				words = Lang.t("za daleko") if c.lit and not sim.open(c) else ""
 			elif c.card in [&"zgliszcz", &"kettlo"]:
 				words = "" if c.willing else "?"
-	if words in ["!", Lang.t("zamknięte")]:
+	if words in ["!", Lang.t("zamknięte"), Lang.t("zaraz wykipi!")]:
 		tint = UiTheme.RED
 	if words:
 		_words(UiTheme.TITLE_FONT, at + Vector2(-160, 9 if c.progress <= 0.0 else -34), words, 30, tint, 320.0)
+	if c.card == &"basalda":  # the heat of the cauldron, and where it should be
+		var gauge := Rect2(at.x - 80.0, at.y + 32.0, 160.0, 16.0)
+		draw_rect(gauge.grow(3), Color(UiTheme.NIGHT, 0.88))
+		draw_rect(Rect2(gauge.position.x + gauge.size.x * LandSim.GOOD.x, gauge.position.y, gauge.size.x * (LandSim.GOOD.y - LandSim.GOOD.x), gauge.size.y), Color("#3fae62"))
+		draw_rect(Rect2(gauge.position.x + gauge.size.x * LandSim.GOOD.y, gauge.position.y, gauge.size.x * (1.0 - LandSim.GOOD.y), gauge.size.y), Color("#c23a24"))
+		var mark := Vector2(gauge.position.x + gauge.size.x * c.heat, gauge.position.y)
+		draw_rect(Rect2(mark.x - 3.0, mark.y - 5.0, 6.0, gauge.size.y + 10.0), Color.WHITE if LandSim.cooks(c) else Color("#ffd060"))
 	if c.alert > 0.02 and c.mood in [LandSim.Mood.CALM, LandSim.Mood.EAT]:  # how close it is to being scared
 		var bar := Rect2(at.x - 36.0, at.y + 32.0, 72.0, 8.0)
 		draw_rect(bar.grow(2), Color(UiTheme.NIGHT, 0.85))

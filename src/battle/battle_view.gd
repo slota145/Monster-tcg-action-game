@@ -1,5 +1,5 @@
 class_name BattleView
-extends HeroEffects
+extends LavaIceEffects
 ## Shows a BattleSim: the arena, heroes, shots and effects, and the camera above. Never changes the fight.
 
 const TILT := deg_to_rad(56.0)
@@ -139,6 +139,7 @@ func show_state(delta: float, part: float, real := delta) -> void:
 		var oil := sim.fighters.any(func(o: BattleSim.Fighter) -> bool: return o.team != f.team and o.has(Passives.Kind.OIL))
 		_show_run(f, bodies[f.id])
 		_show_shade(f, bodies[f.id], delta)
+		_show_cold(f, bodies[f.id])
 		_show_passives(f, bodies[f.id], oil, f.has(Passives.Kind.ROCK) and sim.near_rock(f))
 	_flash.light_energy = maxf(0.0, _flash.light_energy - real * 30.0)
 	_shake = maxf(0.0, _shake - real * 2.6)
@@ -358,6 +359,14 @@ func handle(event: Dictionary) -> void:
 		"cool":
 			_cooled(bodies[event["who"]])
 			_change(event["who"])
+		"ice_breaks":
+			_ice_breaks(bodies[event["who"]], event["amount"])
+			shake(0.3)
+		"thaw":
+			var f := sim.fighters[event["who"]]
+			if bodies[f.id].visible:
+				_thawed(bodies[f.id])
+				_number(f, str(roundi(event["amount"])), 52, Color("#7fc8ff"), Lane.HURT)
 		"rock_up":
 			var rock: BattleSim.Rock = event["rock"]
 			_rock(rock)
@@ -665,7 +674,8 @@ func _show_shots(delta: float, part: float) -> void:
 				add_child(Rope.new(bodies[shot.by], _shots[shot.id], Vector3.ZERO, INF))
 		var node := _shots[shot.id]
 		node.position = to_3d(shot.before.lerp(shot.at, part), 0.9)
-		_move_shot(node, shot, delta)
+		_freeze_shot(node, shot.frozen > 0.0)
+		_move_shot(node, shot, delta if shot.frozen <= 0.0 else 0.0)
 	for id: int in _shots.keys():
 		if not here.has(id):
 			_shots[id].queue_free()
@@ -731,6 +741,11 @@ func _zone_body(zone: BattleSim.Zone, mine: bool) -> MeshInstance3D:
 		_storm(mark, zone.radius)
 	elif zone.skill.trick == Skill.Trick.FOREST:
 		_forest(zone)
+	elif zone.skill.trick == Skill.Trick.ZERO:
+		mark.position = to_3d(zone.at, 0.07)
+		_zero(mark, zone)
+	elif zone.skill.trick == Skill.Trick.LADLE:
+		_pour(zone)
 	elif (zone.skill.ultimate and zone.skill.kind == Skill.Kind.BLAST) or zone.skill.kind == Skill.Kind.RAIN:
 		_falling(zone.at, zone.skill, zone.total)
 	elif zone.skill.trick == Skill.Trick.WATCH:
@@ -854,6 +869,9 @@ func _broken(event: Dictionary) -> void:
 		return
 	if node:
 		node.queue_free()
+	if event.get("melts", false):
+		_melted(event["at"])
+		return
 	_rubble(to_3d(event["at"], 0.8), 30, 7.0, 0.9, 0.34)
 	shake(0.35)
 
@@ -940,6 +958,11 @@ func _rock(rock: BattleSim.Rock) -> void:
 	if rock.skill and rock.skill.trick == Skill.Trick.ANTLERS:
 		node.rotation.y = -(rock.at - rock.from).angle() + 0.4 + _dice.randf_range(-0.15, 0.15)  # one behind another, each can be seen
 		_antlers(node, 1.0 + _dice.randf_range(0.0, 0.2))
+		add_child(node)
+		_rocks[rock.id] = node
+		return
+	if rock.crust >= 0:
+		_crust_rock(node, rock)
 		add_child(node)
 		_rocks[rock.id] = node
 		return

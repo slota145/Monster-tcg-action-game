@@ -204,6 +204,9 @@ func _draw_bars() -> void:
 		for entry: Array in [[_ghost[i], Color("#fff0b0")], [part, color]]:
 			var w: float = wide * entry[0]
 			draw_rect(Rect2(x if left else x + wide - w, bar.position.y, w, bar.size.y), entry[1])
+		if f.frozen > 0.0:  # this much will be gone if the ice melts
+			var w := wide * minf(part, f.frozen / f.hero.health)
+			draw_rect(Rect2(x + wide * part - w if left else x + wide * (1.0 - part), bar.position.y, w, bar.size.y), Color("#8fdcff"))
 		if f.shield > 0.0:
 			var w := wide * clampf(f.shield / f.hero.health, 0.0, 1.0)
 			draw_rect(Rect2(x if left else x + wide - w, bar.position.y, w, 9.0), Color("#ffe39a"))
@@ -222,10 +225,13 @@ func _draw_small_bar(f: BattleSim.Fighter) -> void:
 	var box := Rect2(at.x - 44.0, at.y - 6.0, 88.0, 9.0)
 	draw_rect(box.grow(2), Color(UiTheme.NIGHT, 0.85))
 	draw_rect(Rect2(box.position, Vector2(box.size.x * f.part(), box.size.y)), Color("#58e08a") if f.team == me.team else Color("#ff5a4e"))
+	if f.frozen > 0.0:
+		var cold := box.size.x * minf(f.part(), f.frozen / f.hero.health)
+		draw_rect(Rect2(box.position.x + box.size.x * f.part() - cold, box.position.y, cold, box.size.y), Color("#8fdcff"))
 	_draw_passive(f, box)
-	var state := Lang.t("Ogłuszenie") if f.stun > 0.0 else Lang.t("W korzeniach") if f.root > 0.0 else (Lang.t("Spowolnienie") if f.slow > 0.0 else "")
+	var state := Lang.t("Ogłuszenie") if f.stun > 0.0 else Lang.t("W korzeniach") if f.root > 0.0 else Lang.t("Poślizg!") if f.sliding else (Lang.t("Spowolnienie") if f.slow > 0.0 else "")
 	if state:
-		_words(_title_font, box.position + Vector2(-60, -7), state, 25, UiTheme.GOLD if f.stun > 0.0 else (Color("#9fdcff") if f.slow > 0.0 else Color("#ff9a50")), box.size.x + 120.0, HORIZONTAL_ALIGNMENT_CENTER)
+		_words(_title_font, box.position + Vector2(-60, -7), state, 25, UiTheme.GOLD if f.stun > 0.0 else (Color("#9fdcff") if f.slow > 0.0 or f.sliding else Color("#ff9a50")), box.size.x + 120.0, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 ## What a passive has gathered: steam in the kettle (and how long the giant stays), or stolen seconds.
@@ -235,6 +241,9 @@ func _draw_passive(f: BattleSim.Fighter, box: Rect2) -> void:
 		var part := f.giant / Passives.GIANT_TIME if f.giant > 0.0 else f.pressure / BattleSim.FULL
 		draw_rect(Rect2(at, Vector2(box.size.x, 6.0)).grow(2), Color(UiTheme.NIGHT, 0.85))
 		draw_rect(Rect2(at, Vector2(box.size.x * part, 6.0)), Color("#ff8a2c") if f.giant > 0.0 else Color("#d8f0ea").lerp(Color("#ff8a2c"), part * part))
+	elif f.has(Passives.Kind.FROZEN) and f.frozen_left > 0.0:  # time to break the ice
+		draw_rect(Rect2(at, Vector2(box.size.x, 6.0)).grow(2), Color(UiTheme.NIGHT, 0.85))
+		draw_rect(Rect2(at, Vector2(box.size.x * f.frozen_left / Passives.FROZEN_TIME, 6.0)), Color("#ff7a6a") if f.frozen_left < 1.2 else Color("#dff6ff"))
 	elif f.has(Passives.Kind.POCKET):
 		for i: int in Passives.POCKET_MOST:
 			var spot := at + Vector2(8.0 + i * 18.0, 5.0)

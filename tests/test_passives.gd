@@ -19,6 +19,8 @@ func run() -> void:
 	_kettlo()
 	_rootusk()
 	_umbrelle()
+	_basalda()
+	_rimvald()
 	_unique()
 
 
@@ -292,6 +294,72 @@ func _umbrelle() -> void:
 	check(_lost(b) == day, "and who crosses in time is safe (%d)" % roundi(day))
 
 
+func _basalda() -> void:
+	_duel(&"basalda", &"szkwalia", 14.0)
+	sim.cast(a, 1, Vector2.RIGHT)
+	_go(5.0)
+	check(sim.pools.is_empty() and sim.rocks.size() == 1 and sim.rocks[0].crust == a.id, "her fire cools down into a rock")
+	var rock := sim.rocks[0]
+	b.at = rock.at + Vector2(rock.radius + 1.4, 0)
+	a.waits[1] = 0.0
+	sim.cast(a, 1, (rock.at - a.at).normalized())
+	_go(1.2)
+	check(rock not in sim.rocks and _lost(b) > 60.0, "Dokładka melts it, and it splashes (%d)" % roundi(_lost(b)))
+	_duel(&"basalda", &"szkwalia", 14.0)
+	for i: int in 4:
+		a.waits[1] = 0.0
+		a.at = Vector2(-7, -4 + i * 3)
+		sim.cast(a, 1, Vector2.RIGHT)
+		_go(1.3)
+	_go(3.5)
+	check(sim.rocks.size() == Passives.CRUSTS, "never more than two rocks")
+	_go(Passives.CRUST_TIME)
+	check(sim.rocks.is_empty(), "and they do not stay")
+
+
+func _rimvald() -> void:
+	_duel(&"rimvald", &"iskrak", 5.0)
+	sim.cast(b, 0, Vector2.LEFT)
+	_go(0.6)
+	var now := _lost(a)
+	check(now > 0.0 and absf(a.frozen - now) < 1.0, "half of a blow freezes (%d and %d)" % [roundi(now), roundi(a.frozen)])
+	_go(Passives.FROZEN_TIME)
+	check(a.frozen == 0.0 and absf(_lost(a) - now * 2.0) < 1.0, "and hurts later")
+	_duel(&"rimvald", &"iskrak", 5.0)
+	a.frozen = 100.0
+	a.frozen_left = 3.0
+	sim.cast(a, 1, Vector2.RIGHT)
+	_go(1.0)
+	check(a.frozen == 0.0 and _lost(a) == 0.0 and _heard("ice_breaks") == 1, "unless he lands a skill first")
+	a.frozen = 400.0
+	a.frozen_left = 0.01
+	a.health = 50.0
+	_go(0.1)
+	check(not a.alive(), "frozen wounds can kill: he is not immortal")
+	# thin ice: who runs on it cannot stop
+	var slid: Array[float] = []
+	for ice: bool in [false, true]:
+		_duel(&"rimvald", &"iskrak", 6.0)
+		if ice:
+			sim.cast(a, 1, Vector2.RIGHT)
+			_go(0.9)
+		b.at = Vector2(2, 0)
+		b.push = Vector2.ZERO
+		b.glide = Vector2(-4, 0)
+		_go(0.4)
+		slid.append(2.0 - b.at.x)
+	check(slid[0] < 0.1 and slid[1] > 0.8 and slid[1] < 3.0, "Cienki lód: no brakes (%.1f and %.1f)" % [slid[0], slid[1]])
+	_duel(&"rimvald", &"iskrak", 9.0)
+	a.charge = 100.0
+	sim.cast(a, 4, Vector2.RIGHT)
+	_go(0.9)
+	sim.cast(b, 0, Vector2.LEFT)
+	_go(0.6)
+	check(_heard("frozen") == 1 and _lost(a) == 0.0, "Zero absolutne: a shot stops in the air")
+	_go(1.6)
+	check(_lost(a) == 0.0 and _lost(b) > 0.0, "and flies back (%d)" % roundi(_lost(b)))
+
+
 func _unique() -> void:
 	var fine := true
 	var all: Array[StringName] = []
@@ -302,7 +370,7 @@ func _unique() -> void:
 		all.append(id)
 		for hero: StringName in Heroes.IDS:
 			fine = fine and Cards.fits(card, hero) == (hero == card.owner)
-	check(fine and all.size() == 15, "unique cards are only for their heroes %s" % [all])
+	check(fine and all.size() == 18, "unique cards are only for their heroes %s" % [all])
 	var game := {}
 	Collection.prepare(game)
 	var news := Collection.add(game, &"fulmi")

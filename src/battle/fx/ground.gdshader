@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, depth_draw_never, shadows_disabled, blend_mix;
 // What a skill leaves on the ground: 0 fire, 1 lava, 2 water, 3 warm light, 4 a whirl of darkness,
-// 5 broken ground (rim = the glow in the cracks, goes out with life).
+// 5 broken ground (rim = the glow in the cracks, goes out with life), 6 thin ice.
 uniform int kind = 0;
 uniform vec4 rim : source_color = vec4(1.0);
 // Meters, so that the pattern has the same size everywhere.
@@ -64,6 +64,14 @@ void fragment() {
 		float shine = 1.0 - smoothstep(0.0, 0.09, abs(noise(q * 1.8 + noise(m * 1.3 - TIME * 0.3) * 1.5) - 0.5));
 		color = mix(vec3(0.05, 0.24, 0.52), vec3(0.55, 1.15, 1.5), shine * 0.75);
 		alpha = 0.62 + shine * 0.25;
+	} else if (kind == 6) {
+		float cell = abs(noise(m * 1.1 + 4.0) - 0.5);
+		float crack = 1.0 - smoothstep(0.0, 0.035, cell);
+		float fine = 1.0 - smoothstep(0.0, 0.03, abs(noise(m * 2.7) - 0.5));
+		float snow = smoothstep(0.55, 0.75, noise(m * 0.9 + 11.0));
+		color = mix(vec3(0.07, 0.26, 0.46), vec3(0.22, 0.52, 0.76), noise(m * 0.7));
+		color = mix(color, vec3(0.90, 1.05, 1.15), max(crack, max(fine * 0.45, snow * 0.35)));
+		alpha = 0.72 + crack * 0.25;
 	} else if (kind == 3) {
 		float rays = 0.5 + 0.5 * sin(a * 9.0 + TIME * 0.7);
 		float turn = smoothstep(0.60, 0.63, r) * (1.0 - smoothstep(0.65, 0.68, r)) * step(0.0, sin(a * 6.0 - TIME * 1.2));

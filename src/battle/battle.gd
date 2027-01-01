@@ -8,9 +8,11 @@ const VOICES: Dictionary[Elements.Kind, String] = {Elements.Kind.FIRE: "fire", E
 	Elements.Kind.WATER: "water", Elements.Kind.LIGHT: "lumen", Elements.Kind.DARK: "dark"}
 
 ## Unique cards (and not only the element) decide how these sound.
-const OWN_SOUNDS: Dictionary[Skill.Trick, String] = {Skill.Trick.EXPRESS: "thunder", Skill.Trick.BILL: "thunder", Skill.Trick.CLOUD: "steam", Skill.Trick.WATCH: "stolen", Skill.Trick.SWAP: "swap"}
+const OWN_SOUNDS: Dictionary[Skill.Trick, String] = {Skill.Trick.EXPRESS: "thunder", Skill.Trick.BILL: "thunder", Skill.Trick.CLOUD: "steam", Skill.Trick.WATCH: "stolen", Skill.Trick.SWAP: "swap",
+	Skill.Trick.THIN_ICE: "ice_crack", Skill.Trick.ZERO: "absolute_zero"}
 ## What passives play.
-const PASSIVE_SOUNDS: Dictionary[Passives.Kind, String] = {Passives.Kind.PARCELS: "thunder", Passives.Kind.POCKET: "stolen", Passives.Kind.RISE: "rise", Passives.Kind.KETTLE: "boil"}
+const PASSIVE_SOUNDS: Dictionary[Passives.Kind, String] = {Passives.Kind.PARCELS: "thunder", Passives.Kind.POCKET: "stolen", Passives.Kind.RISE: "rise", Passives.Kind.KETTLE: "boil",
+	Passives.Kind.CRUST: "lava_cools", Passives.Kind.FROZEN: "ice_shatter"}
 
 static var mine: Heroes.Hero
 static var theirs: Heroes.Hero
@@ -173,16 +175,30 @@ func _news() -> void:
 				var many := skill.kind in [Skill.Kind.LINE, Skill.Kind.RAIN]
 				if skill.trick == Skill.Trick.BILL or (event["half"] and event["night"]):
 					UiSound.play("thunder", -2.0)
+				elif skill.trick == Skill.Trick.LADLE:
+					UiSound.play("lava_splash")
+				elif skill.trick == Skill.Trick.THIN_ICE:
+					pass  # the crack was heard when the glaive struck
+				elif skill.trick == Skill.Trick.ZERO:
+					UiSound.play("ice_shatter")
+					UiSound.play("boom_air", -3.0)
 				elif skill.trick == Skill.Trick.FURROW:
 					UiSound.play("roots", -3.0)
 				elif not VOICES.has(skill.element):
 					UiSound.play("burst")
 				else:
 					UiSound.play(("boom_%s" if skill.ultimate else "blast_%s") % VOICES[skill.element], -4.0 if many else 0.0)
+			"rock" when event.get("melts", false):
+				pass  # its lava will be heard in a moment
 			"rock" when not event.get("sinks", false):
 				UiSound.play("rock_break")
 			"rock_up":
-				UiSound.play("blast_earth")
+				UiSound.play("blast_earth" if (event["rock"] as BattleSim.Rock).crust < 0 else "lava_cools", 0.0 if (event["rock"] as BattleSim.Rock).crust < 0 else -4.0)
+			"ice_breaks":
+				UiSound.play("ice_shatter")
+			"thaw":
+				UiSound.play("hit_water")
+				UiSound.play("hurt_%s" % sim.fighters[event["who"]].hero.id, -3.0)
 			"deflect":
 				UiSound.play("deflect")
 			"shell_end":
@@ -232,8 +248,9 @@ static func sounds(fighters: Array[BattleSim.Fighter]) -> Array[String]:
 		for skill: Skill in f.hero.skills:
 			if OWN_SOUNDS.has(skill.trick) and OWN_SOUNDS[skill.trick] not in list:
 				list.append(OWN_SOUNDS[skill.trick])
-			if skill.trick == Skill.Trick.FURROW and "roots" not in list:
-				list.append("roots")
+			for own: Array in [[Skill.Trick.FURROW, "roots"], [Skill.Trick.LADLE, "lava_splash"], [Skill.Trick.ZERO, "ice_shatter"], [Skill.Trick.THIN_ICE, "ice_crack"]]:
+				if skill.trick == own[0] and own[1] not in list:
+					list.append(own[1])
 			if skill.trick == Skill.Trick.HALVES and "thunder" not in list:
 				list.append("thunder")
 			if VOICES.has(skill.element):

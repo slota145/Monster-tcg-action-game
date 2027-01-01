@@ -41,6 +41,15 @@ const FOREST_END := 0.55
 const FOREST_RISEN := 1.2
 ## Whoever breaks out is burnt as by so many of these at once.
 const FOREST_WAY_OUT := 2.5
+## Trick.THIN_ICE: how fast somebody who slides can change their way (m/s each second), and how fast its hero skates.
+const ICE_GRIP := 4.0
+const ICE_SKATES := 1.25
+## Trick.ZERO: how long the frost spreads, how fast it slows down, how much at the end.
+const ZERO_SPREADS := 0.4
+const ZERO_CHILLS := 1.4
+const ZERO_MOST := 0.6
+## Trick.LADLE: how soon a melted rock splashes.
+const MELTS := 0.22
 ## In a bush you are seen only from this close, or while attacking.
 const BUSH_SIGHT := 2.6
 
@@ -118,6 +127,14 @@ class Fighter:
 	var shade_skills: Dictionary[int, Skill] = {}
 	## Held by roots: for how long.
 	var root := 0.0
+	## Passives.FROZEN: pain that waits in the ice, and for how long.
+	var frozen := 0.0
+	var frozen_left := 0.0
+	## How fast they go now; on thin ice it hardly changes.
+	var glide := Vector2.ZERO
+	var sliding := false
+	## Trick.ZERO: 0-1.
+	var chill := 0.0
 
 	func alive() -> bool:
 		return health > 0.0
@@ -159,6 +176,8 @@ class Shot:
 	var homing := 0.0
 	var tick := 0.0
 	var age := 0.0
+	## Trick.ZERO: hangs in the air for so long.
+	var frozen := 0.0
 	## Trick.STICK: the blasts of one throw hurt a fighter once.
 	var blast_hit: Array[int] = []
 	var slammed: Array[int] = []
@@ -254,6 +273,8 @@ class Rock:
 	var left := 0.0
 	## The skill that made it.
 	var skill: Skill
+	## Passives.CRUST: the hero whose fire it was, or -1.
+	var crust := -1
 
 
 var arena: Arenas.Arena
@@ -445,6 +466,15 @@ func _step_fighter(f: Fighter) -> void:
 	f.burn = maxf(0.0, f.burn - STEP)
 	f.root = maxf(0.0, f.root - STEP)
 	f.passive_wait = maxf(0.0, f.passive_wait - STEP)
+	f.chill = maxf(0.0, f.chill - STEP * 0.7)
+	if f.frozen_left > 0.0:
+		f.frozen_left -= STEP
+		if f.frozen_left <= 0.0:
+			_thaw(f)
+			if not f.alive():
+				return
+	var ice := ice_under(f)
+	f.sliding = ice > 0 and f.safe <= 0.0
 	if f.giant > 0.0:
 		f.giant -= STEP
 		if f.giant <= 0.0:
@@ -463,14 +493,17 @@ func _step_fighter(f: Fighter) -> void:
 		if f.stun <= 0.0:
 			f.steady = STEADY
 			f.stunned = 0.0
+		if f.sliding:
+			f.at += f.glide * STEP
 	elif f.rush_left > 0.0:
 		_step_rush(f)
 	else:
 		var way := f.move.limit_length(1.0)
-		var pace := f.hero.speed * (0.6 if f.slow > 0.0 else 1.0) * (0.45 if f.casting >= 0 else 1.0) * (f.haste if f.shield > 0.0 else 1.0) * (f.quick if f.quick_left > 0.0 else 1.0) * (Passives.GIANT_PACE if f.giant > 0.0 else 1.0)
+		var pace := f.hero.speed * (0.6 if f.slow > 0.0 else 1.0) * (0.45 if f.casting >= 0 else 1.0) * (f.haste if f.shield > 0.0 else 1.0) * (f.quick if f.quick_left > 0.0 else 1.0) * (Passives.GIANT_PACE if f.giant > 0.0 else 1.0) * (1.0 - ZERO_MOST * f.chill) * (ICE_SKATES if ice < 0 else 1.0)
 		if f.root > 0.0:
 			pace = 0.0
-		f.at += way * pace * STEP
+		f.glide = f.glide.move_toward(way * pace, ICE_GRIP * STEP) if f.sliding else way * pace
+		f.at += f.glide * STEP
 		if f.has(Passives.Kind.RUNNING) and f.casting < 0:  # an attack does not stop him
 			f.run = clampf(f.run + (STEP / Passives.RUNNING_TIME if way.length() > 0.5 and f.root <= 0.0 else -STEP * 2.0), 0.0, 1.0)
 		if f.casting >= 0:
@@ -492,7 +525,7 @@ func _step_fighter(f: Fighter) -> void:
 			elif f.casting < 0 and ready(f, f.next_slot):
 				cast(f, f.next_slot, f.next_aim)
 	f.at += f.push * STEP
-	f.push = f.push.move_toward(Vector2.ZERO, 40.0 * STEP)
+	f.push = f.push.move_toward(Vector2.ZERO, (14.0 if f.sliding else 40.0) * STEP)
 	_keep_in(f)
 
 
@@ -920,6 +953,9 @@ func _zone(f: Fighter, skill: Skill, at: Vector2, wait: float, hit: Array[int]) 
 
 func _step_shot(shot: Shot) -> void:
 	shot.before = shot.at
+	if shot.frozen > 0.0:
+		shot.frozen -= STEP
+		return
 	shot.age += STEP
 	var by := fighters[shot.by]
 	var skill := shot.skill
@@ -1099,10 +1135,16 @@ func _step_zone(zone: Zone) -> void:
 			_pull(zone.at, zone.radius + 2.0, skill, by)
 		elif skill.trick == Skill.Trick.FOREST:
 			_shut_in(zone, by)
+		elif skill.trick == Skill.Trick.ZERO:
+			_freeze_over(zone, by)
 		return
 	zones.erase(zone)
 	_tell("blast", {"at": zone.at, "skill": skill, "radius": zone.radius, "inner": zone.inner, "half": zone.half, "night": zone.night})
+	if skill.trick == Skill.Trick.LADLE:
+		_melt(zone, by)
 	_burst(zone, by)
+	if skill.trick == Skill.Trick.ZERO:
+		_send_back(zone, by)
 	if zone.rock:
 		_grow_rock(zone)
 	if skill.trick == Skill.Trick.CROWN:
@@ -1261,6 +1303,7 @@ func _step_pool(pool: Pool) -> void:
 	pool.left -= STEP
 	if pool.left <= 0.0:
 		pools.erase(pool)
+		_crust(pool)
 		return
 	var by := fighters[pool.by]
 	var skill := pool.skill
@@ -1343,7 +1386,7 @@ func _hurt(o: Fighter, by: Fighter, skill: Skill, way: Vector2, power := 1.0, pl
 		by.run = 0.0
 	if skill.drain > 0.0 and by.alive():
 		_heal(by, (amount - taken) * skill.drain)
-	_lose(o, amount - taken)
+	_lose(o, amount - taken - _freeze(o, amount - taken))
 	if skill.card and Elements.Kind.FIRE in skill.elements():
 		o.burn = Passives.BURNS
 	if skill.card and not plain and by.passive_wait <= 0.0 and by.alive():
@@ -1473,6 +1516,130 @@ func _passive_hit(by: Fighter, o: Fighter) -> void:
 				parcels.erase(parcel)
 				_later.append({"left": wait, "do": _current.bind(by, o, parcel)})
 				wait += 0.12
+		Passives.Kind.FROZEN:
+			_break_ice(by, o)
+
+
+## Passives.CRUST: where a fire of hers has gone out, a small rock stays.
+func _crust(pool: Pool) -> void:
+	var by := fighters[pool.by]
+	if not by.has(Passives.Kind.CRUST) or not by.alive() or pool.skill.pool_damage <= 0.0:
+		return
+	var mine := rocks.filter(func(rock: Rock) -> bool: return rock.crust == by.id)
+	if not mine.is_empty() and Passives.CRUST_TIME - mine[-1].left < Passives.CRUST_GAP:
+		return
+	var ring := Vector2.RIGHT * (pool.inner + pool.radius) * 0.5 if pool.inner > 0.0 else Vector2.ZERO
+	for i: int in 7:  # never on somebody, never into another rock
+		var at := pool.at + ring + (Vector2.RIGHT.rotated(i * TAU / 6.0) * 1.3 if i else Vector2.ZERO)
+		if not has_room(at) or fighters.any(func(f: Fighter) -> bool: return f.alive() and f.at.distance_to(at) < Passives.CRUST_RADIUS + BODY + 0.1):
+			continue
+		if mine.size() >= Passives.CRUSTS:
+			_sink(mine[0])
+		var rock := Rock.new()
+		rock.id = _id()
+		rock.at = at
+		rock.from = by.at
+		rock.skill = pool.skill
+		rock.radius = Passives.CRUST_RADIUS
+		rock.health = Passives.CRUST_HEALTH
+		rock.left = Passives.CRUST_TIME
+		rock.crust = by.id
+		rocks.append(rock)
+		_tell("rock_up", {"rock": rock})
+		return
+
+
+func _sink(rock: Rock) -> void:
+	rocks.erase(rock)
+	_tell("rock", {"id": rock.id, "at": rock.at, "radius": rock.radius, "sinks": true})
+
+
+## Trick.LADLE: rocks in the lava melt, and each splashes a moment later; that lava melts the next ones.
+func _melt(zone: Zone, by: Fighter) -> void:
+	for rock: Rock in rocks.duplicate():
+		if rock.at.distance_to(zone.at) < zone.radius + rock.radius:
+			rocks.erase(rock)
+			_tell("rock", {"id": rock.id, "at": rock.at, "radius": rock.radius, "melts": true})
+			var next := _zone(by, zone.skill, rock.at, MELTS, [])
+			next.radius = maxf(zone.skill.radius, rock.radius + 0.9)
+			next.power = skill_part(zone.skill)
+
+
+## On thin ice: 1 = of an enemy, -1 = their own, 0 = on the ground.
+func ice_under(f: Fighter) -> int:
+	var out := 0
+	for pool: Pool in pools:
+		if pool.skill.trick == Skill.Trick.THIN_ICE and pool.holds(f.at):
+			if fighters[pool.by].team != f.team:
+				return 1
+			out = -1
+	return out
+
+
+## Trick.ZERO: how far the frost has come.
+static func frost(zone: Zone) -> float:
+	return zone.radius * minf(1.0, (zone.total - zone.wait) / ZERO_SPREADS)
+
+
+func _freeze_over(zone: Zone, by: Fighter) -> void:
+	var far := frost(zone)
+	for o: Fighter in rivals(by):
+		if o.at.distance_to(zone.at) < far and o.safe <= 0.0:
+			o.chill = minf(1.0, o.chill + STEP * ZERO_CHILLS)
+	for shot: Shot in shots:
+		if fighters[shot.by].team != by.team and shot.gift <= 0.0 and shot.wait <= 0.0 and shot.at.distance_to(zone.at) < far:
+			if shot.frozen <= 0.0:
+				_tell("frozen", {"id": shot.id, "at": shot.at})
+			shot.frozen = zone.wait + STEP * 2.0
+
+
+## The cut: what hung in the air flies back; only an ultimate falls apart.
+func _send_back(zone: Zone, by: Fighter) -> void:
+	for shot: Shot in shots.duplicate():
+		if shot.frozen > 0.0 and fighters[shot.by].team != by.team and shot.at.distance_to(zone.at) < zone.radius + 1.0:
+			shot.frozen = 0.0
+			if shot.skill.ultimate or not by.alive():
+				_end_shot(shot, true)
+			else:
+				_deflect(shot, by)
+
+
+## Passives.FROZEN: takes a part of the blow into the ice. Gives back how much.
+func _freeze(o: Fighter, amount: float) -> float:
+	if not o.has(Passives.Kind.FROZEN) or amount <= 0.0:
+		return 0.0
+	var more := minf(minf(amount * Passives.FROZEN, Passives.FROZEN_BLOW), Passives.FROZEN_MOST - o.frozen)
+	if more <= 0.0:
+		return 0.0
+	if o.frozen_left <= 0.0:
+		o.frozen_left = Passives.FROZEN_TIME
+	o.frozen += more
+	return more
+
+
+## Too late: now it hurts.
+func _thaw(f: Fighter) -> void:
+	var pain := f.frozen
+	f.frozen = 0.0
+	f.frozen_left = 0.0
+	_tell("thaw", {"who": f.id, "amount": pain})
+	_lose(f, pain)
+
+
+static var _shard := Skill.make({"title": "Zimna krew", "element": Elements.Kind.WATER, "also": Elements.Kind.AIR, "damage": 1.0, "speed": 20.0, "reach": 12.0, "radius": 0.34})
+
+
+## In time: the ice breaks and flies at the enemy.
+func _break_ice(by: Fighter, o: Fighter) -> void:
+	if by.frozen < Passives.FROZEN_LEAST:
+		return
+	var count := clampi(ceili(by.frozen / 60.0), 2, 5)
+	_tell("ice_breaks", {"who": by.id, "amount": by.frozen, "to": o.at})
+	for i: int in count:
+		var way := (o.at - by.at).normalized().rotated((i - (count - 1) * 0.5) * 0.16)
+		_shot(by, _shard, by.at + way * BODY, way).power = by.frozen * Passives.SHARDS / count
+	by.frozen = 0.0
+	by.frozen_left = 0.0
 
 
 func my_parcels(f: Fighter) -> Array[Parcel]:
@@ -1491,15 +1658,13 @@ func _leave_parcel(f: Fighter) -> void:
 	parcels.append(parcel)
 
 
-static var _spark: Skill
+static var _spark := Skill.make({"title": "Paczka pod drzwi", "element": Elements.Kind.AIR, "also": Elements.Kind.FIRE, "damage": Passives.PARCEL_DAMAGE})
 
 
 ## From a parcel to the enemy, through everybody on the way.
 func _current(by: Fighter, o: Fighter, parcel: Parcel) -> void:
 	if not o.alive():
 		return
-	if _spark == null:
-		_spark = Skill.make({"title": "Paczka pod drzwi", "element": Elements.Kind.AIR, "also": Elements.Kind.FIRE, "damage": Passives.PARCEL_DAMAGE})
 	_tell("current", {"from": parcel.at, "to": o.at})
 	for other: Fighter in rivals(by):
 		if Geometry2D.get_closest_point_to_segment(other.at, parcel.at, o.at).distance_to(other.at) < 0.3 + other.body:

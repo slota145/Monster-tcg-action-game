@@ -57,6 +57,9 @@ enum Trick {
 	LURE,      ## a lantern that draws the enemy for a while, then flashes
 	FURROW,    ## a charge; roots come out of its way a moment later and hold whoever stands there
 	SWAP,      ## the hero and the shadow change places (Passives.SHADE)
+	LADLE,     ## lava; rocks it touches melt and splash too
+	THIN_ICE,  ## a road of ice: enemies slide on it, its hero skates
+	ZERO,      ## frost stops shots in the air and slows; the cut at the end breaks it all
 	HALVES,    ## one half of the circle goes off, then the other, then the first again
 }
 

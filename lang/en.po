@@ -1538,3 +1538,93 @@ msgstr "Her shadow goes where it likes. Stand so that your light falls on both o
 
 msgid "„Chodzi tam taka z parasolem, choć nie pada. A jej cień chodzi sobie obok i stroi miny!”"
 msgstr "“There's someone out there with an umbrella, and it isn't even raining. And her shadow strolls beside her, making faces!”"
+
+msgid "Stopiona skała"
+msgstr "Molten rock"
+
+msgid "Lód na ziemi %s s"
+msgstr "Ice on the ground %s s"
+
+msgid "Dokładka"
+msgstr "Second Helping"
+
+msgid "Chochla lawy ląduje przed Tobą i zostaje na ziemi. Skała, której dotknie, topi się i też wybucha lawą."
+msgstr "A ladle of lava lands in front of you and stays on the ground. Any rock it touches melts and bursts into lava too."
+
+msgid "Cienki lód"
+msgstr "Thin Ice"
+
+msgid "Glewia uderza w ziemię i puszcza drogę z lodu. Wróg na niej nie zahamuje ani nie skręci, a Ty jedziesz szybciej."
+msgstr "The glaive strikes the ground and sends out a road of ice. An enemy on it can neither stop nor turn, while you move faster."
+
+msgid "Zero absolutne"
+msgstr "Absolute Zero"
+
+msgid "Mróz zatrzymuje pociski w powietrzu, a wróg zwalnia z każdą chwilą. Jedno cięcie rozbija wszystko, a pociski lecą z powrotem."
+msgstr "Frost stops shots in mid-air and slows the enemy more with every moment. One cut shatters it all, and the shots fly back."
+
+msgid "Poślizg!"
+msgstr "Slipping!"
+
+msgid "Karmi kolosy lawą z kotła starszego niż targ. Kto odmówi dokładki, ten jej nie przeżyje."
+msgstr "She feeds the colossi lava from a cauldron older than the market. Nobody who refuses a second helping survives it."
+
+msgid "Chlust"
+msgstr "Ladleful"
+
+msgid "Ciężka porcja lawy"
+msgstr "A heavy helping of lava"
+
+msgid "Kapitan statku, który zamarzł sto lat temu. On jeden wyszedł z lodu, ale nie cały."
+msgstr "Captain of a ship that froze a hundred years ago. He alone walked out of the ice, though not all of him."
+
+msgid "Glewia"
+msgstr "Glaive"
+
+msgid "Długie, zimne cięcie"
+msgstr "A long, cold cut"
+
+msgid "Stygnie!"
+msgstr "Cooling Down"
+
+msgid "Zimna krew"
+msgstr "Cold Blood"
+
+msgid "Gdy jej ogień na ziemi gaśnie, zostaje po nim skała (najwyżej dwie naraz). Skała zasłania, a lawa umie ją stopić."
+msgstr "When her fire on the ground goes out, it leaves a rock behind (two at most). The rock gives cover, and lava can melt it."
+
+msgid "Połowa każdego ciosu zamarza w pancerzu i boli dopiero po 4 s. Jeśli wcześniej trafi umiejętnością, lód pęka, odłamki lecą we wroga, a ten ból znika."
+msgstr "Half of every blow freezes in his armour and hurts only after 4 s. If he lands a skill first, the ice breaks, shards fly at the enemy, and that pain is gone."
+
+msgid "Ziemia drży od ciężkich kroków. Pachnie lawą…"
+msgstr "The ground shakes under heavy steps. It smells of lava…"
+
+msgid "Staw zamarzł w jednej chwili. Ktoś chodzi po lodzie…"
+msgstr "The pond froze in an instant. Someone is walking on the ice…"
+
+msgid "Wykipiało! Spróbuj jeszcze raz, delikatniej."
+msgstr "It boiled over! Try again, more gently."
+
+msgid "Kra pękła! Świeć krócej i idź cicho."
+msgstr "The floe broke! Shine for less time and tread softly."
+
+msgid "za zimno"
+msgstr "too cold"
+
+msgid "zaraz wykipi!"
+msgstr "about to boil over!"
+
+msgid "za daleko"
+msgstr "too far"
+
+msgid "Ogień jej przygasa. Podgrzej kocioł światłem i utrzymaj żar na zielonym polu. Za dużo i lawa wykipi!"
+msgstr "Her fire is dying down. Heat the cauldron with your light and keep it in the green. Too much and the lava boils over!"
+
+msgid "Lód trzyma tylko chwilę, a światło go topi. Wejdź za nim na staw, idź cicho, świeć krótko i zmieniaj krę."
+msgstr "The ice holds only for a while, and light melts it. Follow him onto the pond, tread softly, shine briefly and change floes."
+
+msgid "„W dolinie pachnie dymem i gorącym kamieniem. Basalda gotuje dla kolosów, tylko ogień jej gaśnie. Nie wejdź jej w szkodę.”"
+msgstr "“The valley smells of smoke and hot stone. Basalda is cooking for the colossi, but her fire is going out. Don't get on her bad side.”"
+
+msgid "„Staw zamarza w środku lata. Mówią, że to Rimvald szuka swojej załogi. Sto lat już szuka.”"
+msgstr "“The pond freezes in the middle of summer. They say it's Rimvald, looking for his crew. A hundred years he's been looking.”"

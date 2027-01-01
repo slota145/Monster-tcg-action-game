@@ -25,7 +25,7 @@ func _init(game: Dictionary, random_seed := 0) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = random_seed if random_seed else randi()
 	stranger = Strangers.who(game)
-	var heroes := _heroes(game, dice)
+	var heroes := _heroes(game, dice, &"perlosz" if stranger == &"rimvald" else &"")  # his pond is frozen
 	if stranger:
 		heroes.append(stranger)
 	sim = LandSim.new(heroes, _wisps(game, dice), dice.randi())
@@ -34,9 +34,11 @@ func _init(game: Dictionary, random_seed := 0) -> void:
 
 
 ## Two new heroes at most, then those worth another scan, then anybody.
-static func _heroes(game: Dictionary, dice: RandomNumberGenerator) -> Array[StringName]:
+static func _heroes(game: Dictionary, dice: RandomNumberGenerator, without: StringName) -> Array[StringName]:
 	var groups: Array[Array] = [[], [], []]
 	for id: StringName in Heroes.WILD:
+		if id == without:
+			continue
 		groups[0 if not Collection.owns(game, id) else (1 if Collection.level(game, id) < Collection.TOP_LEVEL else 2)].append(id)
 	var out: Array[StringName] = []
 	for i: int in 3:

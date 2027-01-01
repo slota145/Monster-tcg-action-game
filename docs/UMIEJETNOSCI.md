@@ -34,6 +34,7 @@ Pilnuje tego `tests/test_skills.gd`.
   Poroże z popiołu rośnie z ranami Ashorna. Las pamięta zamyka wroga w kręgu.
   Zaorane ryje bruzdę, z której wyrastają korzenie (trzymają nogi, nie ręce; unik wyrywa). Zamiana przenosi Umbrelle do jej cienia.
   Ani dzień, ani noc to krąg z dwóch połówek: dzień, noc, dzień.
+  Dokładka topi skały, a każda stopiona też wybucha lawą. Cienki lód odbiera wrogowi hamulce. Zero absolutne zawiesza pociski w powietrzu i odsyła je.
 
 ## Zasady wspólne
 

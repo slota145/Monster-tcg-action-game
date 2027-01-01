@@ -55,6 +55,8 @@ func step() -> void:
 		var skill := _me.skill(slot)
 		if skill.trick == Skill.Trick.SWAP and to.length() > skill.radius + 0.6 and foe.at.distance_to(_me.shade) > skill.radius + 0.3:
 			continue
+		if skill.trick == Skill.Trick.ZERO and to.length() > skill.radius * 0.7:
+			continue
 		var far := 30.0 if skill.trick == Skill.Trick.SWAP else 6.0 if skill.kind == Skill.Kind.SHIELD else (skill.radius if skill.is_around() else skill.reach)
 		if skill.heal > 0.0 and skill.kind == Skill.Kind.SHIELD and _me.part() > 0.85:
 			continue

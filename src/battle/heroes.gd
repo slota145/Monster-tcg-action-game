@@ -41,7 +41,7 @@ class Hero:
 const LEVEL_HEALTH := 0.02
 const LEVEL_POWER := 0.0125
 
-const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"velmo", &"fulmi", &"kettlo", &"rootusk", &"umbrelle"]
+const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"velmo", &"fulmi", &"kettlo", &"rootusk", &"umbrelle", &"basalda", &"rimvald"]
 ## Live in the valley and can be scanned; the others only pass through (src/land/strangers.gd).
 const WILD: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"rootusk"]
 
@@ -146,3 +146,9 @@ static func _make_all() -> void:
 	_add(&"umbrelle", "Umbrelle", "Dla Lumeni za ciemna, dla Umbrin za jasna. Parasol nosi na obie pogody.", [e.LIGHT, e.DARK], r.EPIC, p.SHADE, 2420.0, 5.1, 5.0,
 		[&"zamiana", &"promien_switu", &"kolec_nocy", &"ani_dzien_ani_noc"],
 		{"title": "Szpic parasola", "about": "Szybki promyk", "kind": k.SHOT, "damage": 48.0, "cooldown": 0.47, "windup": 0.06, "reach": 7.5, "speed": 19.0, "radius": 0.35})
+	_add(&"basalda", "Basalda", "Karmi kolosy lawą z kotła starszego niż targ. Kto odmówi dokładki, ten jej nie przeżyje.", [e.FIRE, e.EARTH], r.RARE, p.CRUST, 2900.0, 4.5, 4.2,
+		[&"dokladka", &"slup_zaru", &"wstrzas", &"upadek_slonca"],
+		{"title": "Chlust", "about": "Ciężka porcja lawy", "kind": k.SHOT, "damage": 60.0, "cooldown": 0.68, "windup": 0.11, "reach": 6.5, "speed": 15.0, "radius": 0.5})
+	_add(&"rimvald", "Rimvald", "Kapitan statku, który zamarzł sto lat temu. On jeden wyszedł z lodu, ale nie cały.", [e.WATER, e.AIR], r.EPIC, p.FROZEN, 2140.0, 5.0, 2.6,
+		[&"cienki_lod", &"harpun_fali", &"podmuch", &"zero_absolutne"],
+		{"title": "Glewia", "about": "Długie, zimne cięcie", "kind": k.SLASH, "damage": 64.0, "cooldown": 0.64, "windup": 0.1, "reach": 3.5, "spread": 100.0})

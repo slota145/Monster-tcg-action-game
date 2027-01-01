@@ -31,7 +31,7 @@ func _ready() -> void:
 	if args[2].begins_with("land"):
 		_trip(args[2])
 	if args[2] == "cards":
-		for id: StringName in [&"velmo", &"fulmi", &"kettlo", &"zgliszcz", &"switka", &"perlosz", &"rootusk", &"umbrelle", &"krag_ognia", &"mlot_dzwonnika", &"echo", &"lyk_z_targu"]:
+		for id: StringName in [&"velmo", &"fulmi", &"kettlo", &"zgliszcz", &"switka", &"perlosz", &"rootusk", &"umbrelle", &"basalda", &"rimvald", &"krag_ognia", &"mlot_dzwonnika", &"echo", &"lyk_z_targu"]:
 			Collection.add(Session.game, id)
 		Collection.set_hero(Session.game, 0, &"zgliszcz")
 		Collection.set_hero(Session.game, 1, &"kettlo")
@@ -312,6 +312,17 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 	if me.has(Passives.Kind.KETTLE) and OS.get_environment("GIANT"):
 		me.pressure = 100.0
 		me.stolen = 3
+	if s.trick == Skill.Trick.LADLE:  # a cooled rock is waiting to be melted
+		sim.call("_pool", me, s, Vector2(4.6, 3.6))
+		sim.pools[0].left = 0.01
+		times = [s.windup + 0.25, end + 0.06, end + 0.32, end + 1.0]
+	if s.trick == Skill.Trick.THIN_ICE:
+		times = [end + 0.05, end + 0.3, end + 0.7, end + 1.4]
+	if s.trick == Skill.Trick.ZERO:  # two sparks fly in and stay in the air
+		me.frozen = 180.0
+		me.frozen_left = 4.0
+		foe.at = me.at + Vector2(3.4, 0.4)
+		times = [s.windup + 0.25, end - 0.3, end + 0.05, end + 0.25]
 	if s.trick == Skill.Trick.WATCH:
 		me.stolen = 3
 		times = [end - 0.35, end - 0.05, end + 0.1, end + 0.3]
@@ -348,6 +359,9 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 			get_viewport().disable_3d = times[i] - now > 1.5 * BattleSim.STEP
 			if s.trick == Skill.Trick.ANSWER and sim.ready(foe, 0):
 				sim.cast(foe, 0, me.at - foe.at)
+			if s.trick == Skill.Trick.ZERO and absf(now - 0.8) < BattleSim.STEP * 0.5:
+				for off: float in [-1.6, 1.4]:
+					sim.call("_shot", foe, Heroes.get_hero(&"iskrak").basic, me.at + Vector2(3.2, off), Vector2.LEFT)
 			if s.trick == Skill.Trick.TRAP and now > 0.7:
 				foe.move = Vector2(0, 1)
 			sim.step()
@@ -397,6 +411,15 @@ func _land(land: Node, shot: String) -> void:
 			sim.carried = 1
 			sim.clock = 23.0
 			sim.parcels = [sim.at + Vector2(-2, 3), sim.parcels[0]]
+		elif id == &"basalda":
+			c.heat = 0.5
+		elif id == &"rimvald":
+			sim.at = sim.floes[8].at
+			sim.floes[3].broken = 5.0
+			sim.floes[14].strong = 0.3
+			sim.floes[8].strong = 0.8
+			c.at = sim.at + Vector2(3.0, -1.6)
+			sim.beam = (c.at - sim.at).normalized()
 		if shot == "land_dark":
 			sim.energy = 0.05
 		c.progress = 0.97 if shot == "land_caught" else 0.3

@@ -1,6 +1,6 @@
 # Bohaterowie: pasywki, kombinacje i rzadkości
 
-Pasywki całej jedenastki, karty unikalne, nowa trójka i druga fala są w grze. Reszta to plan. „Ustalone” = decyzja autora. „Propozycja” = szczegóły do sprawdzenia w praniu.
+Pasywki całej trzynastki, karty unikalne, nowa trójka, druga i trzecia fala są w grze. Reszta to plan. „Ustalone” = decyzja autora. „Propozycja” = szczegóły do sprawdzenia w praniu.
 
 ## Ustalone
 
@@ -88,12 +88,14 @@ Podział na rzadkości i nowa trójka są ustalone. Nazwy i liczby pasywek pierw
 | **Kettlo** | ogień + woda (Para) | legendarna, pierwsza w grze | Zagotowało się! (niżej) |
 | **Rootusk** | ziemia + woda (Natura) | zwykła | Z rozpędu (niżej) |
 | **Umbrelle** | światło + ciemność (Zmierzch) | epicka | Cień ma swoje zdanie (niżej) |
+| **Basalda** | ogień + ziemia (Lawa) | rzadka | Stygnie! (niżej) |
+| **Rimvald** | woda + powietrze (Lód) | epicka | Zimna krew (niżej) |
 
 Liczby i opisy pasywek: `src/battle/passives.gd`, działanie w `battle_sim.gd`, obraz w `fx/hero_effects.gd`, testy w `tests/test_passives.gd`.
 
 - Wybuch po trafieniu wroga stojącego w ogniu (dawny pomysł dla Ignika) czeka na rzadszego bohatera.
 - Zwykli bohaterowie dwukolorowi (pierwszy: Rootusk) są po to, żeby karty dwużywiołowe nie były tylko dla rzadkich.
-- Kolejność (propozycja): trójka nowych i druga fala (Natura, Zmierzch) już są w grze. Trzecia fala to Lawa i Lód, potem Kryształ.
+- Kolejność (propozycja): trójka nowych, druga fala (Natura, Zmierzch) i trzecia (Lawa, Lód) już są w grze. Potem Kryształ.
 
 ## Nowa trójka
 
@@ -150,7 +152,7 @@ Nosi wielki parasol (okrągła sylwetka z góry), a jej cień ma własne zdanie.
 - Supermoc „Ani dzień, ani noc” (`ani_dzien_ani_noc`): wielki krąg dzieli się na pół. Najpierw uderza dzień, potem noc, więc trzeba w porę przejść przez granicę.
 - W dolinie tylko przechodzi (`strangers.gd`). Skan działa, gdy w świetle stoją naraz ona i jej cień.
 
-## Trzecia fala (Basalda zaakceptowana, Rimvald czeka na decyzję autora)
+## Trzecia fala (zaakceptowana, w grze)
 
 Obrazki: `docs/FALA3_PROMPTY.md`. Imiona sprawdzone tylko szybkim szukaniem.
 

@@ -3,7 +3,7 @@ extends Node3D
 ## A hero moved in code: a model from tools/blender/make_heroes.py, and the keeper from simple solids.
 ## Forward is +X. The parts called here: "body", "head", "arm_*", "leg_*", "spin"; models also have
 ## "fore_*" (elbows), "shin_*" (knees), "cloth_*" (loose cloth), "hair_*" (flames), "float_*" (hovering things),
-## "umbrella", "frog", "tail_*", "wing_*", "hang_*" (legs in the air), "claw_*" and "leg_<number>_*" (legs of a crab).
+## "umbrella", "frog", "shards", "tail_*", "wing_*", "hang_*" (legs in the air), "claw_*" and "leg_<number>_*" (legs of a crab).
 
 const MODELS := "res://assets/models/heroes/%s.glb"
 
@@ -167,6 +167,9 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 		elif part == "umbrella":  # swings down in front with an attack
 			_parts[part].rotation.z = -1.3 * sin(_swing * PI) + 0.14 * _pace + sin(_fire * 1.7) * 0.03
 			_parts[part].rotation.x = sin(_fire * 1.1) * 0.03
+		elif part == "shards":  # Passives.FROZEN: the more pain waits in the ice, the bigger they are
+			var size := 0.72 + 0.75 * clampf(fighter.frozen / 200.0, 0.0, 1.3)
+			_parts[part].scale = _parts[part].scale.lerp(Vector3.ONE * size, 1.0 - exp(-9.0 * delta))
 		elif part == "frog":  # holds on, but every blow makes it hop
 			_parts[part].position.y = _parts[part].get_meta("rest") + sin(_swing * PI) * 0.22 + absf(sin(_walk)) * 0.05 * _pace
 		elif part.begins_with("float"):

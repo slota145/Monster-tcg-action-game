@@ -32,6 +32,7 @@ var _baits: Dictionary[LandSim.Bait, Node3D] = {}
 var _parcels: Dictionary[Vector2, Node3D] = {}
 var _track: Node3D
 var _trees: Array[MeshInstance3D] = []
+var _floes: Array[MeshInstance3D] = []
 var _lamps: Array[Array] = []
 ## Of Umbrelle, when she is here.
 var _shade: Node3D
@@ -100,6 +101,7 @@ func show_state(delta: float, part: float) -> void:
 	_show_baits(delta)
 	_show_parcels()
 	_show_track()
+	_show_floes()
 	for tree: MeshInstance3D in _trees:  # a tree in front of the keeper bows
 		var off := Vector2(tree.position.x, tree.position.z) - spot
 		var low := absf(off.x) < 1.9 and off.y > 0.2 and off.y < 4.4
@@ -140,6 +142,8 @@ func _show_creature(c: LandSim.Creature, delta: float, part: float) -> void:
 				_chunks(to_3d(c.at - c.facing * 0.8, 0.2), Color("#6a4630"), 5, 4.0, 0.5, 0.16)
 		elif c.card == &"umbrelle":
 			_show_her_shade(c, part, delta)
+		elif c.card == &"basalda":
+			_show_cauldron(c, node, delta)
 		elif c.mood == LandSim.Mood.EAT:
 			small = Vector3(1.0, 0.9 + sin(_time * 14.0) * 0.05, 1.0)
 		node.scale = node.scale.lerp(small, 1.0 - exp(-10.0 * delta))
@@ -183,6 +187,52 @@ func _show_her_shade(c: LandSim.Creature, part: float, delta: float) -> void:
 	(_shade.get_child(0) as Node3D).rotation.y = lerp_angle((_shade.get_child(0) as Node3D).rotation.y, sin(_time * 1.3) * 0.35, 1.0 - exp(-6.0 * delta))
 	_shade_ring.position = to_3d(c.shade, 0.05)
 	(_shade_ring.material_override as ShaderMaterial).set_shader_parameter("strength", 1.3 if sim.shines_on(c.shade) else 0.5)
+
+
+## Smoke and sparks over the cauldron say how hot it is.
+func _show_cauldron(c: LandSim.Creature, node: Node3D, _delta: float) -> void:
+	var light := node.get_node_or_null("heat") as OmniLight3D
+	if light == null:
+		light = OmniLight3D.new()
+		light.name = "heat"
+		light.light_color = Color("#ff7a2c")
+		light.omni_range = 7.0
+		light.position = Vector3(-0.6, 2.0, 0)
+		node.add_child(light)
+	light.light_energy = 0.4 + c.heat * 4.5 + sin(_time * 11.0) * 0.2
+	var spot := to_3d(c.at - c.facing * 0.6, 1.7)
+	if int(_time * 60.0) % maxi(3, int(26.0 - c.heat * 22.0)) == 0:
+		_chunks(spot, Color("#ffb040") if c.heat > LandSim.GOOD.x else Color("#8a8090"), 2 if c.heat < LandSim.GOOD.y else 5, 1.5 + c.heat * 3.5, 0.8, 0.12 + c.heat * 0.1, Vector3.UP)
+
+
+## Rimvald's ice: the weaker a floe is, the smaller and the redder at the edge.
+func _show_floes() -> void:
+	if sim.floes.is_empty():
+		for node: MeshInstance3D in _floes:
+			node.queue_free()
+		_floes.clear()
+	for i: int in sim.floes.size():
+		var floe := sim.floes[i]
+		if i >= _floes.size():
+			var quad := PlaneMesh.new()
+			quad.size = Vector2.ONE * LandSim.FLOE * 2.2
+			var look := ShaderMaterial.new()
+			look.shader = preload("res://src/battle/fx/ground.gdshader")
+			look.set_shader_parameter("kind", 6)
+			look.set_shader_parameter("radius", LandSim.FLOE)
+			look.set_shader_parameter("seed", i * 1.7)
+			var made := MeshInstance3D.new()
+			made.mesh = quad
+			made.material_override = look
+			made.position = to_3d(floe.at, 0.02 + 0.002 * (i % 7))
+			made.rotation.y = i * 1.3
+			add_child(made)
+			_floes.append(made)
+		var node := _floes[i]
+		node.visible = floe.broken <= 0.0
+		var skin := node.material_override as ShaderMaterial
+		skin.set_shader_parameter("life", 0.25 + 0.75 * floe.strong)
+		skin.set_shader_parameter("rim", Color("#ff4a2c", 1.0).lerp(Color("#e8fbff", 0.9), smoothstep(LandSim.CRACKS, 0.8, floe.strong)))
 
 
 func _show_baits(delta: float) -> void:
@@ -298,6 +348,15 @@ func handle(event: Dictionary) -> void:
 			_chunks(to_3d(event["at"], 0.8), Color("#6a4630"), 20, 6.0, 0.6, 0.2)
 		"snort":
 			_chunks(to_3d(event["at"], 1.0), Color("#e8dcc8"), 14, 4.0, 0.6, 0.2)
+		"boiled_over":
+			_chunks(to_3d(event["at"], 1.6), Color("#ff6a20"), 46, 7.0, 0.9, 0.24)
+			_ring(to_3d(event["at"], 0.2), Color("#ff7a2c"), LandSim.SPLASH, 0.5)
+			_flash_at(to_3d(event["at"], 2.0), Color("#ff7a2c"), 9.0)
+		"ice_cracks":
+			_chunks(to_3d(event["at"], 0.2), Color("#e8fbff"), 12, 3.0, 0.5, 0.14)
+		"ice_broke":
+			_chunks(to_3d(event["at"], 0.3), Color("#bfeaff"), 34, 6.0, 0.9, 0.24)
+			_ring(to_3d(event["at"], 0.2), Color("#d8f6ff"), 2.6, 0.4)
 		"huff":
 			_chunks(to_3d(event["at"], 0.4), Color("#7a3cf0"), 16, 4.0, 0.6, 0.14)
 		"red_handed":

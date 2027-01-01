@@ -39,6 +39,7 @@ const PLACES: Dictionary[StringName, Vector2] = {
 const NEEDS: Dictionary[StringName, float] = {
 	&"iskrak": 5.0, &"szkwalia": 5.6, &"glazomir": 6.5, &"perlosz": 5.5, &"switka": 5.0, &"zgliszcz": 3.0,
 	&"velmo": 5.5, &"fulmi": 3.5, &"kettlo": 4.0, &"rootusk": 5.0, &"umbrelle": 4.5,
+	&"basalda": 6.0, &"rimvald": 5.0,
 }
 const HINTS: Dictionary[StringName, String] = {
 	&"iskrak": "Lubi się bawić w berka: goni tego, kto ucieka. Odejdź od niego, a potem stań i zaświeć.",
@@ -51,6 +52,8 @@ const HINTS: Dictionary[StringName, String] = {
 	&"fulmi": "Pogubił trzy paczki. Po pierwszej zegar rusza: zbierz wszystkie, zanim wystygną, a sam przybiegnie.",
 	&"rootusk": "Światło go złości i zaraz szarżuje! Odskocz tak, żeby wpadł na drzewo albo skałę, i świeć, gdy kręci mu się w głowie.",
 	&"umbrelle": "Jej cień chodzi, gdzie chce. Stań tak, żeby świecić naraz na nią i na niego.",
+	&"basalda": "Ogień jej przygasa. Podgrzej kocioł światłem i utrzymaj żar na zielonym polu. Za dużo i lawa wykipi!",
+	&"rimvald": "Lód trzyma tylko chwilę, a światło go topi. Wejdź za nim na staw, idź cicho, świeć krótko i zmieniaj krę.",
 	&"kettlo": "Legenda doliny. Ma dużo zdrowia, więc walczy z nim cała drużyna, bohater po bohaterze.",
 }
 const WISP_NEEDS := 2.6
@@ -67,6 +70,24 @@ const DIZZY := 4.6
 ## Umbrelle: how far from her the shadow walks, and how long it stands the light before it goes elsewhere.
 const SHADE_FAR := 3.0
 const SHADE_PATIENCE := 2.6
+## Basalda: how fast light heats the cauldron and how fast it cools; lava is thick, so it needs INERTIA seconds to
+## change its mind. Between GOOD.x and GOOD.y it cooks as it should; at 1 it boils over.
+const HEATS := 0.34
+const COOLS := 0.13
+const INERTIA := 0.45
+const GOOD := Vector2(0.48, 0.80)
+const SPLASH := 5.0
+## Rimvald: his ice. How much a floe under the keeper loses each second from weight, light and running, how fast a
+## free one grows back, how long a broken one is open water, and from how near his armour can be seen through.
+const WEIGHT := 0.05
+const MELTING := 0.36
+const STAMPING := 0.5
+const FREEZING := 0.14
+const OPEN_WATER := 6.0
+## So weak it cracks aloud: time to go.
+const CRACKS := 0.45
+const FLOE := 1.45
+const ICE_NEAR := 4.3
 const PARCELS := 3
 const DELIVERY := 40.0
 
@@ -105,9 +126,22 @@ class Creature:
 	## Umbrelle: where her shadow is.
 	var shade := Vector2.ZERO
 	var shade_before := Vector2.ZERO
+	## Basalda: how hot the cauldron is, and how fast that changes.
+	var heat := 0.25
+	var warming := 0.0
 
 	func here() -> bool:
 		return mood != Mood.SCANNED and mood != Mood.GONE
+
+
+## A piece of the ice that Rimvald brings to the pond.
+class Floe:
+	extends RefCounted
+	var at: Vector2
+	## 1 = safe, 0 = breaks.
+	var strong := 1.0
+	## Open water for so long.
+	var broken := 0.0
 
 
 class Bait:
@@ -143,6 +177,8 @@ var noise := 0.0
 var push := Vector2.ZERO
 var creatures: Array[Creature] = []
 var baits: Array[Bait] = []
+## Only when Rimvald is here.
+var floes: Array[Floe] = []
 ## x, y = middle, z = radius
 var rocks: Array[Vector3] = []
 var trees: Array[Vector3] = []
@@ -161,9 +197,11 @@ func _init(heroes: Array[StringName], wisps: Array[StringName], random_seed := 0
 	_dice.seed = random_seed if random_seed else randi()
 	_build()
 	for id: StringName in heroes:
-		_creature(id, PLACES[id] if PLACES.has(id) else _free_spot(15.0))
+		_creature(id, PLACES[id] if PLACES.has(id) else Vector2(POND.x, POND.y) if id == &"rimvald" else _free_spot(15.0))
 		if id == &"fulmi":
 			_lose_parcels()
+		elif id == &"rimvald":
+			_freeze_pond()
 	for id: StringName in wisps:
 		_creature(id, _free_spot(9.0)).wisp = true
 
@@ -218,6 +256,55 @@ func _lose_parcels() -> void:
 			parcels.append(spot)
 
 
+## Nineteen floes: one in the middle and two rings.
+func _freeze_pond() -> void:
+	var middle := Vector2(POND.x, POND.y)
+	for ring: int in 3:
+		for i: int in maxi(1, ring * 6):
+			var floe := Floe.new()
+			floe.at = middle + Vector2.from_angle(i * TAU / maxi(1, ring * 6) + ring * 0.26) * ring * 2.45
+			floes.append(floe)
+
+
+## The floe under this spot, or null on dry land.
+func floe_at(spot: Vector2) -> Floe:
+	if floes.is_empty() or spot.distance_to(Vector2(POND.x, POND.y)) > POND.z - 0.1:
+		return null
+	var best := floes[0]
+	for floe: Floe in floes:
+		if floe.at.distance_to(spot) < best.at.distance_to(spot):
+			best = floe
+	return best
+
+
+func _step_ice(pace: float) -> void:
+	var under := floe_at(at)
+	for floe: Floe in floes:
+		if floe.broken > 0.0:
+			floe.broken -= STEP
+			if floe.broken <= 0.0:
+				floe.strong = 0.6
+		elif floe != under:
+			floe.strong = minf(1.0, floe.strong + FREEZING * STEP)
+	if under == null or push.length() > 4.0:
+		return
+	if under.broken <= 0.0:
+		var had := under.strong
+		under.strong -= (WEIGHT + (MELTING if light_on else 0.0) + (STAMPING if pace > QUIET_SPEED + 0.05 else 0.0)) * STEP
+		if had >= CRACKS and under.strong < CRACKS:
+			_tell("ice_cracks", {"at": under.at})
+	if under.strong <= 0.0 or under.broken > 0.0:
+		under.strong = 0.0
+		under.broken = OPEN_WATER
+		var out := at - Vector2(POND.x, POND.y)
+		push = (out.normalized() if out.length() > 0.3 else Vector2.LEFT) * 21.0
+		energy = maxf(0.0, energy - ENERGY * 0.2)
+		for c: Creature in creatures:
+			if c.card == &"rimvald" and c.here():
+				c.progress *= 0.7
+		_tell("ice_broke", {"at": under.at})
+
+
 func leave_track() -> void:
 	track = keep_in(_free_spot(14.0), 0.9, true)
 
@@ -252,6 +339,8 @@ func _step_keeper() -> void:
 		facing = move.normalized()
 	at = keep_in(at + (move.normalized() * pace + push) * STEP, BODY, true)
 	push = push.move_toward(Vector2.ZERO, 40.0 * STEP)
+	if not floes.is_empty():
+		_step_ice(pace)
 	noise = 0.0 if pace < 0.2 else (1.4 if pace <= QUIET_SPEED + 0.05 else lerpf(3.0, 8.0, inverse_lerp(QUIET_SPEED, SPEED, pace)))
 	if at.distance_to(Vector2(POND.x, POND.y)) < POND.z:
 		noise *= 1.5
@@ -375,6 +464,8 @@ func open(c: Creature) -> bool:
 		return c.willing
 	if c.card == &"umbrelle":
 		return shines_on(c.shade)
+	if c.card == &"rimvald":
+		return at.distance_to(c.at) < ICE_NEAR
 	return not c.running and c.mood != Mood.HIDE and c.mood != Mood.AWAKE
 
 
@@ -418,6 +509,8 @@ func _step_creature(c: Creature) -> void:
 			&"fulmi": _fulmi(c)
 			&"rootusk": _rootusk(c)
 			&"umbrelle": _umbrelle(c)
+			&"basalda": _basalda(c)
+			&"rimvald": _rimvald(c)
 	var to := c.goal - c.at
 	if to.length() > 0.1 and c.pace > 0.0:
 		var flies := c.wisp or c.card == &"switka"
@@ -426,11 +519,13 @@ func _step_creature(c: Creature) -> void:
 		c.facing = to.normalized()
 	elif (c.lit and c.dazzled <= 0.0) or c.mood == Mood.AWAKE or c.asked or c.aiming > 0.0:
 		c.facing = (at - c.at).normalized()
-	if c.lit and open(c) and c.mood != Mood.FLEE:
+	if (c.lit if c.card != &"basalda" else cooks(c)) and open(c) and c.mood != Mood.FLEE:
 		c.progress += STEP / (WISP_NEEDS if c.wisp else NEEDS[c.card])
 		if c.progress >= 1.0:
 			c.progress = 1.0
 			c.mood = Mood.SCANNED
+			if c.card == &"rimvald":  # the pond thaws without him
+				floes.clear()
 			_tell("scanned", {"who": c.id, "card": c.card, "at": c.at})
 	elif c.card != &"perlosz":
 		c.progress = maxf(0.0, c.progress - 0.05 * STEP)
@@ -747,6 +842,40 @@ func _umbrelle(c: Creature) -> void:
 		c.goal = c.at
 	else:
 		_stroll(c, 4.0)
+
+
+## Basalda: the heat is right.
+static func cooks(c: Creature) -> bool:
+	return c.heat > GOOD.x and c.heat < GOOD.y
+
+
+## Stands over the cauldron. Light is heat; enough of it cooks, too much boils over.
+func _basalda(c: Creature) -> void:
+	c.pace = 0.0
+	c.goal = c.at
+	c.rest = maxf(0.0, c.rest - STEP)
+	var wanted := HEATS if c.lit and c.rest <= 0.0 else -COOLS
+	c.warming = move_toward(c.warming, wanted, (HEATS + COOLS) / INERTIA * STEP)
+	c.heat = clampf(c.heat + c.warming * STEP, 0.0, 1.0)
+	if c.heat >= 1.0:
+		c.heat = 0.15
+		c.warming = 0.0
+		c.rest = 1.2
+		c.progress *= 0.35
+		if at.distance_to(c.at) < SPLASH:
+			push = (at - c.at).normalized() * 20.0
+		_tell("boiled_over", {"at": c.at})
+
+
+## Goes round the pond without hurry; where he steps the water freezes at once.
+func _rimvald(c: Creature) -> void:
+	c.turn += STEP * 0.42
+	c.goal = Vector2(POND.x, POND.y) + Vector2.from_angle(c.turn) * 2.0
+	c.pace = 1.3 if c.at.distance_to(c.goal) < 1.5 else 3.0
+	var under := floe_at(c.at)
+	if under:
+		under.strong = 1.0
+		under.broken = 0.0
 
 
 func duel_result(won: bool, who: StringName = &"zgliszcz") -> void:

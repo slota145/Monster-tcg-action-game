@@ -14,6 +14,7 @@ var _careless := 0.0
 var _stuck := 0.0
 var _side := 1.0
 var _baited := -99.0
+var _floe: LandSim.Floe
 
 
 func _init(sim: LandSim, random_seed: int) -> void:
@@ -35,7 +36,7 @@ func step() -> bool:
 		_old.clear()
 		if _target == null:
 			return false
-	_old.append({"at": _target.at, "mood": _target.mood, "alert": _target.alert, "far": _target.at.distance_to(_sim.at), "busy": _target.dazzled > 0.0, "charging": _target.aiming > 0.0 or _target.charge != Vector2.ZERO})
+	_old.append({"at": _target.at, "mood": _target.mood, "alert": _target.alert, "far": _target.at.distance_to(_sim.at), "busy": _target.dazzled > 0.0, "heat": _target.heat, "charging": _target.aiming > 0.0 or _target.charge != Vector2.ZERO})
 	if _old.size() > roundi(LATE / LandSim.STEP):
 		_old.pop_front()
 	var seen := _old[0]
@@ -109,6 +110,11 @@ func step() -> bool:
 			else:
 				_sim.move = Vector2.ZERO
 			return true
+		&"basalda":  # on below the middle of the green, off above it; the eye is late
+			shine = far < 7.5 and seen["heat"] < 0.62
+		&"rimvald":
+			_on_ice(seen["at"])
+			return true
 		&"kettlo":
 			stop = 3.5
 			if _target.asked and not _target.willing:
@@ -123,6 +129,25 @@ func step() -> bool:
 	else:
 		_sim.move = Vector2.ZERO
 	return true
+
+
+## Near him, on a floe that holds; light until it is weak, then quickly to the next one.
+func _on_ice(him: Vector2) -> void:
+	var under := _sim.floe_at(_sim.at)
+	_sim.quiet = _sim.at.distance_to(Vector2(LandSim.POND.x, LandSim.POND.y)) < LandSim.POND.z + 1.5
+	if _floe and (_floe.broken > 0.0 or _floe.strong < 0.4 or _floe.at.distance_to(him) > LandSim.ICE_NEAR - 0.4):
+		_floe = null
+	if _floe == null:
+		for floe: LandSim.Floe in _sim.floes:
+			var far := floe.at.distance_to(him)
+			if floe.broken <= 0.0 and floe.strong > 0.8 and far > 1.6 and far < LandSim.ICE_NEAR - 1.0 and (_floe == null or floe.at.distance_to(_sim.at) < _floe.at.distance_to(_sim.at)):
+				_floe = floe
+	var way := _floe.at - _sim.at if _floe else Vector2.ZERO
+	_sim.light(under != null and under == _floe and under.strong > 0.4 and _sim.at.distance_to(him) < LandSim.ICE_NEAR)
+	if way.length() > 0.5:
+		_walk(way)
+	else:
+		_sim.move = Vector2.ZERO
 
 
 ## Straight on; around things when it does not work.

@@ -2,7 +2,16 @@ extends "res://tests/test_base.gd"
 ## The rules of the fight, and AI duels: every one ends, better AI wins more, no hero is hopeless.
 
 
+## The duels are shared by so many processes (threads of one process only get in each other's way).
+const PARTS := 3
+const COUNT := 10
+
+
 func run() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--duels="):
+			print("DUELS " + JSON.stringify(_part(int(arg.trim_prefix("--duels=")))))
+			return
 	_elements()
 	_rules()
 	_duels()
@@ -98,6 +107,7 @@ func _rules() -> void:
 
 static func duel(a: StringName, b: StringName, la: BattleAi.Level, lb: BattleAi.Level, random_seed: int) -> BattleSim:
 	var sim := BattleSim.new()
+	sim._dice.seed = random_seed + 1  # the same duel every time
 	var fa := sim.add(Heroes.get_hero(a), 0, Vector2(-9, 0))
 	var fb := sim.add(Heroes.get_hero(b), 1, Vector2(9, 0))
 	var ai: Array[BattleAi] = [BattleAi.new(sim, fa, la, random_seed * 2 + 1), BattleAi.new(sim, fb, lb, random_seed * 2 + 2)]
@@ -110,24 +120,26 @@ static func duel(a: StringName, b: StringName, la: BattleAi.Level, lb: BattleAi.
 
 
 func _duels() -> void:
-	var count := 10  # heroes are compared between good players; tests/test_casual_*.gd look after new ones
+	var count := COUNT  # heroes are compared between good players; tests/test_casual_*.gd look after new ones
 	var wins: Dictionary[StringName, int] = {}
 	var seconds := 0.0
 	var timeouts := 0
-	for a: StringName in Heroes.IDS:
-		for b: StringName in Heroes.IDS:
-			if a == b:
-				continue
-			var won := 0
-			for i: int in count:
-				var sim := duel(a, b, BattleAi.Level.HARD, BattleAi.Level.HARD, i)
-				seconds += sim.time
-				timeouts += int(sim.time >= sim.limit)
-				won += int(sim.winner == 0)
-				if sim.winner >= 0:
-					var winner: StringName = [a, b][sim.winner]
-					wins[winner] = wins.get(winner, 0) + 1
-			print("     %s - %s: %d%%" % [a, b, roundi(100.0 * won / count)])
+	var helpers: Array[Thread] = []
+	for part: int in PARTS:
+		var helper := Thread.new()
+		helper.start(_ask.bind(part))
+		helpers.append(helper)
+	var found: Array[Array] = []
+	for helper: Thread in helpers:
+		found.append_array(helper.wait_to_finish())
+	for list: Array in found:
+		for one: Dictionary in list:
+			seconds += one["seconds"]
+			timeouts += int(one["timeouts"])
+			wins[one["a"]] = wins.get(one["a"], 0) + int(one["won"])
+			wins[one["b"]] = wins.get(one["b"], 0) + int(one["lost"])
+			print("     %s - %s: %d%%" % [one["a"], one["b"], roundi(100.0 * one["won"] / count)])
+	check(found.size() == Heroes.IDS.size() and found.all(func(list: Array) -> bool: return list.size() == Heroes.IDS.size() - 1), "every pair has fought")
 	var average := seconds / (count * Heroes.IDS.size() * (Heroes.IDS.size() - 1))
 	print("     average %.0f s, time ran out %d times" % [average, timeouts])
 	check(average > 18.0 and average < 75.0, "a duel takes a sensible time")
@@ -138,3 +150,37 @@ func _duels() -> void:
 	for i: int in count:
 		better += int(duel(&"iskrak", &"iskrak", BattleAi.Level.HARD, BattleAi.Level.EASY, i).winner == 0)
 	check(better >= count * 0.75, "hard AI beats easy AI (%d of %d)" % [better, count])
+
+
+## Another Godot with a part of the duels; gives back what it found.
+static func _ask(part: int) -> Array:
+	var said: Array[String] = []
+	OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "res://tests/test_battle.gd", "--", "--duels=%d" % part], said, true)
+	for line: String in "".join(said).split("\n"):
+		if line.begins_with("DUELS "):
+			return JSON.parse_string(line.trim_prefix("DUELS "))
+	print("".join(said))
+	return []
+
+
+func _part(part: int) -> Array:
+	var out := []
+	for at: int in range(part, Heroes.IDS.size(), PARTS):
+		out.append(_against_all(Heroes.IDS[at], COUNT))
+	return out
+
+
+func _against_all(a: StringName, count: int) -> Array:
+	var out := []
+	for b: StringName in Heroes.IDS:
+		if a == b:
+			continue
+		var pair := {"a": a, "b": b, "won": 0, "lost": 0, "seconds": 0.0, "timeouts": 0}
+		for i: int in count:
+			var sim := duel(a, b, BattleAi.Level.HARD, BattleAi.Level.HARD, i)
+			pair["seconds"] += sim.time
+			pair["timeouts"] += int(sim.time >= sim.limit)
+			pair["won"] += int(sim.winner == 0)
+			pair["lost"] += int(sim.winner == 1)
+		out.append(pair)
+	return out

@@ -15,12 +15,14 @@ enum Kind {
 	PARCELS,  ## Fulmi: a dodge leaves a parcel; a hit with a skill sends current from parcels to the enemy
 	KETTLE,   ## Kettlo: blows raise the pressure; at the top a giant of steam comes out
 	RUNNING,  ## Rootusk: the longer he runs, the harder the next blow
+	CRUST,    ## Basalda: her fire cools down into a small rock
+	FROZEN,   ## Rimvald: half of every blow freezes and hurts later, unless he lands a skill first
 	SHADE,    ## Umbrelle: her shadow stays where she used a skill and repeats the next one from there
 }
 
 const TITLES: Dictionary[Kind, String] = {Kind.OIL: "Dolewanie oliwy", Kind.ROCK: "Plecy z kamienia", Kind.WIND: "Drugi wiatr", Kind.SPILL: "Z górką",
 	Kind.FAR: "Dalekowidz", Kind.RISE: "Jeszcze nie popiół", Kind.POCKET: "Kieszonkowiec", Kind.PARCELS: "Paczka pod drzwi", Kind.KETTLE: "Zagotowało się!",
-	Kind.RUNNING: "Z rozpędu", Kind.SHADE: "Cień ma swoje zdanie"}
+	Kind.RUNNING: "Z rozpędu", Kind.SHADE: "Cień ma swoje zdanie", Kind.CRUST: "Stygnie!", Kind.FROZEN: "Zimna krew"}
 const ABOUT: Dictionary[Kind, String] = {
 	Kind.OIL: "Zwykły atak boli o 25% mocniej kogoś, kto się pali.",
 	Kind.ROCK: "Stojąc przy skale, obrywa o jedną czwartą słabiej.",
@@ -33,6 +35,8 @@ const ABOUT: Dictionary[Kind, String] = {
 	Kind.KETTLE: "Ciosy, zadane i otrzymane, podnoszą ciśnienie. Przy pełnym na 6 s wychodzi olbrzym z pary, a umiejętności są od razu gotowe.",
 	Kind.RUNNING: "Im dłużej biegnie bez przerwy, tym mocniej boli następny cios: nawet o 30%.",
 	Kind.SHADE: "Cień zostaje tam, gdzie ostatnio użyła umiejętności, i powtarza następną, słabiej. Potem idzie w nowe miejsce.",
+	Kind.CRUST: "Gdy jej ogień na ziemi gaśnie, zostaje po nim skała (najwyżej dwie naraz). Skała zasłania, a lawa umie ją stopić.",
+	Kind.FROZEN: "Połowa każdego ciosu zamarza w pancerzu i boli dopiero po 4 s. Jeśli wcześniej trafi umiejętnością, lód pęka, odłamki lecą we wroga, a ten ból znika.",
 }
 
 const OIL := 1.25
@@ -65,6 +69,22 @@ const RUNNING_TIME := 2.2
 ## Part of the power of a skill that the shadow has, and how late it is.
 const SHADE := 0.4
 const SHADE_LATE := 0.25
+const CRUSTS := 2
+const CRUST_TIME := 9.0
+const CRUST_RADIUS := 0.7
+const CRUST_HEALTH := 160.0
+## Fires that go out together leave one rock.
+const CRUST_GAP := 0.7
+## Part of a blow that freezes, the most of one blow and of all together.
+const FROZEN := 0.5
+const FROZEN_BLOW := 80.0
+const FROZEN_MOST := 320.0
+## All of it hurts so long after the first frozen blow.
+const FROZEN_TIME := 4.0
+## Less than this is not worth breaking.
+const FROZEN_LEAST := 12.0
+## Part of the frozen pain that the shards give to the enemy.
+const SHARDS := 0.35
 
 
 static func title(kind: Kind) -> String:

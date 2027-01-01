@@ -14,7 +14,7 @@ const NEARER: Dictionary[StringName, Rect2] = {
 	&"iskrak": Rect2(0.17, 0.0, 0.74, 0.74), &"glazomir": Rect2(0.12, 0.09, 0.76, 0.76), &"szkwalia": Rect2(0.05, 0.07, 0.7, 0.7),
 	&"perlosz": Rect2(0.07, 0.04, 0.82, 0.82), &"switka": Rect2(0.12, 0.03, 0.76, 0.76), &"zgliszcz": Rect2(0.15, 0.0, 0.66, 0.66),
 	&"velmo": Rect2(0.19, 0.04, 0.68, 0.68), &"fulmi": Rect2(0.12, 0.03, 0.78, 0.78), &"kettlo": Rect2(0.08, 0.02, 0.86, 0.86),
-	&"rootusk": Rect2(0.1, 0.06, 0.86, 0.86), &"umbrelle": Rect2(0.2, 0.0, 0.66, 0.66),
+	&"rootusk": Rect2(0.1, 0.06, 0.86, 0.86), &"umbrelle": Rect2(0.2, 0.0, 0.66, 0.66), &"basalda": Rect2(0.1, 0.0, 0.84, 0.84), &"rimvald": Rect2(0.14, 0.0, 0.72, 0.72),
 }
 ## The picture of a frame is bigger than the card, because ornaments stick out.
 const FRAME_BOX := Rect2(-6.7, -3.94, 163.4, 217.88)
