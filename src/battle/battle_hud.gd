@@ -185,7 +185,7 @@ func _draw_bars() -> void:
 
 
 func _draw_small_bar(f: BattleSim.Fighter) -> void:
-	var at := view.camera.unproject_position(view.bodies[f.id].position + Vector3.UP * 2.35)
+	var at := view.camera.unproject_position(view.bodies[f.id].position + Vector3.UP * view.bodies[f.id].tall)
 	var box := Rect2(at.x - 44.0, at.y - 6.0, 88.0, 9.0)
 	draw_rect(box.grow(2), Color(UiTheme.NIGHT, 0.85))
 	draw_rect(Rect2(box.position, Vector2(box.size.x * f.part(), box.size.y)), Color("#58e08a") if f.team == me.team else Color("#ff5a4e"))

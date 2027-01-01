@@ -1,7 +1,13 @@
 class_name HeroBody
 extends Node3D
-## A hero built from simple solids and moved in code: enough to feel the fight before the real models.
-## Forward is +X. The parts called here: "body", "head", "arm_l", "arm_r", "leg_*", "spin".
+## A hero moved in code: a model from tools/blender/make_heroes.py, or simple solids until it has one.
+## Forward is +X. The parts called here: "body", "head", "arm_*", "leg_*", "spin"; models also have
+## "fore_*" (elbows), "shin_*" (knees), "cloth_*" (loose cloth), "hair_*" (flames) and "float_*" (hovering things).
+
+const MODELS := "res://assets/models/heroes/%s.glb"
+
+## Where the health bar hangs.
+var tall := 2.35
 
 var _hero: Heroes.Hero
 var _tilt := Node3D.new()
@@ -10,6 +16,8 @@ var _looks: Array[StandardMaterial3D] = []
 var _colors: Array[Color] = []
 var _walk := 0.0
 var _pace := 0.0
+## Time of the flames.
+var _fire := randf() * 10.0
 var _hit := 0.0
 var _swing := 0.0
 var _swing_time := 0.3
@@ -28,14 +36,11 @@ func _init(hero: Heroes.Hero, coat := Color("#7a3f5c"), flame := Color("#ffc65a"
 	_flame = flame
 	_hero = hero
 	add_child(_tilt)
-	match hero.id:
-		&"iskrak": _make_iskrak()
-		&"glazomir": _make_glazomir()
-		&"perlosz": _make_perlosz()
-		&"switka": _make_switka()
-		&"zgliszcz": _make_zgliszcz()
-		&"latarnik": _make_latarnik()
-		_: _make_szkwalia()
+	if ResourceLoader.exists(MODELS % hero.id):
+		_take_model(load(MODELS % hero.id) as PackedScene)
+	else:
+		_build()
+	_make_aura(hero.level)
 	var ball := SphereMesh.new()
 	ball.radius = 1.35
 	ball.height = 2.7
@@ -45,13 +50,47 @@ func _init(hero: Heroes.Hero, coat := Color("#7a3f5c"), flame := Color("#ffc65a"
 	look.albedo_color = Color(1.0, 0.8, 0.4, 0.28)
 	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_make_aura(hero.level)
 	_shield.mesh = ball
 	_shield.material_override = look
 	_shield.position.y = 1.1
 	_shield.visible = false
 	_shield.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_shield)
+
+
+func _build() -> void:
+	match _hero.id:
+		&"glazomir": _make_glazomir()
+		&"perlosz": _make_perlosz()
+		&"switka": _make_switka()
+		&"zgliszcz": _make_zgliszcz()
+		&"latarnik": _make_latarnik()
+		_: _make_szkwalia()
+
+
+## The parts of a model are its nodes; the two materials are made here, so that a hit can light them up.
+func _take_model(scene: PackedScene) -> void:
+	var paint := _look(Color.WHITE)
+	paint.emission = Color.BLACK
+	paint.metallic_specular = 0.15
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED  # cloth is seen from both sides
+	_colors[-1] = Color.BLACK
+	paint.vertex_color_use_as_albedo = true
+	paint.vertex_color_is_srgb = true
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.vertex_color_use_as_albedo = true
+	glow.vertex_color_is_srgb = true
+	glow.albedo_color = Color(1.35, 1.2, 1.1)
+	tall = 2.75
+	var model := scene.instantiate()
+	_tilt.add_child(model)
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		part.set_meta("rest", part.position.y)
+		_parts[String(part.name)] = part
+		for i: int in part.mesh.get_surface_count():
+			part.set_surface_override_material(i, glow if part.mesh.surface_get_material(i).resource_name == "glow" else paint)
 
 
 ## The player with their lantern.
@@ -65,6 +104,7 @@ static func keeper(coat: Color, flame: Color) -> HeroBody:
 ## Moves the parts. `moving` = meters per second, along the ground.
 func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 	_pace = lerpf(_pace, clampf(moving.length() / _hero.speed, 0.0, 1.3), 1.0 - exp(-12.0 * delta))
+	_fire += delta
 	_walk += delta * (3.0 + _pace * 9.0)
 	_hit = maxf(0.0, _hit - delta * 6.0)
 	_swing = maxf(0.0, _swing - delta / _swing_time)
@@ -78,6 +118,22 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 			var strike := sin(_swing * PI)
 			_parts[part].rotation.z = -step * side * 0.6 + strike * 2.0
 			_parts[part].rotation.y = strike * side * -0.5
+		elif part.begins_with("shin"):  # a knee bends when its leg swings forward
+			_parts[part].rotation.z = -maxf(0.0, cos(_walk) * side) * _pace * 1.1
+		elif part.begins_with("fore"):
+			_parts[part].rotation.z = _pace * 0.35 - sin(_swing * PI) * 0.5
+		elif part.begins_with("cloth"):
+			var back := 1.0 if part.trim_prefix("cloth_").begins_with("b") else 0.35
+			_parts[part].rotation.z = -back * (_pace * 0.55 + sin(_walk * 2.0 + side) * (0.03 + 0.10 * _pace)) - (maxf(0.0, step * side) * -0.5 if back < 1.0 else 0.0)
+			_parts[part].rotation.x = sin(_walk * 1.3 + side * 2.0) * 0.04 - side * 0.10 * _pace
+		elif part.begins_with("hair"):
+			var i := part.unicode_at(part.length() - 1)
+			_parts[part].scale = Vector3(1.0, 1.0 + 0.16 * sin(_fire * 9.0 + i * 1.9) + 0.07 * sin(_fire * 23.0 + i), 1.0)
+			_parts[part].rotation.z = _pace * 0.45 + 0.09 * sin(_fire * 7.0 + i * 2.3)
+			_parts[part].rotation.x = 0.08 * sin(_fire * 5.5 + i * 1.3)
+		elif part.begins_with("float"):
+			_parts[part].position.y = _parts[part].get_meta("rest") + sin(_fire * 3.0) * 0.035
+			_parts[part].rotation.y += delta * 1.6
 	_aura.rotation.y += delta * 2.2
 	if _parts.has("spin"):
 		_parts["spin"].rotation.y += delta * 3.0
@@ -170,34 +226,6 @@ static func _ball(radius: float, sides := 7) -> SphereMesh:
 	mesh.radial_segments = sides
 	mesh.rings = 3
 	return mesh
-
-
-## Slim, a coat of embers and a burning head.
-func _make_iskrak() -> void:
-	var coat := _look(Color("#5a1f2e"))
-	var skin := _look(Color("#2b1a2e"))
-	var fire := _look(Color("#ff7a1e"), 1.6)
-	var core := _look(Color("#ffd76a"), 2.4)
-	var body := _joint("body", Vector3(0, 0.75, 0))
-	_solid(body, _cone(0.52, 0.26, 0.95), Vector3(0, 0.3, 0), coat)
-	_solid(body, _cone(0.28, 0.28, 0.12), Vector3(0, 0.36, 0), fire)
-	for z: float in [-0.36, 0.36]:
-		_solid(body, _cone(0.24, 0.05, 0.3, 5), Vector3(0, 0.78, z), coat, Vector3(signf(z) * 0.9, 0, 0))
-	var head := _joint("head", Vector3(0.04, 1.02, 0), "body")
-	_solid(head, _ball(0.27), Vector3.ZERO, skin)
-	for z: float in [-0.11, 0.11]:
-		_solid(head, _box(0.06, 0.07, 0.10), Vector3(0.24, 0.03, z), core)
-	for i: int in 5:
-		var a := i * TAU / 5.0
-		_solid(head, _cone(0.15, 0.0, 0.5 + 0.12 * (i % 2), 5), Vector3(cos(a) * 0.13 - 0.06, 0.34, sin(a) * 0.13), fire, Vector3(sin(a) * 0.35, 0, -cos(a) * 0.35 + 0.35))
-	_solid(head, _cone(0.12, 0.0, 0.62, 5), Vector3(-0.04, 0.4, 0), core, Vector3(0, 0, 0.3))
-	for s: String in ["l", "r"]:
-		var z := -0.4 if s == "l" else 0.4
-		var arm := _joint("arm_" + s, Vector3(0, 0.62, z), "body")
-		_solid(arm, _cone(0.08, 0.12, 0.5, 5), Vector3(0, -0.24, 0), coat)
-		_solid(arm, _ball(0.15, 6), Vector3(0.02, -0.55, 0), fire)
-		var leg := _joint("leg_" + s, Vector3(0, 0.55, z * 0.5))
-		_solid(leg, _cone(0.10, 0.13, 0.55, 5), Vector3(0, -0.26, 0), skin)
 
 
 ## A walking pile of rock with golden cracks.

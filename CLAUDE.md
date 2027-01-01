@@ -14,6 +14,8 @@
 - Statyczne typowanie wszędzie (`for x: int in ...`); teksty w grze po polsku, komentarze w kodzie po angielsku.
 - Testy: `tests/run_tests.sh`. Zrzuty: `tools/screenshot.sh [folder] [WxH] [ekran]`. Budowanie: `tools/build.sh`.
 - Modele powstają ze skryptów `tools/blender/`, dźwięki z `tools/make_sounds.py`, ikona z `tools/make_icon.py`.
+- Bohater z plikiem `assets/models/heroes/<id>.glb` (z `tools/blender/make_heroes.py`, klocki w `kit.py`) używa go w `hero_body.gd`;
+  bez pliku jest składany z brył. Nazwy części mówią, jak się ruszają. Podgląd: `HERO=<id> [NEAR=1] tools/screenshot.sh [folder] [WxH] model`.
 - Akcje sterowania dodajemy w kodzie, nie w `project.godot` (patrz niżej).
 
 ## Walka

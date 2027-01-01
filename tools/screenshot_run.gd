@@ -45,6 +45,7 @@ func _ready() -> void:
 	if args[2].begins_with("land") and args[2] != "land_welcome":
 		await _land(menu, args[2])
 	match args[2]:
+		"model": await _model(menu)
 		"card_near": _card_sizes(menu)
 		"frames": _all_frames(menu)
 		"skills": _all_skills(menu)
@@ -236,3 +237,57 @@ func _all_skills(menu: Node) -> void:
 		view.position = Vector2(8 + (at % 10) * 127, 6 + (at / 10) * 179)
 		back.add_child(view)
 		at += 1
+
+
+## A hero from all sides: standing, running, striking; below as seen in a fight.
+func _model(menu: Node) -> void:
+	menu.queue_free()
+	await get_tree().process_frame
+	var world := Node3D.new()
+	get_tree().root.add_child(world)
+	var sky := WorldEnvironment.new()
+	sky.environment = Environment.new()
+	sky.environment.background_mode = Environment.BG_COLOR
+	sky.environment.background_color = Color("#4a3f6b")
+	sky.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	sky.environment.ambient_light_color = Color("#9a94c8")
+	sky.environment.ambient_light_energy = 0.6
+	world.add_child(sky)
+	for turn: Array in [[Vector3(-42, 28, 0), Color("#ffe8cc"), 1.3], [Vector3(-20, 200, 0), Color("#a090ff"), 0.7]]:
+		var sun := DirectionalLight3D.new()
+		sun.rotation_degrees = turn[0]
+		sun.light_color = turn[1]
+		sun.light_energy = turn[2]
+		world.add_child(sun)
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 5.6
+	camera.position = Vector3(0, 1.9, 12)
+	camera.rotation_degrees.x = -7.0
+	world.add_child(camera)
+	camera.make_current()
+	if OS.has_environment("NEAR"):
+		camera.size = 2.75
+		camera.position = Vector3(0, 3.4, 12)
+	var sim := BattleSim.new()
+	var id := StringName(OS.get_environment("HERO")) if OS.has_environment("HERO") else &"iskrak"
+	var f := sim.add(Heroes.get_hero(id), 0, Vector2.ZERO)
+	for i: int in 10:
+		var low := i >= 5
+		if OS.has_environment("NEAR") and i not in [0, 1, 3]:
+			continue
+		var body := HeroBody.new(Heroes.get_hero(id))
+		world.add_child(body)
+		var angle: float = ([0.9, 0.0, 1.57, 3.14, -2.2] as Array[float])[i % 5]
+		f.facing = Vector2.from_angle(angle)
+		for n: int in 47 + i * 3:
+			body.animate(1.0 / 60.0, f, f.facing * (6.0 if low else 0.0))
+			if low and i >= 8 and n == 38 + i * 3:
+				body.strike()
+		body.position = Vector3((i % 5 - 2) * 1.95, -1.9 if low else 0.75, 0)
+		if OS.has_environment("NEAR"):
+			body.position.x = [-1.55, 0.0, 0.0, 1.55][i]
+		if low:
+			body.rotate_x(0.75)
+	for i: int in 3:
+		await get_tree().process_frame

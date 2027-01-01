@@ -7,6 +7,7 @@ func run() -> void:
 	_collection()
 	_matches()
 	_every_card_fights()
+	_bodies()
 
 
 func _cards() -> void:
@@ -124,3 +125,24 @@ func _every_card_fights() -> void:
 		if foe.health >= theirs and me.health <= mine and shield <= 0.0:
 			idle.append(String(id))
 	check(idle.is_empty(), "every skill does something in a fight %s" % [idle])
+
+
+## Every hero can be shown and moved; a model must have the parts that the code turns.
+func _bodies() -> void:
+	for id: StringName in Heroes.IDS:
+		var sim := BattleSim.new()
+		var fighter := sim.add(Heroes.get_hero(id), 0, Vector2.ZERO)
+		var body := HeroBody.new(Heroes.get_hero(id))
+		var missing: Array[String] = []
+		var needed: Array[String] = ["body", "head"]
+		if id == &"iskrak":
+			needed.append_array(["arm_l", "fore_r", "leg_l", "shin_r", "cloth_bl", "hair_0", "float_ember"])
+		for part: String in needed:
+			if not body._parts.has(part):
+				missing.append(part)
+		body.strike()
+		body.flash()
+		for i: int in 30:
+			body.animate(1.0 / 60.0, fighter, Vector2(5, 0))
+		check(missing.is_empty() and body._tilt.rotation.is_finite(), "%s has a body that moves %s" % [id, missing])
+		body.free()
