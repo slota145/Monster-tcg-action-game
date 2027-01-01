@@ -127,6 +127,21 @@ def light(part, lines, near, r):
     return out
 
 
+def clear_of_fan(line):
+    """Locks that would go through the crystals on her back turn to the side instead."""
+    out = []
+    if line[1][2] < 0.24:  # the low ones lie along the neck and end in a sharp flick
+        x, y, z = np.array(line[1][:3])
+        way = unit((-0.12, 2.9 * y, -0.50))
+        line = [(x + 0.03 + way[0] * 0.30 * t, y * 0.90 + way[1] * 0.30 * t, z + way[2] * 0.30 * t + 0.07 * t ** 3, r) for t, r in ((-0.15, 0.03), (0.10, 0.044), (0.38, 0.046), (0.68, 0.040), (1.0, 0.004))]
+    for x, y, z, r in line:
+        wall = -0.53 - 0.20 * max(0.0, z)
+        more = max(0.0, wall - x)
+        side = 1 if line[1][1] >= 0 else -1
+        out.append((x + more, y + side * more * 0.85, z + more * (0.55 if line[1][2] > 0.25 else -0.45), r))
+    return out, unit(np.array(out[-1][:3]) - np.array(out[-2][:3]))
+
+
 def hair(base):
     out = []
     low, mid, tip = rgb("#0a3a28"), rgb("#178052"), rgb("#58e8a2")
@@ -135,7 +150,7 @@ def hair(base):
         a, b = np.array(p[-2]), np.array(p[-1])
         p[-1] = tuple(b + (b - a) * np.array([0.45, 0.45, 0.45, 0.0]))  # long sharp ends
         y = line[1][1]
-        v, f, t = rope(p, 5, 1, 0.66, (0.3, y * 2.2, 1.0), 0.5)
+        v, f, t = rope(p, 5, 1, 0.66, (0.3, y * 2.2, 1.0) if line[1][2] > 0.22 else (-1, 0, 0.2), 0.5)
         shade = 0.90 + 0.20 * ((n * 7) % 5) / 4
         c = np.where((t < 0.5)[:, None], mix(low, mid, smooth(0.0, 0.5, t)[:, None]), mix(mid, tip, (smooth(0.5, 1.0, t) * 0.85)[:, None]))
         out.append(Piece("hair", v, f, c * shade))
@@ -173,6 +188,7 @@ def parts():
     """Shapes to be cut into planes: [(shape, faces to keep, mirrored)], and the pieces that are made of planes already."""
     skin, _, _, base, _ = G.head_parts()
     arms, coat = G.arms_shape(), G.coat_shape()
+    base.locks = [clear_of_fan(line) for line, _ in base.locks]
     base.ops = base.ops[:2]  # the cap; the locks are made of planes below
     shapes = [(skin, 1900, True), (base, 260, True), (arms, 1700, False), (coat, 1500, False), (sash(), 420, False), (G.belts_shape(), 900, False),
         (G.metal_shape(coat), 900, False), (G.legs_shape(), 520, True), (G.boots_shape(), 1100, True)]

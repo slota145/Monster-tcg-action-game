@@ -29,7 +29,7 @@ var _place := Vector3.ZERO
 ## How far an attack carries the hero forward; less than 0: a shot kicks back.
 var _lunge := 0.25
 var _parts: Dictionary[String, Node3D] = {}
-## Sculpted heroes (tools/blender/make_sculpts.py) have one skin on a skeleton: then _parts are joints without a mesh, and
+## Heroes of clean planes (tools/blender/make_planes.py) have one skin on a skeleton: then _parts are joints without a mesh, and
 ## the bones follow them. For each bone: its joint, and where the bone is seen from that joint.
 var _bones: Skeleton3D
 var _follow: Array[Node3D] = []

@@ -190,8 +190,12 @@ def planes(hero):
                 if k > 0.004:
                     groups[bone].add([a + i], k, "REPLACE")
     look, gems = bpy.data.materials.new("crystal"), []
+    hands = [BVHTree.FromPolygons(np.asarray(v).tolist(), f) for part, v, f, _, _ in pieces if part == "arms"] + [BVHTree.FromPolygons(p.v.tolist(), p.f) for p in made if p.part == "claws"]
     for bone, v, f, c in G.G.crystals(arms, hair):
         o = thing("gem", v, f)
+        if bone.startswith("fore"):
+            gem = BVHTree.FromPolygons(v.tolist(), [tuple(one) for one in f])
+            say("HELD CRYSTAL cuts into the hand in", sum(len(gem.overlap(one)) for one in hands), "places")
         o.data.color_attributes.new("Col", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.hstack([c, np.ones((len(c), 1))]).astype(F).ravel())
         o.vertex_groups.new(name=bone).add(list(range(len(v))), 1.0, "REPLACE")
         o.data.materials.append(look)

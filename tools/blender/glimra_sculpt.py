@@ -1,4 +1,4 @@
-"""Glimra, sculpted after her card: one soft skin under a real coat. Used by make_sculpts.py."""
+"""Glimra, sculpted after her card: one soft skin under a real coat. The forms for glimra_planes.py."""
 import math
 import numpy as np
 from sculpt import F, Shape, ball, box, frame, line_distance, loft, mix, noise, rgb, sheet, smooth, spline, tube, unit, vec
@@ -353,7 +353,7 @@ def arms_shape():
     tips, s.left, _ = hand(s, w, (0.96, 0.10, -0.10), (-0.10, 0.0, -1.0), ((0.30, 0.45, 0.35), (0.10, 0.55, 0.40), (0.25, 0.60, 0.45), (0.45, 0.60, 0.45)), (0.42, 0.14, 0.22, 0.55), 1)
     s.tips += tips
     a, e, w = ARMS["r"]
-    tips, s.right, s.palm = hand(s, w, (0.15, -0.12, 1.0), (0.95, 0.05, 0.05), ((0.55, 0.55, 0.30), (0.50, 0.55, 0.30), (0.55, 0.55, 0.30), (0.60, 0.55, 0.30)), (0.30, 0.10, 0.12, 0.35), 1)
+    tips, s.right, s.palm = hand(s, w, (0.90, -0.30, 0.25), (-0.22, 0.05, 1.0), ((0.60, 0.65, 0.35), (0.60, 0.65, 0.35), (0.60, 0.65, 0.35), (0.60, 0.65, 0.35)), (0.42, 0.14, 0.14, 0.42), 1)  # open, the crystal stands in it
     s.tips += tips
     cracks = []
     rng = np.random.default_rng(8)
@@ -837,7 +837,7 @@ def crystals(arms, hair):
             y, z = math.sin(a), math.cos(a)
             k += 1
             out.append(("fan", *prism(back + vec(-0.01 * ring_, y * r0, z * r0), (lean * 0.6 + rng.uniform(-0.08, 0.08), y, z), tall * size, fat * rng.uniform(0.8, 1.15), look, k)))
-    for bone, at, way, tall, fat, look in (("fore_r", arms.right + arms.palm * 0.068 + vec(0, 0, -0.045), (0.10, -0.06, 1.0), 0.270, 0.054, CLEAR),):
+    for bone, at, way, tall, fat, look in (("fore_r", arms.right + arms.palm * 0.088, arms.palm, 0.255, 0.046, CLEAR),):
         out.append((bone, *prism(at, way, tall, fat, look, 77, 1.0)))
     for i, (x, y, z, look) in enumerate(((0.30, 0.60, 1.66, HONEY), (-0.12, -0.74, 1.02, GREEN), (0.40, -0.52, 0.84, AQUA), (0.12, 0.70, 0.70, GREEN))):
         out.append((f"float_{i}", *prism(vec(x, y, z - 0.05), (0.25, 0.12, 1), 0.150, 0.031, look, 90 + i, 1.0)))
@@ -848,7 +848,7 @@ def crystals(arms, hair):
     return out
 
 
-# --- what the game needs: joints, who follows which bone, and how many triangles stay
+# --- what the game needs: joints, who follows which bone, and what can go
 def skeleton():
     joints, parents = {"body": (0, 0, 1.00), "head": (-0.01, 0, 1.60), "fan": (-0.12, 0, 1.33)}, {"head": "body", "fan": "body"}
     for name in ("l", "r"):
@@ -913,12 +913,6 @@ def weights(part, p):
     return {"body": one}
 
 
-TRIANGLES = {"skin": 5600, "eyes": 700, "teeth": 400, "feelers": 700, "hair": 6400, "arms": 3600, "claws": 600, "coat": 3600, "sash": 1000, "belts": 1800, "metal": 1500,
-    "trousers": 1500, "boots": 2600, "tails": 1900, "collar": 1500, "sash_tail": 500}
-# more room in the texture for what people look at
-ROOM = {"skin": 1.9, "eyes": 2.4, "teeth": 1.3, "hair": 1.0, "arms": 1.15, "metal": 1.1, "tails": 0.75, "trousers": 0.7}
-
-
 def unseen(part, p):
     """Faces that nobody can see: the skin under the coat, the scalp under the hair."""
     x, y, z = p.T
@@ -931,17 +925,3 @@ def unseen(part, p):
     if part == "coat":
         return z < 1.02
     return np.zeros(len(p), bool)
-
-
-THIN = ("tails", "collar", "sash_tail")  # cloth: the other side is close
-
-
-def tail_sides(p, normal):
-    """Four panels of the coat, the leather and the lining of each apart."""
-    a = np.degrees(np.arctan2(p[:, 1], p[:, 0])) % 360
-    outside = normal[:, 0] * p[:, 0] + normal[:, 1] * p[:, 1] > 0
-    return np.digitize(a, (115, 180, 245)) * 2 + outside
-
-
-SIDES = {"tails": tail_sides}
-CAGE = {"hair": 0.013}  # how far the light mesh may lie from the sculpture
