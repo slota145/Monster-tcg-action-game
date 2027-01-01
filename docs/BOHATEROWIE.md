@@ -1,6 +1,6 @@
 # Bohaterowie: pasywki, kombinacje i rzadkości
 
-Pasywki całej dziewiątki, karty unikalne i nowa trójka są w grze. Reszta to plan. „Ustalone” = decyzja autora. „Propozycja” = szczegóły do sprawdzenia w praniu.
+Pasywki całej jedenastki, karty unikalne, nowa trójka i druga fala są w grze. Reszta to plan. „Ustalone” = decyzja autora. „Propozycja” = szczegóły do sprawdzenia w praniu.
 
 ## Ustalone
 
@@ -90,7 +90,7 @@ Liczby i opisy pasywek: `src/battle/passives.gd`, działanie w `battle_sim.gd`, 
 
 - Wybuch po trafieniu wroga stojącego w ogniu (dawny pomysł dla Ignika) czeka na rzadszego bohatera.
 - Zwykli bohaterowie dwukolorowi (pierwszy: Rootusk) są po to, żeby karty dwużywiołowe nie były tylko dla rzadkich.
-- Kolejność (propozycja): trójka nowych i druga fala (Natura, Zmierzch) już są w grze, potem Lawa, Lód i Kryształ.
+- Kolejność (propozycja): trójka nowych i druga fala (Natura, Zmierzch) już są w grze. Trzecia fala to Lawa i Lód, potem Kryształ.
 
 ## Nowa trójka
 
@@ -146,6 +146,32 @@ Nosi wielki parasol (okrągła sylwetka z góry), a jej cień ma własne zdanie.
 - Umiejętność „Zamiana” (`zamiana`): zamienia się miejscami z cieniem; u niej błyska światło, u cienia wybucha ciemność.
 - Supermoc „Ani dzień, ani noc” (`ani_dzien_ani_noc`): wielki krąg dzieli się na pół. Najpierw uderza dzień, potem noc, więc trzeba w porę przejść przez granicę.
 - W dolinie tylko przechodzi (`strangers.gd`). Skan działa, gdy w świetle stoją naraz ona i jej cień.
+
+## Trzecia fala (propozycja, czeka na decyzję autora)
+
+Obrazki: `docs/FALA3_PROMPTY.md`. Imiona sprawdzone tylko szybkim szukaniem.
+
+**Basalda** (`basalda`): Lawa (ogień + ziemia), rzadka. Babcia z rasy Gorrun, kucharka. Jej zupa to lawa, a kocioł nosi na plecach.
+Średni dystans, powolna i twarda. Przebudowuje arenę: z ognia robi skały, a ze skał z powrotem ogień.
+
+- Pasywka „Stygnie!”: gdy gaśnie jej płonąca ziemia, zostaje po niej mała skała (najwyżej dwie naraz). Działa z każdą kartą, która zostawia ogień.
+- Umiejętność „Dokładka” (`dokladka`): chlust lawy z chochli przed siebie, zostaje kałuża. Skała, której dotknie, topi się i też chlapie dookoła.
+- W dolinie przechodzi (`strangers.gd`), bo ras się nie skanuje jak dzikich zwierząt: pozwala w zamian za pomoc. Gotuje, a ogień jej przygasa.
+  Trzeba podgrzewać kocioł latarnią i utrzymać temperaturę w zielonym polu. Za mocno: kipi, lawa chlapie i zaczynamy od nowa.
+
+**Frosnap** (`frosnap`): Lód (woda + powietrze), epicki. Zaspany yeti w szlafmycy, obudzony w środku zimy. Dzika istota, bez rasy.
+Walczy z bliska, wielki i powolny. Wszystko odkłada na później, nawet ból.
+
+- Pasywka „To na później”: połowa każdego ciosu zamarza na nim w sople i boli dopiero po 4 s. Jeśli zdąży trafić umiejętnością,
+  sople lecą we wroga, a ten ból przepada. Sople rosną na grzbiecie, więc obaj gracze widzą, ile ich jest. Jeden cios nie może dać więcej niż ustalony limit.
+- Umiejętność „Zimna poduszka” (`zimna_poduszka`): z góry spada poducha ze śniegu i zostawia ślizgawkę. Wróg na lodzie nie umie zahamować ani skręcić.
+- Supermoc „Sen zimowy” (`sen_zimowy`): zasypia w bryle lodu, a wokół szaleje śnieżyca. Ciosy w bryłę zamieniają się w sople.
+  Po 3 s budzi się i wszystkie naraz lecą na wroga. Kilka sopli jest zawsze, więc czekanie też nie jest za darmo.
+- W dolinie mieszka na stałe i lunatykuje. Skan działa tylko, gdy śpi. Idzie prosto przed siebie, więc trzeba iść obok, świecić
+  i zastąpić mu drogę, zanim wpadnie na drzewo. Gdy się obudzi, rzuca śniegiem i idzie spać gdzie indziej.
+
+Ryzyka do sprawdzenia: skały Basaldy nie mogą zamknąć nikogo w pułapce ani zasłonić połowy areny; Frosnap nie może być nieśmiertelny
+(AI musi umieć odczekać, aż sople stopnieją); ślizgawka ma być krótka, bo utrata sterowania szybko irytuje.
 
 ## Rasy
 
