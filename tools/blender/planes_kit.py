@@ -472,3 +472,135 @@ def kite(part, c, out, up, wide, high, low, bulge, colour, rim):
     f.append(tuple(range(6))[::-1])
     k.append(colour * 0.5)
     return Piece(part, v, f, np.array(k))
+
+
+# --- clothed heroes
+def boot(s, y, k=1.0, top=0.17, r=0.060):
+    """A foot in a boot with a flat sole, in the middle of y; top = how high the leg of the boot goes, r = how wide it is there."""
+    o = (1 if y > 0 else -1) * 0.014 * k
+    s.add(ball((-0.036 * k, y, 0.058 * k), (0.056 * k, 0.050 * k, 0.058 * k)))
+    s.add(tube([(0.0, y, 0.125 * k, 0.058 * k), (0.064 * k, y + o * 0.5, 0.080 * k, 0.053 * k), (0.140 * k, y + o, 0.056 * k, 0.047 * k), (0.184 * k, y + o, 0.048 * k, 0.036 * k)], 4), 0.02)
+    s.add(tube([(0.0, y, 0.08 * k, 0.054 * k), (-0.006, y, 0.17 * k, 0.056 * k), (-0.006, y, top, r)], 3), 0.02)
+    s.cut(box((0.05, y, -0.030), (0.3, 0.1, 0.045)), 0.0)
+    sole = [(-0.058 * k, y, 0.036 * k), (0.0, y, 0.034 * k), (0.080 * k, y + o * 0.6, 0.043 * k), (0.155 * k, y + o, 0.043 * k), (0.194 * k, y + o, 0.033 * k)]
+    s.add((flat_sole(sole), vec(-0.12, y - 0.08, -0.002), vec(0.26, y + 0.08, 0.03)), 0.0)
+
+
+def ear(part, root, tip, look, wide, colour, inner, deep=0.018):
+    """A long pointed ear of flat faces; look = where its hollow side looks."""
+    root, tip = vec(*root), vec(*tip)
+    d, a, n = frame(tip - root, look)
+    long = float(np.linalg.norm(tip - root))
+    edge = ((0.0, -0.45), (0.24, -0.95), (0.58, -0.62), (1.0, 0.0), (0.60, 0.58), (0.26, 1.0), (0.0, 0.55))
+    m = len(edge)
+    v = [root + d * long * t + a * wide * w + n * 0.006 for t, w in edge]
+    v += [root + d * long * (0.06 + 0.80 * t) + a * wide * w * 0.62 - n * deep * 0.25 for t, w in edge]
+    v += [root + d * long * 0.30 - n * deep, root + d * long * 0.34 - n * (deep + 0.020)]
+    f, c = [], []
+    for i in range(m):
+        j = (i + 1) % m
+        f += [(i, j, m + j, m + i), (m + i, m + j, 2 * m), (j, i, 2 * m + 1)]
+        c += [colour * (1.08 if i > 2 else 0.95), inner * (1.0 if i > 2 else 0.80), colour * 0.85]
+    return Piece(part, v, f, np.array(c))
+
+
+def button(part, c, n, r, colour, tall=0.010, sides=6, glow=False):
+    c, n = vec(*c), unit(n)
+    v, f, _ = rope([(*(c - n * 0.004), r), (*(c + n * tall * 0.5), r), (*(c + n * tall), r * 0.62)], sides)
+    return Piece(part, v, f, colour, glow)
+
+
+def buckle(part, c, n, up, r, colour, fat=0.006):
+    """A square frame with a tongue."""
+    u, a, n = frame(up, n)
+    c = vec(*c)
+    v, f, _ = rope([(*(c - a * r * 0.8), fat * 0.7), (*(c + a * r * 0.85 + n * 0.004), fat * 0.6)], 4)
+    return [hoop(part, c, n, r, fat, 4, 4, colour, False, 1.0, 0.5), Piece(part, v, f, colour)]
+
+
+def pouch(part, c, n, w, tall, deep, colour, flap, stud, up=(0, 0, 1)):
+    """A pocket with a flap: w = half its width, tall = half its height; c = the middle of its back."""
+    u, a, n = frame(up, n)
+    c = vec(*c)
+    at = lambda x, z, y: c + a * w * x + u * tall * z + n * y
+    back = [at(-1, -0.92, 0), at(1, -0.92, 0), at(1.0, 1, 0), at(-1.0, 1, 0)]
+    mid = [at(-1.06, -1, deep * 0.55), at(1.06, -1, deep * 0.55), at(0.98, 1, deep * 0.55), at(-0.98, 1, deep * 0.55)]
+    front = [at(-0.82, -0.80, deep), at(0.82, -0.80, deep), at(0.80, 0.9, deep), at(-0.80, 0.9, deep)]
+    f = [(i + 4 * r_, (i + 1) % 4 + 4 * r_, (i + 1) % 4 + 4 * r_ + 4, i + 4 * r_ + 4) for r_ in (0, 1) for i in range(4)] + [(8, 9, 10, 11), (3, 2, 1, 0)]
+    out = [Piece(part, back + mid + front, f, np.array([colour * k for k in (0.7, 0.85, 1, 0.85, 0.75, 1, 1.1, 1, 1.05, 0.5)]))]
+    shape = ((-1.10, 1.12), (1.10, 1.12), (1.10, 0.28), (0.45, -0.10), (-0.45, -0.10), (-1.10, 0.28))
+    low, high = [at(x, z, 0.0) for x, z in shape], [at(x, z, deep + (0.012 if z < 1 else 0.002)) for x, z in shape]
+    m = len(shape)
+    f = [(i, (i + 1) % m, m + (i + 1) % m, m + i) for i in range(m)] + [tuple(range(m, 2 * m)), tuple(range(m))[::-1]]
+    out.append(Piece(part, low + high, f, np.array([flap * k for k in (1.15, 0.9, 0.7, 0.7, 0.7, 0.9, 1.0, 0.5)])))
+    return out + [button(part, at(0, 0.08, deep + 0.012), n, w * 0.17, stud, 0.008)]
+
+
+def bolt(part, a, b, r, seed, bends=4, wild=0.05, colour="#ffe27a"):
+    """A small piece of lightning."""
+    rng = np.random.default_rng(seed)
+    a, b = vec(*a), vec(*b)
+    d, x, y = frame(b - a, (0.3, 0.5, 0.8))
+    points = []
+    for i in range(bends + 1):
+        side = (-1) ** i * rng.uniform(0.6, 1.0) if 0 < i < bends else 0.0
+        points.append((*(a + (b - a) * i / bends + (x * side + y * rng.uniform(-0.5, 0.5) * (side != 0)) * wild), r * (1 - 0.8 * i / bends)))
+    v, f, t = rope(points, 3)
+    return Piece(part, v, f, mix(rgb("#fffbe0"), rgb(colour), t[:, None]), True)
+
+
+def lock(H, c, points, looks, part="hair", k=1.0, flat=0.5, up=None, sides=5):
+    """A strand of hair from flat faces; points in units of the head around c, looks = colours of root, middle, tip."""
+    middle = np.array(points[len(points) // 2][:3]) - c
+    v, f, t = rope([(*H.h(*p[:3]), p[3] * H.S) for p in points], sides, 1, flat, tuple(unit(middle)) if up is None else up, 0.5)
+    low, mid_, tip = looks
+    return Piece(part, v, f, np.where((t < 0.45)[:, None], mix(low, mid_, smooth(0.0, 0.45, t)[:, None]), mix(mid_, tip, smooth(0.45, 1.0, t)[:, None])) * k)
+
+
+def grin(H, s, wide, top, low, skew=0.0, teeth=7):
+    """Opens a smile in shape s and gives the teeth: top and low = heights of its edges in the middle; the corners go up by skew and 0.5 of the width."""
+    def edges(y):
+        t = np.clip(np.abs(y) / wide, 0, 1)
+        rise = 0.50 * wide * t ** 2 + skew * y / wide
+        meet = (1 - t ** 2.2)
+        mid_ = (top + low) / 2 + 0.25 * (top - low)
+        return mid_ + (top - mid_) * meet + rise, mid_ + (low - mid_) * meet + rise
+    front = H.front(s)
+    ys = np.linspace(-wide, wide, 13)
+    skin = np.array([front(float(y), float(sum(edges(y)) / 2)) for y in ys])
+    def f(p):
+        x, y, z = H.back(p)
+        up, lo = edges(y)
+        return np.maximum(np.maximum(z - up, lo - z), np.maximum(np.abs(y) - wide, np.interp(y, ys, skin) - 0.070 - x)) * H.S * 0.8
+    s.cut((f, vec(*H.h(0.1, -wide, low - 0.05)), vec(*H.h(0.5, wide, top + 0.15))), 0.003)
+    out = []
+    for z0, z1, n, dim in ((1.02, 0.42, teeth, 1.0), (0.38, -0.02, teeth - 1, 0.86)):  # the upper row and the lower one
+        cut = np.linspace(-0.93, 0.93, n + 1) * wide
+        v, faces, c = [], [], []
+        for i in range(n):
+            for k, (y, t) in enumerate(((cut[i], z0), (cut[i + 1], z0), (cut[i + 1], z1), (cut[i], z1))):
+                up, lo = edges(y)
+                y_ = y + (0.0025 if k in (0, 3) else -0.0025)
+                v.append(H.h(float(np.interp(y, ys, skin)) - 0.024 - (0.006 if dim < 1 else 0), y_, float(lo + (up - lo) * t)))
+            faces.append((4 * i, 4 * i + 3, 4 * i + 2, 4 * i + 1))
+            c.append(rgb("#fffaf0") * 1.12 * dim * (1.0 - 0.04 * (i % 2)))
+        out.append(Piece("teeth", v, faces, np.array(c)))
+    return out, edges
+
+
+def bones(arms, body, head, hip, knee, hang):
+    """Joints and parents of a hero on two legs: hip and knee = (x, y, z) of the left ones, hang = {name: place} of what hangs on the body."""
+    joints, parents = {"body": (0, 0, body), "head": head}, {"head": "body"}
+    for name, (a, e, _w) in arms.items():
+        joints["arm_" + name], joints["fore_" + name] = tuple(map(float, a)), tuple(map(float, e))
+        parents["arm_" + name], parents["fore_" + name] = "body", "arm_" + name
+    for name, s in (("l", 1), ("r", -1)):
+        joints["leg_" + name], joints["shin_" + name] = (hip[0], s * hip[1], hip[2]), (knee[0], s * knee[1], knee[2])
+        parents["leg_" + name], parents["shin_" + name] = "body", "leg_" + name
+    for name, at in hang.items():
+        joints[name], parents[name] = tuple(map(float, at)), "body"
+    return joints, parents
+
+
+def around(degrees, rx, ry, z):
+    return math.cos(math.radians(degrees)) * rx, math.sin(math.radians(degrees)) * ry, z

@@ -92,6 +92,7 @@ def cut_planes(shape, made, keep, mirrored, hidden, flat):
     bmesh.ops.dissolve_limit(b, angle_limit=math.radians(flat), verts=b.verts, edges=b.edges)
     b.verts.index_update()
     v, f = np.array([q.co for q in b.verts], F), [tuple(q.index for q in face.verts) for face in b.faces]
+    f = list({tuple(sorted(one)): one for one in f}.values())  # two sides of a thin flap may have become the same face
     b.free()
     bpy.data.objects.remove(o)
     return v, f
@@ -163,6 +164,11 @@ def planes(hero):
     whole = thing("skin", points, faces)
     mesh = whole.data
     assert len(mesh.polygons) == len(faces)
+    for part, a, b in parts:  # one bad face would shift the normals of all others
+        mine = [f for f in faces if a <= f[0] < b]
+        seen = [tuple(sorted(f)) for f in mine]
+        if len(set(seen)) < len(seen) or any(len(set(f)) < len(f) for f in mine):
+            say("BROKEN:", part, "has the same face twice")
     # soft shadows where faces are close to each other, and every plane a little different
     tree = BVHTree.FromPolygons(points.tolist(), faces)
     rng = np.random.default_rng(3)
@@ -188,6 +194,7 @@ def planes(hero):
     mesh.polygons.foreach_set("material_index", glows.astype(np.int32))
     # bones and weights
     joints, parents = G.skeleton()
+    size = getattr(G, "SIZE", 1.0)  # the whole hero a little bigger or smaller
     bones = bpy.data.armatures.new("bones")
     rig = bpy.data.objects.new("rig", bones)
     bpy.context.collection.objects.link(rig)
@@ -195,6 +202,7 @@ def planes(hero):
     bpy.ops.object.mode_set(mode="EDIT")
     for bone, at in joints.items():
         b = bones.edit_bones.new(bone)
+        at = [q * size for q in at]
         b.head, b.tail = at, (at[0], at[1], at[2] + 0.1)
     for child, parent in parents.items():
         bones.edit_bones[child].parent = bones.edit_bones[parent]
@@ -224,6 +232,8 @@ def planes(hero):
         meshes.append(bpy.context.object)
         meshes[1].name = "crystals"
     for o in meshes:
+        for v in o.data.vertices if size != 1.0 else ():
+            v.co *= size
         o.parent = rig
         o.modifiers.new("bones", "ARMATURE").object = rig
     select(*meshes, rig)
