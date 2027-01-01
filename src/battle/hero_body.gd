@@ -87,7 +87,7 @@ func _take_model(scene: PackedScene) -> void:
 	var made := scene.instantiate()
 	var rigs := made.find_children("*", "Skeleton3D", true, false)
 	if not rigs.is_empty():
-		_take_sculpture(made, rigs[0] as Skeleton3D, scene.resource_path.trim_suffix(".glb"))
+		_take_sculpture(made, rigs[0] as Skeleton3D)
 		return
 	var paint := _look(Color.WHITE)
 	paint.emission = Color.BLACK
@@ -96,12 +96,7 @@ func _take_model(scene: PackedScene) -> void:
 	_colors[-1] = Color.BLACK
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.vertex_color_use_as_albedo = true
-	glow.vertex_color_is_srgb = true
-	glow.albedo_color = Color(1.35, 1.2, 1.1)
-	glow.cull_mode = BaseMaterial3D.CULL_DISABLED  # wings too
+	var glow := _glowing()
 	var model := made
 	_tilt.add_child(model)
 	tall = 0.0
@@ -119,38 +114,36 @@ func _take_model(scene: PackedScene) -> void:
 			part.set_surface_override_material(i, glow if part.mesh.surface_get_material(i).resource_name == "glow" else paint)
 
 
-## One skin for the whole body, with textures next to the model.
-func _take_sculpture(model: Node, bones: Skeleton3D, path: String) -> void:
+static func _glowing() -> StandardMaterial3D:
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.vertex_color_use_as_albedo = true
+	glow.vertex_color_is_srgb = true
+	glow.albedo_color = Color(1.35, 1.2, 1.1)
+	glow.cull_mode = BaseMaterial3D.CULL_DISABLED  # wings too
+	return glow
+
+
+## One skin for the whole body, bent by bones.
+func _take_sculpture(model: Node, bones: Skeleton3D) -> void:
 	_tilt.add_child(model)
 	_bones = bones
-	var skin := _look(Color.WHITE, 1.3)
+	var skin := _look(Color.WHITE)
 	_colors[-1] = Color.BLACK
 	skin.emission = Color.BLACK
-	skin.emission_texture = load(path + "_glow.png")
-	skin.albedo_texture = load(path + "_color.png")
-	skin.normal_enabled = true
-	skin.normal_texture = load(path + "_normal.png")
-	skin.ao_enabled = true
-	skin.ao_light_affect = 0.35
-	for channel: Array in [["ao_texture", "ao_texture_channel", BaseMaterial3D.TEXTURE_CHANNEL_RED], ["roughness_texture", "roughness_texture_channel", BaseMaterial3D.TEXTURE_CHANNEL_GREEN],
-			["metallic_texture", "metallic_texture_channel", BaseMaterial3D.TEXTURE_CHANNEL_BLUE]]:
-		skin.set(channel[0], load(path + "_orm.png"))
-		skin.set(channel[1], channel[2])
-	skin.roughness = 1.0
-	skin.metallic_specular = 0.35
-	skin.albedo_color = Color(1.15, 1.15, 1.15)  # the arenas are dark and seen from far away
-	skin.metallic = 0.6
-	skin.rim_enabled = true
-	skin.rim = 0.2
-	skin.rim_tint = 0.4
+	skin.metallic_specular = 0.2
+	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_is_srgb = true
+	var glow := _glowing()
 	_crystal = ShaderMaterial.new()
 	_crystal.shader = preload("res://src/battle/fx/crystal.gdshader")
 	tall = 0.0
 	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var part := node as MeshInstance3D
-		var gems := part.mesh.surface_get_material(0).resource_name == "crystal"
-		part.set_surface_override_material(0, _crystal if gems else skin)
-		if not gems:
+		for k: int in part.mesh.get_surface_count():
+			part.set_surface_override_material(k, {"crystal": _crystal, "glow": glow}.get(part.mesh.surface_get_material(k).resource_name, skin) as Material)
+		if part.name == "skin":
 			tall = part.get_aabb().end.y + 0.35
 	for i: int in bones.get_bone_count():
 		var rest := bones.get_bone_global_rest(i)

@@ -5,6 +5,8 @@ from sculpt import F, Shape, ball, box, frame, line_distance, loft, mix, noise, 
 
 SKIN, PALE, DARK = rgb("#8d7d74"), rgb("#cfbeb0"), rgb("#4c403c")
 GOLD = rgb("#ffb52e")
+BELT = 0.0  # how much farther out the belts lie
+PLAIN = False  # only the big forms, for glimra_planes.py
 # the head is made in its own units: 1 = from chin to crown, 0 = between the eyes
 S, AT = 0.372, vec(0.034, 0, 1.812)
 
@@ -41,14 +43,16 @@ def head_shape():
         s.cut(hb((0.384, y * 0.020, -0.162), (0.024, 0.011, 0.010)), 0.006)
     # an open grin
     s.cut((mouth, vec(*h(0.1, -0.2, -0.45)), vec(*h(0.5, 0.2, -0.15))), 0.005)
-    base = head_front(s)
+    base, s.lips = head_front(s), []
     for line, r in ((upper, 0.0105), (lower, 0.0135)):
         pts = []
         for t in np.linspace(-1, 1, 13):
             y = t * WIDE
             z = line(y)
             pts.append((base(y, z + (0.012 if line is upper else -0.016)) + 0.006 - 0.012 * abs(t), y, z + (0.006 if line is upper else -0.006), r * (1 - 0.55 * abs(t) ** 2) * (1 - (0.25 * math.exp(-(t / 0.12) ** 2) if line is upper else 0))))
-        s.add(ht(pts, 2), 0.006)
+        s.lips.append(pts)
+        if not PLAIN:
+            s.add(ht(pts, 2), 0.006)
     # eyelids over the eyes
     for y in (1, -1):
         s.add((lids(y), vec(*h(0.1, y * 0.13 - 0.16, -0.12)), vec(*h(0.4, y * 0.13 + 0.16, 0.13))), 0.007)
@@ -286,7 +290,7 @@ def hairline(p):
 def head_parts():
     skin = head_shape()
     cracks = crack(skin, [(0.245, -0.02), (0.20, -0.14), (0.205, -0.30), (0.15, -0.42)], 2) + crack(skin, [(0.20, -0.14), (0.13, -0.10)], 4) + crack(skin, [(-0.05, 0.33), (-0.075, 0.22), (-0.03, 0.15)], 5) + crack(skin, [(0.10, -0.58), (0.05, -0.72), (0.08, -0.86), (0.02, -0.98)], 7)
-    skin.paint = skin_paint(cracks)
+    skin.paint, skin.cracks = skin_paint(cracks), cracks
     return [skin, eye_shape(), teeth_shape(), hair_shape(), feelers_shape()]
 
 
@@ -369,7 +373,7 @@ def arms_shape():
                 if i in (2, 4, 6):
                     cracks.append(np.array([p, p + (x * rng.uniform(-1, 1) + d * 0.6) * 0.022, p + (x * rng.uniform(-1, 1) + d) * 0.036]))
             cracks.append(np.array(line))
-    s.paint = skin_paint(cracks)
+    s.paint, s.cracks = skin_paint(cracks), cracks
     return s
 
 
@@ -447,7 +451,7 @@ def coat_shape():
         seams.append([(f(y * w, z), y * w, z) for z, w in zip(np.linspace(1.06, 1.48, 18), np.interp(np.linspace(0, 1, 18), [0, 0.3, 0.7, 1], [0.072, 0.060, 0.085, 0.135]))])
         a, e, w = ARMS["l" if y > 0 else "r"]
         seams.append([(*(a + vec(x, -y * 0.022 + y * 0.012 * zz, zz)),) for x, zz in [(0.066 * math.cos(t), 0.066 * math.sin(t)) for t in np.linspace(-1.6, 4.0, 20)]])
-    for line in seams:
+    for line in [] if PLAIN else seams:
         s.cut(tube([(*p, 0.0022) for p in line], 1), 0.004)
     s.paint = leather(seams)
     s.f = f
@@ -501,8 +505,8 @@ def weave(u, v):
 
 def belts_shape():
     s = Shape("belts", step=0.003)
-    s.add(band(WAIST, 0.030, lambda a: 1.062 - 0.012 * np.cos(a), 0.0135), 0.002)
-    s.add(band(WAIST, 0.031, lambda a: 0.985 - 0.040 * np.sin(a - 0.2), 0.0145), 0.002)
+    s.add(band(WAIST, 0.030 + BELT, lambda a: 1.062 - 0.012 * np.cos(a), 0.0135), 0.002)
+    s.add(band(WAIST, 0.031 + BELT, lambda a: 0.985 - 0.040 * np.sin(a - 0.2), 0.0145), 0.002)
     # the pouch on her right hip
     turn = frame((0.25, -0.05, -0.15), (0.15, -1, 0.05))
     s.add(box((0.055, -0.222, 0.925), (0.046, 0.055, 0.028), turn, 0.014), 0.004)
@@ -527,8 +531,8 @@ def metal_shape(coat):
         s.add(box(c, (size, size * 1.15, 0.0045), t, 0.004), 0)
         s.cut(box(c, (size * 0.62, size * 0.78, 0.02), t, 0.003), 0.001)
         s.add(tube([(*(c - t[1] * size), 0.0034), (*(c + t[1] * size * 0.9), 0.0026)], 1), 0.001)
-    buckle((0.162, 0.020, 1.048), (1, 0.12, 0.12), 0.026)
-    buckle((0.143, -0.115, 1.008), (0.75, -0.65, 0), 0.021)
+    buckle((0.162 + BELT, 0.020, 1.048), (1, 0.12, 0.12), 0.026)
+    buckle((0.143 + BELT * 0.75, -0.115 - BELT * 0.65, 1.008), (0.75, -0.65, 0), 0.021)
     for name in ("l", "r"):
         y = side_of(name) * 0.112
         for z, r, x in ((0.152, 0.064, -0.004), (0.290, 0.082, -0.012)):
@@ -667,7 +671,7 @@ def tails():
         for s in (0.30, 0.5, 0.70):
             c = mix(c, NIGHT, (0.7 * smooth(0.0016, 0.0006, np.abs(u - s)) * (back == 0))[:, None])
         return mix(c, c * 0.62, smooth(0.75, 1.0, v)[:, None] * 0.5)
-    return cloth(*flipped(sheet(f, 420, 200, 0.011)), colour, 0.5)
+    return f if PLAIN else cloth(*flipped(sheet(f, 420, 200, 0.011)), colour, 0.5)
 
 
 def collar():
@@ -722,7 +726,7 @@ def lapel(coat, s):
 def sash_tail():
     def f(u, v):
         w = 0.052 + 0.045 * v
-        x = 0.166 + 0.095 * v ** 1.2 + 0.022 * np.sin(v * 6.0 + u * 1.5) * v + 0.008 * np.sin(u * 9 + v * 5)
+        x = 0.166 + BELT + 0.095 * v ** 1.2 + 0.022 * np.sin(v * 6.0 + u * 1.5) * v + 0.008 * np.sin(u * 9 + v * 5)
         y = 0.050 + 0.135 * v + (u - 0.5) * w * 2 * 0.95 + 0.014 * np.sin(v * 7)
         z = 1.030 - 0.50 * v - 0.030 * (u - 0.5) + 0.010 * np.sin(u * 40) * smooth(0.97, 1, v)
         return np.stack([x, y, z], 1)
@@ -731,7 +735,7 @@ def sash_tail():
         c = mix(c, rgb("#ffd66a"), (weave(v * 0.5, u * 0.14) * 0.6)[:, None])
         edge = np.minimum(u, 1 - u)
         return mix(c, rgb("#7a4c10"), (0.7 * smooth(0.06, 0.03, edge) + 0.5 * smooth(0.95, 1, v) + 0.3 * back)[:, None].clip(0, 1))
-    return cloth(*sheet(f, 60, 220, 0.006), colour, 0.55)
+    return f if PLAIN else cloth(*sheet(f, 60, 220, 0.006), colour, 0.55)
 
 
 def straps():
@@ -743,7 +747,7 @@ def straps():
             drop = np.interp(v, [0, 0.5, 1], [1.586, 1.568, 1.530])
             x = -0.004 + (u - 0.5) * (0.060 + 0.018 * v) 
             return np.stack([x, y * s, drop - 1.9 * (u - 0.5) ** 2 * 0.06 - 0.010 * smooth(0.8, 1, v)], 1)
-        out.append(cloth(*(sheet if s < 0 else turned_sheet)(f, 40, 70, 0.011), rim_colour(0.07, 0.14), 0.45))
+        out.append(f if PLAIN else cloth(*(sheet if s < 0 else turned_sheet)(f, 40, 70, 0.011), rim_colour(0.07, 0.14), 0.45))
     return out
 
 
