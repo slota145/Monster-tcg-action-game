@@ -46,7 +46,7 @@ Zasady (propozycja):
 
 ## Kto jest kim
 
-Podział na rzadkości jest ustalony, pasywki to propozycje.
+Podział na rzadkości i nowa trójka są ustalone. Pasywki obecnej szóstki to propozycje.
 
 | Bohater | Żywioły | Rzadkość | Pasywka |
 |---|---|---|---|
@@ -56,13 +56,41 @@ Podział na rzadkości jest ustalony, pasywki to propozycje.
 | Perlok | woda | rzadka | nadmiar leczenia zamienia się w tarczę |
 | Lumoth | światło | rzadka | im dalej jest wróg, tym mocniej razi |
 | Ashorn | ogień + ciemność (Popiół) | epicka | raz na walkę wstaje z popiołów z resztką życia |
-| nowy | ziemia + woda (Natura) | rzadka | do wymyślenia |
-| nowy | ogień + powietrze (Grom) | epicka | do wymyślenia |
-| nowy | światło + ciemność (Zmierzch) | legendarna, pierwsza w grze | do wymyślenia |
+| **Velmo** | ciemność | rzadka | Kieszonkowiec (niżej) |
+| **Fulmi** | ogień + powietrze (Grom) | epicka | Paczka pod drzwi (niżej) |
+| **Kettlo** | ogień + woda (Para) | legendarna, pierwsza w grze | Zagotowało się! (niżej) |
 
 - Wybuch po trafieniu wroga stojącego w ogniu (dawny pomysł dla Ignika) czeka na rzadszego bohatera.
 - Później przydadzą się też zwykli bohaterowie dwukolorowi, żeby karty dwużywiołowe nie były tylko dla rzadkich.
-- Kolejność (propozycja): najpierw trójka nowych i pasywki obecnej szóstki, w drugiej fali Lawa, Lód i Kryształ.
+- Kolejność (propozycja): najpierw trójka nowych i pasywki obecnej szóstki, w drugiej fali Natura (dzika istota)
+  i Zmierzch (dziecko Lumeni i Umbrin, niechciane przez żadną stronę), potem Lawa, Lód i Kryształ.
+
+## Nowa trójka
+
+Zaakceptowana przez autora. Liczby to punkt wyjścia do testów balansu. Obrazki: `docs/NOWI_PROMPTY.md`.
+
+**Velmo** (`velmo`): Umbrin, handlarz sekretów w porcelanowej masce. Krąży blisko wroga i psuje mu plany.
+
+- Pasywka „Kieszonkowiec”: trafienie umiejętnością kradnie sekundę. Wróg czeka na swoją o 1 s dłużej, Velmo o 1 s krócej.
+- Karty: cztery obecne umiejętności ciemności i Zaćmienie, nowych nie trzeba.
+
+**Fulmi** (`fulmi`): goniec, dziecko Embari i Averi, rozwozi pioruny. Ciągły ruch i ustawianie wroga na linii.
+
+- Pasywka „Paczka pod drzwi”: po uniku zostaje iskrząca paczka (najwyżej dwie). Gdy Fulmi trafi umiejętnością,
+  prąd biegnie z paczek do wroga i razi wszystko po drodze.
+- Umiejętność „Ekspres” (`ekspres`): piorun przeskakuje przez paczki i może trafić zza skały.
+- Supermoc „Burza za pobraniem” (`burza_za_pobraniem`): seria piorunów goni wroga, każda paczka dokłada jeden.
+
+**Kettlo** (`kettlo`): poobijany czajnik z targu, który połknął echo; w środku siedzi olbrzym z pary.
+
+- Pasywka „Zagotowało się!”: zadawane i otrzymywane ciosy podnoszą ciśnienie. Przy pełnym na 6 s wychodzi olbrzym
+  z wielkimi pięściami, a wszystkie umiejętności są od razu gotowe. Jeden bohater, dwa ciała.
+- Wada: czajnik jest kruchy i powolny, a olbrzyma łatwo trafić. Olbrzym ma być groźny, nie słodki.
+- Umiejętność „Gwizdek” (`gwizdek`): chmura pary ukrywa Kettlo i parzy wroga.
+- Supermoc „Wrzątek” (`wrzatek`): para zalewa arenę, a z niej spadają pięści.
+- Rywal AI musi umieć uciekać przed olbrzymem i grać czajnikiem na przeczekanie.
+
+Karty Gromu i Pary muszą mieć sens także u innych bohaterów tej pary, czyli działać również bez paczek i bez olbrzyma.
 
 ## Rasy
 
@@ -86,5 +114,4 @@ Ustalone:
 | Światło | **Lumeni** | czułki i świecące znaki na skórze | uczeni, trochę przemądrzali |
 | Ciemność | **Umbrin** | wielkie oczy, maski, długie płaszcze | handlarze sekretów, mili, tylko nikt im nie wierzy |
 
-Nowa trójka: Grom to dziecko Embari i Averi (goniec, który rozwozi pioruny), Natura to dzika istota,
-Zmierzch to dziecko Lumeni i Umbrin, niechciane przez żadną stronę.
+Velmo to Umbrin, Fulmi to dziecko Embari i Averi, Kettlo nie należy do żadnej rasy.
