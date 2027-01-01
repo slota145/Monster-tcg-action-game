@@ -42,6 +42,7 @@ Pilnuje tego `tests/test_skills.gd`.
   Wernisaż to trzy barwne pasy po kolei i wspólny finał. Szpony snu są słabsze, gdy wróg zdąży spojrzeć za siebie. Najdłuższa noc zabiera wrogowi wzrok,
   ale przed każdym z trzech skoków błyskają oczy i widać pas na ziemi. Dubler to lustrzany sobowtór, który strzela sam, a rozbity karze tego, kto go rozbił.
   Bis! gra trzema lustrami to, co Mirello ostatnio ukradł.
+  Rubinowe nietoperze lecą łukami i zamykają się we wskazanym miejscu. Czerwony księżyc zamienia każdy cios w kroplę życia. Łap mnie! to skok poza zasięg, gdy Brumbo walczy sam.
 
 ## Zasady wspólne
 

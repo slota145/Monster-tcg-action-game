@@ -72,6 +72,9 @@ enum Trick {
 	CLAWS,     ## vanishes and strikes from behind; weaker when the enemy has turned around in time
 	NIGHT,     ## the enemy sees only what is near; three leaps out of the dark, each after a flash of the eyes
 	DOUBLE,    ## a copy of the hero in a mirror stays there and attacks; whoever breaks it gets the shards
+	BATS,      ## a swarm flies out in two arcs that close at the chosen spot; each one that bites brings health back
+	MOON,      ## for a while every hit gives a drop (Passives.RUBIES), and all of them fly to the hero
+	CATCH,     ## jumps up, out of reach; Brumbo charges alone, turns back and catches the hero
 	ENCORE,    ## three mirrors around the enemy play the last stolen role at once (Passives.ROLE), or only shine
 }
 
@@ -163,7 +166,7 @@ func multiplier(target: Array[Elements.Kind]) -> float:
 
 ## Does it land on a chosen spot (and not just fly in a direction)?
 func is_placed() -> bool:
-	return (kind in [Kind.BLAST, Kind.RAIN, Kind.BLINK] and trick != Trick.SWAP) or trick == Trick.STICK or across
+	return (kind in [Kind.BLAST, Kind.RAIN, Kind.BLINK] and trick != Trick.SWAP) or trick in [Trick.STICK, Trick.BATS] or across
 
 
 ## Does it work without aiming?

@@ -3,7 +3,7 @@ extends Node3D
 ## A hero moved in code: a model from tools/blender/make_planes.py, and the keeper from simple solids.
 ## Forward is +X. The parts called here: "body", "head", "arm_*", "leg_*", "spin"; models also have
 ## "fore_*" (elbows), "shin_*" (knees), "cloth_*" (loose cloth), "hair_*" (flames), "float_*" (hovering things),
-## "mirror_*" (mirrors of Mirello: face forward and grow when he has a role), "umbrella", "frog", "shards", "tail_*", "wing_*", "hang_*" (legs in the air), "claw_*" and "leg_<number>_*" (legs of a crab).
+## "brumbo" and "ray_*" (a beast under a rider, see _ride), "mirror_*" (mirrors of Mirello: face forward and grow when he has a role), "umbrella", "frog", "shards", "tail_*", "wing_*", "hang_*" (legs in the air), "claw_*" and "leg_<number>_*" (legs of a crab).
 
 const MODELS := "res://assets/models/heroes/%s.glb"
 
@@ -57,6 +57,13 @@ var _shell := Props.shell()
 ## Clothes of the keeper being built.
 var _coat: Color
 var _flame: Color
+
+## Trick.CATCH: the beast is gone, she turns over in the air by so much.
+var without_mount := false
+var spin := 0.0
+var _spun := false
+## Only this part of the model is seen, with all that hangs from it.
+var _only := ""
 
 
 func _init(hero: Heroes.Hero, coat := Color("#7a3f5c"), flame := Color("#ffc65a"), model := &"") -> void:
@@ -135,6 +142,52 @@ func _bend() -> void:
 		var up := _bones.get_bone_parent(i)
 		places.append((places[up] if up >= 0 else Transform3D.IDENTITY) * _follow[i].transform)
 		_bones.set_bone_global_pose(i, places[i] * _offsets[i])
+
+
+## A rider on a beast. Both float as one; her knees bend so that her feet stay on its back, her waist keeps the balance.
+func _ride() -> void:
+	var strike := sin(_swing * PI)
+	var awake := 1.0 - 0.9 * _down
+	var swim := _fire * 2.2 + _walk * 0.55
+	var roll := (0.045 * sin(_fire * 1.7) + 0.085 * _pace * sin(_walk * 0.5)) * awake
+	var pitch := (0.03 * sin(_fire * 1.3) + 0.05 * _pace + 0.05 * _pace * sin(_walk * 0.5 + 1.0) - 0.12 * strike) * awake
+	_tilt.rotation.z = 0.0
+	for part: String in _parts:  # the beast: a wave that goes from its head to its tail and to the ends of its fins
+		var side := 1.0 if part.ends_with("l") else -1.0
+		if part.begins_with("ray_tail"):
+			var at := part.unicode_at(part.length() - 1) - 48
+			_parts[part].rotation.z = sin(swim - 0.9 - at * 0.8) * (0.07 + 0.09 * _pace) * awake + strike * 0.10
+			_parts[part].rotation.y = sin(swim * 0.5 - at * 0.6) * 0.06 * awake
+		elif part.begins_with("ray_tip"):
+			_parts[part].rotation.x = -side * (sin(swim - 1.0) * (0.14 + 0.16 * _pace) + 0.25 * strike) * awake
+		elif part.begins_with("ray_"):
+			_parts[part].rotation.x = -side * (sin(swim) * (0.07 + 0.12 * _pace) + 0.04 + 0.15 * strike) * awake
+		elif part.begins_with("arm"):  # open to both sides, like on a rope; the right one is thrown forward with a blow
+			var lead := strike * (1.0 if side < 0.0 else 0.35)
+			_parts[part].rotation = Vector3(roll * 1.8 + side * (0.05 * sin(_fire * 1.9 + side) - 0.10 * _pace), side * 0.10 * sin(_fire * 1.4) + 0.45 * lead,
+				0.06 * sin(_fire * 2.3 + side) + 0.50 * lead + _lean.length() * 1.2)
+		elif part.begins_with("fore"):
+			_parts[part].rotation = Vector3(0.0, 0.0, 0.10 * sin(_fire * 2.3 + side - 0.7) - 0.25 * strike)
+	var mount := _parts["brumbo"]
+	var hover := (0.02 + 0.05 * _pace + 0.018 * sin(_fire * 1.8)) * (1.0 - _down)
+	mount.transform = Transform3D(Basis.from_euler(Vector3(roll, 0.0, pitch)), Vector3(0.0, mount.get_meta("rest") + hover, 0.0))
+	# she stands in the space of its back, lower when she goes fast or strikes
+	var rest := Vector3(0.0, _parts["body"].get_meta("rest") - mount.get_meta("rest"), 0.0)
+	var dip := Vector3(0.03 * strike - 0.02 * _pace, -(0.022 + 0.022 * sin(_fire * 1.8 - 0.8) + 0.035 * _pace * (1.0 + 0.5 * sin(_walk * 0.5)) + 0.05 * strike), 0.0)
+	_parts["body"].transform = mount.transform * Transform3D(Basis.IDENTITY, rest + dip)
+	_parts["waist"].rotation = Vector3(-roll * 1.5, 0.05 * sin(_fire * 1.4) + 0.12 * strike, -pitch * 1.1 - 0.05 * _pace - 0.12 * strike)
+	_parts["head"].rotation = Vector3(-roll * 0.5, 0.06 * sin(_fire * 0.9), 0.20 + 0.05 * _pace + 0.04 * sin(_fire * 1.9) + 0.15 * strike)  # chin up, she laughs at the storm
+	for side: String in ["l", "r"]:  # two bones from the hip to the same place on the back
+		var thigh := Vector2(_parts["shin_" + side].position.x, _parts["shin_" + side].position.y)
+		var calf := Vector2(_parts["foot_" + side].position.x, _parts["foot_" + side].position.y)
+		var way := thigh + calf - Vector2(dip.x, dip.y)
+		var far := minf(way.length(), thigh.length() + calf.length() - 0.001)
+		var up := way.angle() + acos(clampf((thigh.length_squared() + far * far - calf.length_squared()) / (2.0 * thigh.length() * far), -1.0, 1.0))
+		var down := (way - Vector2.from_angle(up) * thigh.length()).angle() - calf.angle()
+		up -= thigh.angle()
+		_parts["leg_" + side].rotation = Vector3(0.0, 0.0, up)
+		_parts["shin_" + side].rotation = Vector3(0.0, 0.0, down - up)
+		_parts["foot_" + side].rotation = Vector3(0.0, 0.0, -down)
 
 
 ## The player with their lantern.
@@ -292,8 +345,22 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 	if _shell.visible:
 		_shell.global_rotation = Vector3(0, sin(_walk * 0.6) * 0.15, 0)  # one half on each side, seen from the camera
 	_shield.scale = Vector3.ONE * (1.0 + sin(_walk * 1.7) * 0.03)
+	if _parts.has("brumbo"):
+		_ride()
+		if without_mount:
+			_parts["brumbo"].transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3.UP)
+	if _only:
+		_parts["body" if _only == "brumbo" else "brumbo"].transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3.UP * 0.4)
+	if spin != 0.0 or _spun:  # only after a somersault: the rest of the time _bend() holds _react
+		_spun = spin != 0.0
+		_react.rotation.z = spin
+		_react.position = Vector3(sin(spin), 1.0 - cos(spin), 0.0) * 1.1
 	_bend()
 	_shine()
+
+
+func show_only(part: String) -> void:
+	_only = part
 
 
 ## Lit up by a hit.

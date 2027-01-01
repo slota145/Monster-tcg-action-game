@@ -199,9 +199,13 @@ func _draw_creature(c: LandSim.Creature) -> void:
 					LandSim.Act.CHANGE: words = Lang.t("patrz uważnie…")
 					LandSim.Act.GUESS: words = Lang.t("no, który?")
 					LandSim.Act.END: words = Lang.t("brawo!") if sim.stage.picked == 0 else Lang.t("pudło!")
+			elif c.card == &"carmesine":
+				words = "" if c.running else Lang.t("zgaś to!") if sim.light_on and c.at.distance_to(sim.at) < LandSim.REACH + 2.0 else Lang.t("smacznego…") if c.at.distance_to(sim.at) < LandSim.TABLE else Lang.t("zapraszam…")
+			elif c.card == &"tidara":
+				words = Lang.t("gotowi?") if c.aiming > 0.0 else Lang.t("na falę!") if c.running and not sim.on_wake(sim.at) else Lang.t("juhu!") if c.running else Lang.t("kto szybszy?")
 			elif c.card in [&"zgliszcz", &"kettlo"]:
 				words = "" if c.willing else "?"
-	if words in ["!", Lang.t("zamknięte"), Lang.t("zaraz wykipi!"), Lang.t("błyśnij!")]:
+	if words in ["!", Lang.t("zamknięte"), Lang.t("zaraz wykipi!"), Lang.t("błyśnij!"), Lang.t("zgaś to!"), Lang.t("na falę!")]:
 		tint = UiTheme.RED
 	if words:
 		_words(UiTheme.TITLE_FONT, at + Vector2(-160, 9 if c.progress <= 0.0 else -34), words, 30, tint, 320.0)

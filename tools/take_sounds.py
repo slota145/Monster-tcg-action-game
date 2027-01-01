@@ -105,7 +105,7 @@ for e in ("fire", "water", "lumen", "air"):
     make("shot_" + e, 0.40, -27, L("shot_" + e, 1, THIN, 0.14, pitch=0.28 if e == "lumen" else 1.0), attack=0.002)
 for e in ("earth", "dark"):
     make("shot_" + e, 0.42, -26, L("swing_" + e, 1, THIN), attack=0.004)
-for hero in ("iskrak", "glazomir", "szkwalia", "perlosz", "switka", "zgliszcz", "velmo", "fulmi", "kettlo", "rootusk", "umbrelle", "basalda", "rimvald", "glimra", "tarkana", "sirrok", "ossandra", "benthra", "aurelin", "morvane", "mirello"):
+for hero in ("iskrak", "glazomir", "szkwalia", "perlosz", "switka", "zgliszcz", "velmo", "fulmi", "kettlo", "rootusk", "umbrelle", "basalda", "rimvald", "glimra", "tarkana", "sirrok", "ossandra", "benthra", "aurelin", "morvane", "mirello", "carmesine", "tidara"):
     make("hurt_" + hero, 0.60, -20, L("hurt_" + hero, 1, PLAIN if hero != "glazomir" else THIN, 0.30, hold=0.20), attack=0.004)
 # passives and unique cards (passives.gd)
 make("thunder", 0.90, -17, L("thunder", 1, FULL, 0.25, 2.2, hold=0.10), L("hit_none_2", 0.4, FULL, 0.05))
@@ -141,5 +141,12 @@ make("nightmare", 1.00, -17, L("nightmare", 1, FULL, 0.35, 2, hold=0.25), attack
 make("mirror_double", 1.10, -20, L("mirror_double", 1, PLAIN, 0.40, hold=0.35), attack=0.006)
 make("mirror_breaks", 1.00, -17, L("mirror_breaks", 1, FULL, 0.32, 2, hold=0.10), L("hit_none_2", 0.4, FULL, 0.05))
 make("role_taken", 0.60, -23, L("role_taken", 1, PLAIN, 0.28, hold=0.20), attack=0.004)
+make("ruby_bats", 1.10, -19, L("ruby_bats", 1, PLAIN, 0.40, hold=0.45), attack=0.006)
+make("ruby_falls", 0.60, -24, L("ruby_falls", 1, PLAIN, 0.28, hold=0.15), attack=0.003)
+make("ruby_taken", 0.70, -21, L("ruby_taken", 1, PLAIN, 0.30, hold=0.25), attack=0.006)
+make("red_moon", 2.20, -18, L("red_moon", 1, PLAIN, 0.70, hold=1.0), attack=0.02)
+make("wave_ride", 1.00, -20, L("wave_ride", 1, PLAIN, 0.38, hold=0.35), attack=0.01)
+make("brumbo_charge", 1.30, -17, L("brumbo_charge", 1, FULL, 0.45, hold=0.60), attack=0.006)
+make("tidara_jumps", 1.20, -19, L("tidara_jumps", 1, PLAIN, 0.40, hold=0.60), attack=0.006)
 make("mirrors_rise", 1.50, -18, L("mirrors_rise", 1, PLAIN, 0.50, hold=0.60), attack=0.01)
 make("bones_return", 0.80, -21, L("bones_return", 1, PLAIN, 0.30, hold=0.20), attack=0.004)

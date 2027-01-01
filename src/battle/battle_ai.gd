@@ -60,7 +60,7 @@ func step() -> void:
 	if me.tied_to >= 0 and _sim.ready(me, BattleSim.DODGE) and _dice.randf() < [0.004, 0.012, 0.035][_level]:
 		if _sim.cast(me, BattleSim.DODGE, me.at - _sim.fighters[me.tied_to].at):
 			return
-	if foe and _parcel(foe):
+	if foe and (_parcel(foe) or _ride(foe)):
 		return
 	if me.note:
 		_hold_note(foe)
@@ -97,6 +97,30 @@ func _parcel(foe: BattleSim.Fighter) -> bool:
 	return _sim.cast(me, BattleSim.DODGE, side if _sim.has_room(me.at + side * 3.5) else -side)
 
 
+## Passives.SURF: a wave towards the enemy when she wants to be closer, across when she is near.
+func _ride(foe: BattleSim.Fighter) -> bool:
+	if not me.has(Passives.Kind.SURF) or not _sim.ready(me, BattleSim.DODGE) or me.casting >= 0 or _sim.on_wave(me) or _dice.randf() > [0.003, 0.007, 0.014][_level]:
+		return false
+	var to := foe.at - me.at
+	if to.length() > 10.0:
+		return false
+	var way := to if to.length() > me.likes() + 2.5 and me.part() > 0.25 else to.orthogonal() * _side
+	return _sim.cast(me, BattleSim.DODGE, way if _sim.has_room(me.at + way.normalized() * 3.5) else -way)
+
+
+## Passives.RUBIES: takes a drop that is near; a rival who has understood them steps on one that is almost under their feet.
+func _rubies() -> Vector2:
+	var best := Vector2.ZERO
+	for ruby: BattleSim.Ruby in _sim.rubies:
+		var to := ruby.at - me.at
+		var mine := ruby.by == me.id
+		if ruby.flies or to.length() > (4.5 if mine else 2.6) or (mine and me.part() > 0.97) or not _knows(ruby.id, [0.55, 0.8, 0.95][_level] if mine else SEES_ZONE[_level] * 0.6):
+			continue
+		if best == Vector2.ZERO or to.length() < best.length():
+			best = to
+	return best.normalized() * 1.4
+
+
 func _walk(foe: BattleSim.Fighter) -> Vector2:
 	_side_left -= BattleSim.STEP
 	if _side_left <= 0.0:
@@ -131,7 +155,7 @@ func _walk(foe: BattleSim.Fighter) -> Vector2:
 		wish -= me.at.normalized() * 0.7
 	if me.has(Passives.Kind.ROCK) and _level != Level.EASY:
 		wish += _to_rock(foe)
-	return (wish + _ground()).limit_length(1.0)
+	return (wish + _ground() + _rubies()).limit_length(1.0)
 
 
 ## A rock that is near anyway is a good place for Passives.ROCK.
@@ -384,6 +408,8 @@ func _worth(skill: Skill, foe: BattleSim.Fighter, far: float) -> bool:
 				return true
 			if skill.trick == Skill.Trick.NIGHT:
 				return far < 9.0
+			if skill.trick == Skill.Trick.MOON:  # when there is something to heal, or the first blast hits
+				return far < 7.0 and (me.part() < 0.7 or far < skill.radius * 0.7)
 			if skill.trick == Skill.Trick.NOTE:
 				return far < skill.radius * (0.6 if foe.stun <= 0.0 and foe.slow <= 0.0 else 0.85)
 			if skill.trick == Skill.Trick.ZERO:

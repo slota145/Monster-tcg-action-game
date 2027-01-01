@@ -1,5 +1,5 @@
 class_name BattleView
-extends MirrorEffects
+extends RubyWaveEffects
 ## Shows a BattleSim: the arena, heroes, shots and effects, and the camera above. Never changes the fight.
 
 const TILT := deg_to_rad(56.0)
@@ -141,6 +141,8 @@ func show_state(delta: float, part: float, real := delta) -> void:
 	_show_crystals(sim.crystals, _time, _is_mine, delta)
 	_show_rays(sim.rays, _time, _is_mine)
 	_show_bones(sim.bones, _is_mine)
+	_show_rubies()
+	_show_waves()
 	for f: BattleSim.Fighter in sim.fighters:
 		var oil := sim.fighters.any(func(o: BattleSim.Fighter) -> bool: return o.team != f.team and o.has(Passives.Kind.OIL))
 		_show_run(f, bodies[f.id])
@@ -152,6 +154,8 @@ func show_state(delta: float, part: float, real := delta) -> void:
 		_show_chain(f, bodies)
 		_show_song_and_fear(f, bodies[f.id])
 		_show_place(f)
+		_show_moon(f, bodies[f.id], delta)
+		_show_jump(f, bodies[f.id])
 		_show_passives(f, bodies[f.id], oil, f.has(Passives.Kind.ROCK) and sim.near_rock(f))
 	_flash.light_energy = maxf(0.0, _flash.light_energy - real * 30.0)
 	_shake = maxf(0.0, _shake - real * 2.6)
@@ -266,6 +270,9 @@ func show_aim(skill: Skill, aim: Vector2) -> void:
 			look.set_shader_parameter("shape", 1)
 			look.set_shader_parameter("half_angle", deg_to_rad(skill.spread * 0.5))
 			quad.size = Vector2.ONE * skill.reach * 2.0
+		Skill.Kind.SHOT when skill.trick == Skill.Trick.BATS:  # where the two arcs meet
+			quad.size = Vector2.ONE * 2.6
+			at += way * clampf(aim.length(), 3.0, skill.reach)
 		Skill.Kind.SHOT when skill.count > 1:
 			look.set_shader_parameter("shape", 1)
 			look.set_shader_parameter("half_angle", deg_to_rad(skill.spread * 0.5) + 0.06)
@@ -389,6 +396,19 @@ func handle(event: Dictionary) -> void:
 		"mirrors":
 			_ring(to_3d(event["at"], 0.1), SILVER, BattleSim.MIRRORS_FAR, 0.5)
 			shake(0.3)
+		"ruby":
+			_chunks(to_3d(event["from"], 1.1), RUBY, 8, 4.0, 0.4, 0.12, Vector3.ZERO, Bits.Kind.SLIVER)
+		"ruby_taken":
+			_ruby_taken(event["at"], bodies[event["who"]])
+		"ruby_lost":
+			_ruby_lost(event["at"])
+		"jump_off":
+			_jumps_off(sim.fighters[event["who"]].at)
+		"caught":
+			_caught(event["at"])
+			shake(0.3)
+		"wave":
+			_bits(WATER, to_3d(sim.fighters[event["who"]].at, 0.3), 14, 6.0, 0.5, 0.11)
 		"mirror_plays":
 			_mirror_plays(event)
 		"note_breaks":

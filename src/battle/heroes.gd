@@ -41,7 +41,7 @@ class Hero:
 const LEVEL_HEALTH := 0.02
 const LEVEL_POWER := 0.0125
 
-const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"velmo", &"fulmi", &"kettlo", &"rootusk", &"umbrelle", &"basalda", &"rimvald", &"glimra", &"tarkana", &"sirrok", &"ossandra", &"benthra", &"aurelin", &"morvane", &"mirello"]
+const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"velmo", &"fulmi", &"kettlo", &"rootusk", &"umbrelle", &"basalda", &"rimvald", &"glimra", &"tarkana", &"sirrok", &"ossandra", &"benthra", &"aurelin", &"morvane", &"mirello", &"carmesine", &"tidara"]
 ## Live in the valley and can be scanned; the others only pass through (src/land/strangers.gd).
 const WILD: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"rootusk"]
 
@@ -176,3 +176,9 @@ static func _make_all() -> void:
 	_add(&"mirello", "Mirello", "Aktor z płynnego lustra. Zagra Twoją rolę lepiej niż Ty i jeszcze się za Ciebie ukłoni.", [e.WATER, e.LIGHT], r.LEGENDARY, p.ROLE, 2120.0, 5.2, 5.4,
 		[&"dubler", &"promien_switu", &"gejzer", &"bis"],
 		{"title": "Zajączek", "about": "Szybki odblask z lustra", "kind": k.SHOT, "damage": 46.0, "cooldown": 0.47, "windup": 0.06, "reach": 7.5, "speed": 19.0, "radius": 0.36})
+	_add(&"carmesine", "Carmesine", "Nudzi się od trzystu lat. Zaprasza na kolację i nie mówi, kto jest w menu.", [e.DARK], r.EPIC, p.RUBIES, 2100.0, 5.1, 4.0,
+		[&"rubinowe_nietoperze", &"kolec_nocy", &"krok_w_cien", &"czerwony_ksiezyc"],
+		{"title": "Rubinowy kolec", "about": "Szybki, ostry klejnot", "kind": k.SHOT, "damage": 43.0, "cooldown": 0.52, "windup": 0.07, "reach": 6.6, "speed": 18.0, "radius": 0.36})
+	_add(&"tidara", "Tidara", "Im większy sztorm, tym głośniej się śmieje. Brumbo też, tylko ma więcej zębów.", [e.WATER], r.RARE, p.SURF, 2560.0, 5.5, 2.3,
+		[&"lap_mnie", &"harpun_fali", &"gejzer", &"wielka_fala"],
+		{"title": "Plask!", "about": "Brumbo wali płetwą", "kind": k.SLASH, "damage": 67.0, "cooldown": 0.58, "windup": 0.1, "reach": 3.1, "spread": 125.0})

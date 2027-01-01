@@ -383,6 +383,15 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 		if OS.has_environment("ROLE"):
 			sim.call("_steal", foe, Cards.get_card(StringName(OS.get_environment("ROLE"))).skill)
 		times = [s.windup + 0.35, end - 0.05, end + 0.12, end + 0.4]
+	if s.trick == Skill.Trick.BATS:
+		me.health *= 0.5
+		times = [s.windup + 0.22, s.windup + 0.45, s.windup + 0.62, s.windup + 0.95]
+	if s.trick == Skill.Trick.MOON:
+		foe.at = me.at + Vector2(3.6, 0.4)
+		me.health *= 0.5
+		times = [s.windup + 0.35, end + 0.08, end + 0.75, end + 1.4]
+	if s.trick == Skill.Trick.CATCH:
+		times = [s.windup + 0.12, s.windup + 0.3, s.windup + 0.5, s.windup + 0.72]
 	if s.trick == Skill.Trick.EXPRESS:
 		times = [0.05, end + 0.04, end + 0.15, end + 0.35]
 	if s.trick in [Skill.Trick.BILL, Skill.Trick.FISTS]:
@@ -413,6 +422,8 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 				me.move = Vector2(-0.35, 1.0) if now < 0.75 else Vector2.ZERO
 			if s.trick == Skill.Trick.DOUBLE and now > 1.9 and not sim.helpers.is_empty():  # somebody breaks it
 				sim.call("_hurt_double", sim.helpers[-1], foe, 9.0)
+			if s.trick == Skill.Trick.MOON and now > end + 0.3 and sim.ready(me, 0):
+				sim.cast(me, 0, foe.at - me.at)
 			if s.trick == Skill.Trick.TRAP and now > 0.7:
 				foe.move = Vector2(0, 1)
 			sim.step()
@@ -503,6 +514,21 @@ func _land(land: Node, shot: String) -> void:
 			sim.light(sim.stage.act == LandSim.Act.GUESS)
 			sim.stage.lit = 2
 			sim.stage.held = 0.1
+		elif id == &"carmesine":
+			sim.light(false)
+			sim.at = c.at + Vector2(-1.7, 1.0)
+			c.turn = 0.4
+			c.progress = 0.5
+			c.row = 1
+		elif id == &"tidara":
+			sim.light(false)
+			sim.at = c.at + Vector2(-2.5, 1.0)
+			sim.before = sim.at
+			for i: int in 150:
+				if not sim.wake.is_empty():
+					var w := sim.wake[maxi(0, sim.wake.size() - 5)]
+					sim.move = (Vector2(w.x, w.y) - sim.at).normalized()
+				sim.step()
 		elif id == &"morvane":
 			sim.facing = sim.beam
 		elif id == &"rimvald":

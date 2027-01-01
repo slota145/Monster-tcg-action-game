@@ -33,7 +33,7 @@ class Card:
 ## What the second part of a skill is called.
 const EXTRA_NAMES: Dictionary[Skill.Trick, String] = {Skill.Trick.STICK: "Wybuch", Skill.Trick.SHELL: "Odłamki", Skill.Trick.SHATTER: "Kawałek skały",
 	Skill.Trick.RETURN: "Powrót", Skill.Trick.FINALE: "Finał", Skill.Trick.ANSWER: "Perła", Skill.Trick.CARRY: "O ścianę", Skill.Trick.SWARM: "Rozbłysk",
-	Skill.Trick.LIFE_BALL: "Oddaje Ci", Skill.Trick.RING: "Za przekroczenie", Skill.Trick.WATCH: "Za ukradzioną sekundę", Skill.Trick.EXPRESS: "Za paczkę", Skill.Trick.CROWN: "Iskra", Skill.Trick.PAL: "Skok głazu",
+	Skill.Trick.LIFE_BALL: "Oddaje Ci", Skill.Trick.BATS: "Każdy oddaje Ci", Skill.Trick.CATCH: "W drodze powrotnej", Skill.Trick.RING: "Za przekroczenie", Skill.Trick.WATCH: "Za ukradzioną sekundę", Skill.Trick.EXPRESS: "Za paczkę", Skill.Trick.CROWN: "Iskra", Skill.Trick.PAL: "Skok głazu",
 	Skill.Trick.PINCH: "Leczy Cię o", Skill.Trick.FOREST: "Żar co pół sekundy", Skill.Trick.FURROW: "Korzenie", Skill.Trick.SWAP: "Wybuch ciemności", Skill.Trick.LADLE: "Stopiona skała", Skill.Trick.MASTERPIECE: "Gdy pęka", Skill.Trick.NONE: "Drugi błysk",
 	Skill.Trick.NOTE: "Krótka nuta", Skill.Trick.VERNISSAGE: "Finał", Skill.Trick.CLAWS: "Gdy wróg patrzy", Skill.Trick.DOUBLE: "Odłamki"}
 
@@ -102,6 +102,8 @@ static func details(card: Card, level := 1) -> String:
 		facts.append(Lang.t("Leczy %d") % roundi(s.heal))
 	if s.drain > 0.0:
 		facts.append(Lang.t("Oddaje Ci %d%% obrażeń") % roundi(s.drain * 100.0))
+	if s.trick == Skill.Trick.MOON:
+		facts.append(Lang.t("Księżyc świeci %s s") % _seconds(s.lasts))
 	if s.stun > 0.0:
 		facts.append(Lang.t("Ogłusza %s s") % _seconds(s.stun))
 	if s.root > 0.0:
@@ -267,6 +269,12 @@ static func _skills() -> void:
 	_only_for(&"mirello", &"dubler", e.LIGHT)
 	_ultimate(&"bis", e.LIGHT, r.LEGENDARY, "Bis!", "Trzy lustra stają wokół wroga i naraz grają ostatnią rolę, którą mu skradłeś. Jeśli jeszcze żadnej nie masz, tylko błyskają, słabiej.", {"kind": k.BLAST, "trick": t.ENCORE, "damage": 72.0, "windup": 0.3, "reach": 9.0, "radius": 3.0, "delay": 0.7})
 	_only_for(&"mirello", &"bis", e.WATER)
+	_skill(&"rubinowe_nietoperze", e.DARK, r.EPIC, "Rubinowe nietoperze", "Stado leci dwoma łukami i zamyka się tam, gdzie wskażesz. Każdy nietoperz, który ugryzie, wraca do Ciebie ze zdrowiem.", {"kind": k.SHOT, "trick": t.BATS, "damage": 24.0, "extra": 9.0, "cooldown": 7.0, "windup": 0.12, "reach": 8.5, "speed": 15.0, "radius": 0.4, "count": 6, "spread": 130.0})
+	_only_for(&"carmesine", &"rubinowe_nietoperze")
+	_ultimate(&"czerwony_ksiezyc", e.DARK, r.EPIC, "Czerwony księżyc", "Wschodzi krwawy księżyc. Póki świeci, każdy Twój cios wybija z wroga kroplę życia, a wszystkie krople same lecą do Ciebie.", {"kind": k.NOVA, "trick": t.MOON, "damage": 210.0, "windup": 0.35, "radius": 4.6, "delay": 0.5, "slow": 1.2, "lasts": 7.0})
+	_only_for(&"carmesine", &"czerwony_ksiezyc")
+	_skill(&"lap_mnie", e.WATER, r.RARE, "Łap mnie!", "Wyskakujesz w górę i nikt Cię nie dosięgnie, a Brumbo taranuje wroga sam. Potem zawraca, trafia jeszcze raz i łapie Cię na grzbiet.", {"kind": k.SHOT, "trick": t.CATCH, "damage": 98.0, "extra": 56.0, "cooldown": 7.0, "windup": 0.1, "reach": 7.5, "speed": 17.0, "radius": 0.95, "knock": 7.0})
+	_only_for(&"tidara", &"lap_mnie")
 	# weapons
 	_add(&"widly_mgiel", Type.WEAPON, r.RARE, [e.NONE], "Widły mgieł", "Strzelcy wypuszczają dwa słabsze pociski naraz. Walczący z bliska sięgają dalej.").weapon = {"twin": true}
 	_add(&"mlot_dzwonnika", Type.WEAPON, r.RARE, [e.NONE], "Młot dzwonnika", "Atak podstawowy jest wolniejszy, ale mocny i odpycha.").weapon = {"damage": 1.48, "cooldown": 1.5, "knock": 5.0}

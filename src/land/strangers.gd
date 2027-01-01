@@ -4,13 +4,13 @@ extends RefCounted
 ## All but Kettlo come by chance, and he only after enough of his hot tracks were found on earlier trips.
 ## In the save: "strangers" = {"waited": trips without any of them, "tracks": found, "luck": seed of the next trip}.
 
-const IDS: Array[StringName] = [&"velmo", &"fulmi", &"kettlo", &"umbrelle", &"basalda", &"rimvald", &"glimra", &"tarkana", &"sirrok", &"ossandra", &"benthra", &"aurelin", &"morvane", &"mirello"]
+const IDS: Array[StringName] = [&"velmo", &"fulmi", &"kettlo", &"umbrelle", &"basalda", &"rimvald", &"glimra", &"tarkana", &"sirrok", &"ossandra", &"benthra", &"aurelin", &"morvane", &"mirello", &"carmesine", &"tidara"]
 ## Those who come by chance.
-const BY_CHANCE: Array[StringName] = [&"velmo", &"fulmi", &"umbrelle", &"basalda", &"rimvald", &"glimra", &"tarkana", &"sirrok", &"ossandra", &"benthra", &"aurelin", &"morvane", &"mirello"]
+const BY_CHANCE: Array[StringName] = [&"velmo", &"fulmi", &"umbrelle", &"basalda", &"rimvald", &"glimra", &"tarkana", &"sirrok", &"ossandra", &"benthra", &"aurelin", &"morvane", &"mirello", &"carmesine", &"tidara"]
 ## The first trips belong to those who live here.
 const FROM_TRIP := 2
 ## Chance that somebody comes, more for every trip without anybody.
-const CHANCE := 0.85
+const CHANCE := 0.92
 const CHANCE_MORE := 0.3
 ## Tracks that lead to Kettlo: the first time, and for each next echo. One lies in the valley on a trip.
 const TRACKS := 5
@@ -77,7 +77,7 @@ static func who(game: Dictionary) -> StringName:
 	for id: StringName in BY_CHANCE:
 		if not finished(game, id):
 			ids.append(id)
-			weights.append((1.0 if Collection.owns(game, id) else 7.0) * (1.5 if id == &"velmo" else 1.0))
+			weights.append((1.0 if Collection.owns(game, id) else 14.0) * (1.5 if id == &"velmo" else 1.0))
 	return ids[dice.rand_weighted(weights)] if not ids.is_empty() else &""
 
 
@@ -125,7 +125,7 @@ static func rumour(game: Dictionary) -> String:
 		return Lang.t("„Znowu parujące ślady! Masz już %d z %d. Jeszcze trochę i go znajdziesz.”") % [tracks(game), tracks_needed(game)]
 	if not finished(game, &"kettlo"):
 		return Lang.t("„Ślady są już wszystkie. On tam siedzi i kipi ze złości. Idźcie we troje!”")
-	var turn := int(game.get("trips", 0)) % 10
+	var turn := int(game.get("trips", 0)) % 12
 	if not finished(game, &"basalda") and turn == 0:
 		return Lang.t("„W dolinie pachnie dymem i gorącym kamieniem. Basalda gotuje dla kolosów, tylko ogień jej gaśnie. Nie wejdź jej w szkodę.”")
 	if not finished(game, &"rimvald") and turn == 1:
@@ -146,6 +146,10 @@ static func rumour(game: Dictionary) -> String:
 		return Lang.t("„W dolinie zrobiło się jakoś ciemniej. Jeśli poczujesz na karku czyjś wzrok, to Morvane. Odwróć się i świeć!”")
 	if not finished(game, &"mirello") and turn == 9:
 		return Lang.t("„W dolinie teatr! Jeden aktor, trzy role i wszystkie główne. Patrz Mirello na ręce, a najlepiej patrz, który to on.”")
+	if not finished(game, &"carmesine") and turn == 10:
+		return Lang.t("„Dama w czerni zaprasza na kolację w dolinie. Przyjdź bez światła. I zjedz coś przedtem, na wszelki wypadek.”")
+	if not finished(game, &"tidara") and turn == 11:
+		return Lang.t("„Coś wielkiego i zębatego pływa po dolinie, a na tym ktoś stoi i się śmieje! Tidara szuka kogoś do wyścigu.”")
 	if not finished(game, &"umbrelle") and (Collection.owns(game, &"fulmi") or int(game.get("trips", 0)) % 2 == 1):
 		return Lang.t("„Chodzi tam taka z parasolem, choć nie pada. A jej cień chodzi sobie obok i stroi miny!”")
 	if not finished(game, &"fulmi"):

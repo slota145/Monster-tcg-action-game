@@ -106,6 +106,11 @@ const DOUBLE_SLIPS_TIME := 1.3
 const MIRRORS := 3
 const MIRRORS_FAR := 3.1
 const ENCORE := 0.8
+## Trick.CATCH: how fast she drifts in the air, and when she falls even if nobody comes.
+const AIR_PACE := 0.9
+const AIR_MOST := 1.6
+## Trick.BATS: how far they still fly after the arcs have met.
+const BATS_ON := 1.8
 ## In a bush you are seen only from this close, or while attacking.
 const BUSH_SIGHT := 2.6
 
@@ -239,6 +244,13 @@ class Fighter:
 	var role: Skill
 	var playing: Skill
 	var last_role: Skill
+	## Trick.MOON: how long it still shines. Passives.RUBIES: when a blow can give a drop again.
+	var moon := 0.0
+	var ruby_wait := 0.0
+	## Trick.CATCH: is in the air for so long at most, and which shot is Brumbo.
+	var air := 0.0
+	var air_total := 0.0
+	var brumbo := -1
 
 	func alive() -> bool:
 		return health > 0.0
@@ -293,6 +305,8 @@ class Shot:
 	## It went through a crystal (Passives.SPLIT): only once.
 	var split := false
 	var slammed: Array[int] = []
+	## Trick.BATS: radians a second.
+	var curve := 0.0
 
 
 class Zone:
@@ -384,6 +398,33 @@ class Bone:
 	var left := 0.0
 
 
+## Passives.RUBIES: a drop of life; `from` = where it was knocked out.
+class Ruby:
+	extends RefCounted
+	var id := 0
+	var by := 0
+	var at := Vector2.ZERO
+	var before := Vector2.ZERO
+	var from := Vector2.ZERO
+	var age := 0.0
+	var left := 0.0
+	var flies := false
+
+
+## Passives.SURF: a wave on the ground, from `at` along `way`.
+class Wave:
+	extends RefCounted
+	var id := 0
+	var by := 0
+	var at := Vector2.ZERO
+	var way := Vector2.RIGHT
+	var long := 0.0
+	var left := 0.0
+
+	func holds(spot: Vector2) -> bool:
+		return Geometry2D.get_closest_point_to_segment(spot, at, at + way * long).distance_to(spot) < Passives.WAVE_WIDE
+
+
 ## Passives.SPLIT: a crystal that waits for light.
 class Crystal:
 	extends RefCounted
@@ -459,6 +500,8 @@ var helpers: Array[Helper] = []
 var crystals: Array[Crystal] = []
 var rays: Array[Ray] = []
 var bones: Array[Bone] = []
+var rubies: Array[Ruby] = []
+var waves: Array[Wave] = []
 ## x, y = middle, z = radius
 var bushes: Array[Vector3] = []
 var events: Array[Dictionary] = []
@@ -560,7 +603,7 @@ func ready(f: Fighter, slot: int) -> bool:
 func cast(f: Fighter, slot: int, aim: Vector2) -> bool:
 	if over or not f.alive():
 		return false
-	var busy := f.stun > 0.0 or f.rush_left > 0.0 or (f.casting >= 0 and (slot != DODGE or f.casting == 4)) or f.dive > 0.0 or (f.dare > 0.0 and slot != DODGE) or ((f.note != null or f.flee > 0.0) and slot != DODGE) or f.gone()
+	var busy := f.stun > 0.0 or f.rush_left > 0.0 or (f.casting >= 0 and (slot != DODGE or f.casting == 4)) or f.dive > 0.0 or (f.dare > 0.0 and slot != DODGE) or ((f.note != null or f.flee > 0.0) and slot != DODGE) or f.gone() or f.air > 0.0
 	if busy or not ready(f, slot):
 		if f.waits[slot] <= BUFFER and (slot != 4 or f.charge >= FULL) and (slot != ROLE or f.role != null):
 			f.next_slot = slot
@@ -582,6 +625,8 @@ func cast(f: Fighter, slot: int, aim: Vector2) -> bool:
 		f.root = 0.0
 		if f.has(Passives.Kind.PARCELS):
 			_leave_parcel(f)
+		if f.has(Passives.Kind.SURF):
+			_leave_wave(f)
 		if f.has(Passives.Kind.CRUMBLE):
 			f.crumble = DODGE_TIME + Passives.CRUMBLE_TIME
 		f.dare = 0.0
@@ -633,6 +678,8 @@ func step() -> void:
 	for helper: Helper in helpers.duplicate():
 		_step_helper(helper)
 	_step_crystals()
+	_step_rubies()
+	_step_waves()
 	for bone: Bone in bones.duplicate():
 		bone.left -= STEP
 		if bone.left <= 0.0 or not fighters[bone.by].alive():
@@ -701,6 +748,11 @@ func _step_fighter(f: Fighter) -> void:
 		return
 	if f.night_skill:
 		_step_night(f)
+	f.moon = maxf(0.0, f.moon - STEP)
+	f.ruby_wait = maxf(0.0, f.ruby_wait - STEP)
+	if f.air > 0.0:
+		_step_air(f)
+		return
 	if f.dive > 0.0:  # under the ground nothing stops him
 		f.dive -= STEP
 		f.at = f.dive_from.lerp(f.dive_to, clampf(1.0 - f.dive / f.dive_total, 0.0, 1.0))
@@ -747,7 +799,7 @@ func _step_fighter(f: Fighter) -> void:
 		if f.flee > 0.0:
 			f.flee -= STEP
 			way = (f.at - fighters[f.flee_from].at).normalized()
-		var pace := f.hero.speed * (0.6 if f.slow > 0.0 else 1.0) * (0.45 if f.casting >= 0 else 1.0) * (f.haste if f.shield > 0.0 else 1.0) * (f.quick if f.quick_left > 0.0 else 1.0) * (Passives.GIANT_PACE if f.giant > 0.0 else 1.0) * (1.0 - ZERO_MOST * f.chill) * (ICE_SKATES if ice < 0 else 1.0) * (0.45 if f.dare > 0.0 else 1.0) * (NOTE_PACE if f.note else 1.0) * (1.25 if f.night_skill else 1.0)
+		var pace := f.hero.speed * (0.6 if f.slow > 0.0 else 1.0) * (0.45 if f.casting >= 0 else 1.0) * (f.haste if f.shield > 0.0 else 1.0) * (f.quick if f.quick_left > 0.0 else 1.0) * (Passives.WAVE_PACE if on_wave(f) else 1.0) * (Passives.GIANT_PACE if f.giant > 0.0 else 1.0) * (1.0 - ZERO_MOST * f.chill) * (ICE_SKATES if ice < 0 else 1.0) * (0.45 if f.dare > 0.0 else 1.0) * (NOTE_PACE if f.note else 1.0) * (1.25 if f.night_skill else 1.0)
 		if f.root > 0.0:
 			pace = 0.0
 		f.glide = f.glide.move_toward(way * pace, ICE_GRIP * STEP) if f.sliding else way * pace
@@ -854,7 +906,7 @@ func _keep_in(f: Fighter) -> void:
 func _part_bodies() -> void:
 	for a: Fighter in fighters:
 		for b: Fighter in fighters:
-			if a.id >= b.id or not a.alive() or not b.alive() or a.rush_left > 0.0 or b.rush_left > 0.0 or a.dive > 0.0 or b.dive > 0.0 or a.gone() or b.gone():
+			if a.id >= b.id or not a.alive() or not b.alive() or a.rush_left > 0.0 or b.rush_left > 0.0 or a.dive > 0.0 or b.dive > 0.0 or a.gone() or b.gone() or a.air > 0.0 or b.air > 0.0:
 				continue
 			var away := b.at - a.at
 			var over_by := BODY * 2.0 - away.length()
@@ -882,6 +934,12 @@ func _release(f: Fighter, skill: Skill, quiet := false) -> void:
 		Skill.Trick.DOUBLE:
 			_leave_double(f, skill)
 			return
+		Skill.Trick.CATCH:
+			_jump_off(f, skill, way)
+			return
+		Skill.Trick.MOON:
+			f.moon = skill.delay + skill.lasts
+			_tell("moon", {"who": f.id, "seconds": f.moon})
 		Skill.Trick.ENCORE:
 			_mirrors(f, skill)
 			return
@@ -1067,6 +1125,13 @@ func _shoot(f: Fighter, skill: Skill, way: Vector2) -> void:
 			Skill.Trick.STICK:
 				shot.left = clampf(f.aim.length(), 2.5, skill.reach)
 				shot.blast_hit = hit
+			Skill.Trick.BATS:
+				var far := clampf(f.aim.length(), 3.0, skill.reach)
+				if absf(turn) > 0.05:
+					var round_ := far * 0.5 / sin(absf(turn))
+					shot.curve = -signf(turn) * skill.speed / round_
+					far = 2.0 * round_ * absf(turn)
+				shot.left = far + BATS_ON
 			Skill.Trick.SWARM:
 				shot.wait = 0.35 + i * 0.22
 				shot.turn = i * TAU / skill.count
@@ -1285,6 +1350,8 @@ func _step_shot(shot: Shot) -> void:
 		var foe := nearest_seen(by)
 		if foe:
 			shot.way = shot.way.rotated(clampf(shot.way.angle_to(foe.at - shot.at), -shot.homing * STEP, shot.homing * STEP))
+	elif shot.curve:
+		shot.way = shot.way.rotated(shot.curve * STEP)
 	shot.at += shot.way * far
 	shot.left -= far
 	if shot.gift > 0.0:
@@ -1315,18 +1382,18 @@ func _step_shot(shot: Shot) -> void:
 					o.push = (by.at - o.at).normalized() * sqrt(80.0 * maxf(0.0, by.at.distance_to(o.at) - BODY * 2.0 - 0.3))
 				if skill.trick == Skill.Trick.DANCE:
 					_tie(o, by, skill)
-				if skill.trick == Skill.Trick.LIFE_BALL:
+				if skill.trick in [Skill.Trick.LIFE_BALL, Skill.Trick.BATS]:
 					var ball := _shot(by, skill, o.at, -shot.way)
 					ball.back = true
 					ball.gift = skill.extra
-				if skill.trick not in [Skill.Trick.CARRY, Skill.Trick.RETURN] and not skill.ultimate:
+				if skill.trick not in [Skill.Trick.CARRY, Skill.Trick.RETURN, Skill.Trick.CATCH] and not skill.ultimate:
 					_end_shot(shot, true)
 					return
 		for double: Helper in doubles(by):  # the mirror stands in the way
 			if -double.id not in shot.hit and Geometry2D.get_closest_point_to_segment(double.at, shot.before, shot.at).distance_to(double.at) < shot.radius + DOUBLE_BODY:
 				shot.hit.append(-double.id)
 				_hurt_double(double, by, skill.damage * shot.power)
-				if skill.trick not in [Skill.Trick.CARRY, Skill.Trick.RETURN] and not skill.ultimate:
+				if skill.trick not in [Skill.Trick.CARRY, Skill.Trick.RETURN, Skill.Trick.CATCH] and not skill.ultimate:
 					_end_shot(shot, true)
 					return
 	if skill.pool > 0.0 and shot.at.distance_to(by.at) > 1.0 and shot.age - shot.tick > skill.pool_radius * 1.2 / skill.speed:
@@ -1343,7 +1410,7 @@ func _step_shot(shot: Shot) -> void:
 				by.rush_speed = 24.0
 				by.rush_left = maxf(0.05, (rock.at.distance_to(by.at) - rock.radius - BODY) / 24.0)
 				by.safe = maxf(by.safe, by.rush_left)
-			if skill.trick == Skill.Trick.RETURN:
+			if skill.trick in [Skill.Trick.RETURN, Skill.Trick.CATCH]:
 				_turn_back(shot)
 				return
 			_end_shot(shot, true)
@@ -1351,7 +1418,7 @@ func _step_shot(shot: Shot) -> void:
 	if shot.back:
 		return
 	if shot.left <= 0.0 or absf(shot.at.x) > HALF.x or absf(shot.at.y) > HALF.y:
-		if skill.trick == Skill.Trick.RETURN:
+		if skill.trick in [Skill.Trick.RETURN, Skill.Trick.CATCH]:
 			_turn_back(shot)
 		else:
 			_end_shot(shot, false)
@@ -1747,6 +1814,9 @@ func _hurt(o: Fighter, by: Fighter, skill: Skill, way: Vector2, power := 1.0, pl
 		_cheer(by)
 	if by.has(Passives.Kind.LEFTOVERS) and not plain and by.alive():
 		_call_bones(by, o)
+	if by.moon > 0.0 and by.has(Passives.Kind.RUBIES) and by.alive() and by.ruby_wait <= 0.0:
+		by.ruby_wait = Passives.RUBY_GAP
+		_bleed(by, o)
 	if skill.drain > 0.0 and by.alive():
 		_heal(by, (amount - taken) * skill.drain)
 	_lose(o, amount - taken - _freeze(o, amount - taken))
@@ -1894,6 +1964,9 @@ func _passive_hit(by: Fighter, o: Fighter, skill: Skill) -> void:
 		Passives.Kind.COLOURS:
 			if skill.trick != Skill.Trick.VERNISSAGE:
 				_colour_hits(by, o, skill.tint, Passives.GREEN_HEALS)
+		Passives.Kind.RUBIES:
+			if by.moon <= 0.0:
+				_bleed(by, o)
 		Passives.Kind.SPLIT:  # between them, where the next shot will fly
 			var to := by.at - o.at
 			_plant(by, o.at + to.normalized() * minf(2.4, to.length() * 0.5), 3)
@@ -2836,3 +2909,116 @@ func _tell(what: String, data: Dictionary) -> void:
 func _id() -> int:
 	_next_id += 1
 	return _next_id
+
+
+# --- Carmesine: drops of life (Passives.RUBIES); the bats and the moon are in _shoot() and _release()
+
+func my_rubies(f: Fighter) -> Array[Ruby]:
+	return rubies.filter(func(ruby: Ruby) -> bool: return ruby.by == f.id)
+
+
+## A drop falls beside the enemy, where both can reach it.
+func _bleed(by: Fighter, o: Fighter) -> void:
+	var mine := my_rubies(by)
+	if mine.size() >= Passives.RUBY_MOST and by.moon <= 0.0:
+		rubies.erase(mine[0])
+	var ruby := Ruby.new()
+	ruby.id = _id()
+	ruby.by = by.id
+	ruby.from = o.at
+	var back := (by.at - o.at).normalized() if by.at.distance_to(o.at) > 0.1 else Vector2.RIGHT
+	var side := 1.0 if _dice.randf() < 0.5 else -1.0
+	ruby.at = o.at + back * 1.6
+	for turn: float in [0.9, -0.9, 1.5, -1.5, 0.3]:
+		var spot := o.at + back.rotated(turn * side + _dice.randf_range(-0.25, 0.25)) * 2.1
+		if has_room(spot):
+			ruby.at = spot
+			break
+	ruby.before = ruby.at
+	ruby.left = Passives.RUBY_TIME
+	rubies.append(ruby)
+	_tell("ruby", {"at": ruby.at, "from": o.at})
+
+
+func _step_rubies() -> void:
+	for ruby: Ruby in rubies.duplicate():
+		var by := fighters[ruby.by]
+		ruby.before = ruby.at
+		ruby.age += STEP
+		ruby.left -= STEP
+		if ruby.left <= 0.0 or not by.alive():
+			rubies.erase(ruby)
+			continue
+		if ruby.age < Passives.RUBY_FALLS:
+			continue
+		ruby.flies = ruby.flies or by.moon > 0.0
+		if ruby.flies:
+			ruby.left = maxf(ruby.left, 0.5)
+			ruby.at = ruby.at.move_toward(by.at, Passives.RUBY_FLIES * STEP)
+		if ruby.at.distance_to(by.at) < Passives.RUBY_NEAR and not by.gone():
+			rubies.erase(ruby)
+			_tell("ruby_taken", {"who": by.id, "at": ruby.at})
+			_heal(by, Passives.RUBY_HEALS * (1.0 + Heroes.LEVEL_POWER * (by.hero.level - 1)))
+			continue
+		if ruby.flies or ruby.age < Passives.RUBY_SAFE:
+			continue
+		if rivals(by).any(func(o: Fighter) -> bool: return o.at.distance_to(ruby.at) < Passives.RUBY_TRAMPLED and o.dive <= 0.0 and o.air <= 0.0):
+			rubies.erase(ruby)
+			_tell("ruby_lost", {"at": ruby.at})
+
+
+# --- Tidara: waves (Passives.SURF) and the jump (Trick.CATCH)
+
+func on_wave(f: Fighter) -> bool:
+	return f.has(Passives.Kind.SURF) and waves.any(func(wave: Wave) -> bool: return wave.by == f.id and wave.holds(f.at))
+
+
+func _leave_wave(f: Fighter) -> void:
+	var mine := waves.filter(func(wave: Wave) -> bool: return wave.by == f.id)
+	if mine.size() >= Passives.WAVES:
+		waves.erase(mine[0])
+	var wave := Wave.new()
+	wave.id = _id()
+	wave.by = f.id
+	wave.at = f.at
+	wave.way = f.aim.normalized()
+	wave.long = Passives.WAVE_LONG
+	wave.left = Passives.WAVE_TIME
+	waves.append(wave)
+	_tell("wave", {"who": f.id})
+
+
+func _step_waves() -> void:
+	for wave: Wave in waves.duplicate():
+		wave.left -= STEP
+		if wave.left <= 0.0 or not fighters[wave.by].alive():
+			waves.erase(wave)
+			continue
+		for o: Fighter in rivals(fighters[wave.by]):
+			if wave.holds(o.at) and o.safe <= 0.0 and o.dive <= 0.0:
+				o.at += wave.way * Passives.WAVE_CARRIES * STEP
+				_keep_in(o)
+
+
+func _jump_off(f: Fighter, skill: Skill, way: Vector2) -> void:
+	f.air = AIR_MOST
+	f.air_total = skill.reach / skill.speed * 2.0
+	f.brumbo = _shot(f, skill, f.at + way * BODY, way).id
+	f.push = Vector2.ZERO
+	f.root = 0.0
+	f.safe = maxf(f.safe, STEP * 2.0)
+	_tell("jump_off", {"who": f.id})
+
+
+## Nobody reaches her there; she drifts where she wants and comes down on his back.
+func _step_air(f: Fighter) -> void:
+	f.air -= STEP
+	f.safe = maxf(f.safe, STEP * 2.0)
+	f.at += f.move.limit_length(1.0) * f.hero.speed * AIR_PACE * STEP
+	if f.move.length() > 0.1:
+		f.facing = f.move.normalized()
+	_keep_in(f)
+	if f.air <= 0.0 or not shots.any(func(shot: Shot) -> bool: return shot.id == f.brumbo):
+		f.air = 0.0
+		f.brumbo = -1
+		_tell("caught", {"who": f.id, "at": f.at})

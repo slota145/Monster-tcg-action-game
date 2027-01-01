@@ -174,6 +174,39 @@ func step() -> bool:
 			else:
 				_walk(one)
 			return true
+		&"carmesine":  # waits for a gap between the bats, sees it late; now and then forgets the lantern
+			_sim.light(far < 7.0 and far > 5.5 and _careless > 0.4)
+			if _target.running or far < 1.9:
+				_sim.move = Vector2.ZERO
+			elif far > LandSim.BATS_FAR + 1.6:
+				_walk(to)
+			else:
+				var bat := INF
+				for i: int in LandSim.BATS:  # where they were a moment ago, and the gap comes after one has passed
+					bat = minf(bat, fposmod(_target.turn - LATE * LandSim.BATS_PACE[mini(2, _target.row)] + i * TAU / LandSim.BATS - (-to).angle(), TAU))
+				_side = 1.0
+				if far < LandSim.BATS_FAR - 0.6 or (bat > 0.75 and bat < 1.55) or _wait > 0.0:
+					_wait = 0.9 if _wait <= 0.0 else _wait - LandSim.STEP
+					_sim.move = to.normalized()
+				else:
+					_sim.move = Vector2.ZERO
+			return true
+		&"tidara":  # to where the wave was seen a moment ago
+			_sim.light(false)
+			if _sim.wake.is_empty():
+				_wait = _dice.randf_range(0.2, 0.6)
+				if far > 4.0:
+					_walk(to)
+				else:
+					_sim.move = Vector2.ZERO
+				return true
+			_wait -= LandSim.STEP
+			if _wait > 0.0:
+				_sim.move = Vector2.ZERO
+				return true
+			var seen_wave := _sim.wake[maxi(0, _sim.wake.size() - 6)]
+			_walk((Vector2(seen_wave.x, seen_wave.y) - _sim.at).rotated(_dice.randf_range(-0.5, 0.5)))
+			return true
 		&"morvane":  # turns to the eyes, a little late
 			if _target.running:
 				_wait = _dice.randf_range(0.3, 0.9)

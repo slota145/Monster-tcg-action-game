@@ -43,7 +43,7 @@ const NEEDS: Dictionary[StringName, float] = {
 	&"velmo": 5.5, &"fulmi": 3.5, &"kettlo": 4.0, &"rootusk": 5.0, &"umbrelle": 4.5,
 	&"basalda": 6.0, &"rimvald": 5.0, &"glimra": 3.5,
 	&"sirrok": 4.8, &"tarkana": 3.0, &"ossandra": 3.0,
-	&"benthra": 3.0, &"aurelin": 3.3, &"morvane": 4.6, &"mirello": 3.0,
+	&"benthra": 3.0, &"aurelin": 3.3, &"morvane": 4.6, &"mirello": 3.0, &"carmesine": 9.0, &"tidara": 14.0,
 }
 const HINTS: Dictionary[StringName, String] = {
 	&"iskrak": "Lubi się bawić w berka: goni tego, kto ucieka. Odejdź od niego, a potem stań i zaświeć.",
@@ -66,6 +66,8 @@ const HINTS: Dictionary[StringName, String] = {
 	&"aurelin": "Maluje trzema kolorami. Przejdź przez zasłonę w kolorze, o który prosi, i oświetl go zabarwioną latarnią.",
 	&"morvane": "Skrada się w ciemności i boi się światła. Szukaj jego oczu, odwróć się do niego i świeć, zanim podejdzie.",
 	&"mirello": "Gra w trzy lustra: najpierw się ukłoni, potem zamieni miejscami z odbiciami. Nie spuszczaj go z oka i zaświeć na prawdziwego. Trzy razy.",
+	&"carmesine": "Zaprasza na kolację, ale tylko po ciemku. Zgaś latarnię, przejdź między nietoperzami i zostań przy niej. Światło ją przegoni.",
+	&"tidara": "Ściga się z każdym! Gdy ruszy, wskocz na falę za Brumbo i trzymaj się jej, a poniesie Cię tak szybko jak ich.",
 	&"kettlo": "Legenda doliny. Ma dużo zdrowia, więc walczy z nim cała drużyna, bohater po bohaterze.",
 }
 const WISP_NEEDS := 2.6
@@ -142,6 +144,22 @@ const CHANGES: Array[int] = [3, 4, 5]
 const CHANGE_TIME: Array[float] = [0.85, 0.72, 0.6]
 const BOWS := 1.5
 const ANSWER := 0.9
+## Carmesine: how far her bats circle and how fast (faster with every course), how near one bites, how near her the
+## table is, and how long she is only a swarm before she sits down elsewhere.
+const BATS := 3
+const BATS_FAR := 3.4
+const BATS_PACE: Array[float] = [0.75, 0.95, 1.15]
+const BITES := 0.8
+const TABLE := 2.5
+const SWARM := 1.3
+## Tidara: how long she waits for a start, how fast she goes, how long her wave lasts and how near it carries, how much
+## faster the keeper is on it, and how long they may be off it before the race is lost.
+const READY := 1.6
+const RACES := 6.6
+const WAKE_LASTS := 2.1
+const WAKE_WIDE := 1.5
+const WAKE_PACE := 1.45
+const PATIENT := 4.0
 const PARCELS := 3
 const DELIVERY := 40.0
 
@@ -292,6 +310,8 @@ var baits: Array[Bait] = []
 var floes: Array[Floe] = []
 ## Only when Mirello is here.
 var stage: Stage
+## The wave behind Tidara: x, y = where, z = how long it still lasts.
+var wake: Array[Vector3] = []
 ## Only when Glimra is here.
 var prisms: Array[Prism] = []
 ## x, y = middle, z = radius
@@ -312,7 +332,7 @@ func _init(heroes: Array[StringName], wisps: Array[StringName], random_seed := 0
 	_dice.seed = random_seed if random_seed else randi()
 	_build()
 	for id: StringName in heroes:
-		_creature(id, PLACES[id] if PLACES.has(id) else Vector2(POND.x, POND.y) if id in [&"rimvald", &"benthra"] else _clearing() if id in [&"glimra", &"ossandra", &"tarkana", &"aurelin", &"mirello"] else _free_spot(15.0))
+		_creature(id, PLACES[id] if PLACES.has(id) else Vector2(POND.x, POND.y) if id in [&"rimvald", &"benthra"] else _clearing() if id in [&"glimra", &"ossandra", &"tarkana", &"aurelin", &"mirello", &"carmesine"] else _free_spot(15.0))
 		if id == &"fulmi":
 			_lose_parcels()
 		elif id == &"rimvald":
@@ -764,6 +784,117 @@ func _into_smoke(c: Creature) -> void:
 
 
 ## Nineteen floes: one in the middle and two rings.
+## Where her bats are now.
+func bats(c: Creature) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for i: int in BATS:
+		out.append(c.at + Vector2.from_angle(c.turn + i * TAU / BATS) * BATS_FAR)
+	return out
+
+
+## The only one who does not want light: dinner is in the dark, behind a ring of bats. Three courses, each at another table.
+func _carmesine(c: Creature) -> void:
+	c.pace = 0.0
+	c.goal = c.at
+	c.rest = maxf(0.0, c.rest - STEP)
+	if c.running:
+		if c.left <= 0.0:
+			c.running = false
+			_tell("sits_down", {"at": c.at})
+		return
+	c.turn += STEP * BATS_PACE[mini(c.row, 2)]
+	c.facing = (at - c.at).normalized() if at.distance_to(c.at) > 0.1 else c.facing
+	if c.lit:
+		_tell("too_bright", {"at": c.at})
+		c.progress = maxf(c.row / 3.0, c.progress - 0.15)
+		_as_bats(c)
+		return
+	if at.distance_to(c.at) < TABLE + 1.6 and c.rest <= 0.0:
+		for bat: Vector2 in bats(c):
+			if bat.distance_to(at) < BITES:
+				c.rest = 1.2
+				push = (at - c.at).normalized() * 13.0
+				c.progress = maxf(c.row / 3.0, c.progress - 0.06)
+				_tell("bitten", {"at": at})
+				return
+	if at.distance_to(c.at) < TABLE and not light_on and c.rest <= 0.0:
+		c.progress += STEP / NEEDS[c.card]
+		if c.progress >= 1.0:
+			_won(c)
+		elif c.progress >= (c.row + 1) / 3.0:
+			c.row += 1
+			_tell("course", {"at": c.at, "count": c.row})
+			_as_bats(c)
+
+
+func _as_bats(c: Creature) -> void:
+	c.running = true
+	c.left = SWARM
+	for i: int in 60:
+		var spot := keep_in(c.at + Vector2.from_angle(_dice.randf() * TAU) * _dice.randf_range(7.0, 9.0), BATS_FAR * 0.5, false)
+		if spot.distance_to(at) > 6.0 and absf(spot.x) < HALF.x - 3.0 and absf(spot.y) < HALF.y - 3.0 and spot.distance_to(Vector2(POND.x, POND.y)) > POND.z and (rocks + trees).all(func(o: Vector3) -> bool: return spot.distance_to(Vector2(o.x, o.y)) > o.z + 2.2):
+			c.at = spot
+			break
+	c.home = c.at
+
+
+func on_wake(spot: Vector2) -> bool:
+	return wake.any(func(w: Vector3) -> bool: return Vector2(w.x, w.y).distance_to(spot) < WAKE_WIDE)
+
+
+## A race: who stays on the wave behind her is as fast as she is.
+func _tidara(c: Creature) -> void:
+	for i: int in range(wake.size() - 1, -1, -1):
+		wake[i].z -= STEP
+		if wake[i].z <= 0.0:
+			wake.remove_at(i)
+	var far := at.distance_to(c.at)
+	c.goal = c.at
+	c.pace = 0.0
+	if not c.running:
+		if c.aiming > 0.0:
+			c.aiming -= STEP
+			if c.aiming <= 0.0:
+				c.running = true
+				c.rest = 0.0
+				c.goal_way = (c.at - at).normalized().rotated(_dice.randf_range(-0.7, 0.7))
+				_tell("race", {"at": c.at})
+		elif far < 5.5 and c.left <= 0.0:
+			c.aiming = READY
+			_tell("ready", {"at": c.at})
+		return
+	# wide turns, and away from the edges, rocks and trees
+	c.turn += STEP * _dice.randf_range(0.5, 1.5)
+	var wish := c.goal_way.rotated(sin(c.turn * 1.3) * 1.1)
+	var edge := (c.at / HALF).abs()
+	if maxf(edge.x, edge.y) > 0.7:
+		wish += (-c.at / HALF) * 3.0 * (maxf(edge.x, edge.y) - 0.5)
+	for list: Array[Vector3] in [rocks, trees]:
+		for o: Vector3 in list:
+			var off := c.at - Vector2(o.x, o.y)
+			if off.length() < o.z + 3.2 and off.dot(c.goal_way) < 0.0:
+				wish += off.normalized() * 1.6 * (o.z + 3.2 - off.length())
+	c.goal_way = Vector2.from_angle(rotate_toward(c.goal_way.angle(), wish.angle(), 2.1 * STEP))
+	c.goal = c.at + c.goal_way
+	c.pace = RACES * (1.0 if far < 6.0 else 0.8)  # she likes company
+	if wake.is_empty() or Vector2(wake[-1].x, wake[-1].y).distance_to(c.at) > 0.5:
+		wake.append(Vector3(c.at.x, c.at.y, WAKE_LASTS))
+	if on_wake(at):
+		if c.rest > 0.4:
+			_tell("on_wave", {"at": at})
+		c.rest = 0.0
+		c.progress += STEP / NEEDS[c.card]
+		if c.progress >= 1.0:
+			_won(c)
+	else:
+		c.rest += STEP
+		if c.rest > PATIENT:
+			c.running = false
+			c.left = 1.5
+			c.progress = maxf(0.0, c.progress - 0.25)
+			_tell("race_lost", {"at": c.at})
+
+
 func _freeze_pond() -> void:
 	var middle := Vector2(POND.x, POND.y)
 	for ring: int in 3:
@@ -842,6 +973,8 @@ func _step_keeper() -> void:
 	var pace := minf(move.length(), 1.0) * SPEED
 	if quiet:
 		pace = minf(pace, QUIET_SPEED)
+	if on_wake(at):
+		pace *= WAKE_PACE
 	if pace > 0.2:
 		facing = move.normalized()
 	at = keep_in(at + (move.normalized() * pace + push) * STEP, BODY, true)
@@ -993,7 +1126,7 @@ func open(c: Creature) -> bool:
 		return shines_on(c.shade)
 	if c.card == &"glimra":
 		return c.colours >= PRISMS
-	if c.card in [&"tarkana", &"ossandra", &"benthra", &"aurelin", &"mirello"]:  # light alone is not what they came for
+	if c.card in [&"tarkana", &"ossandra", &"benthra", &"aurelin", &"mirello", &"carmesine", &"tidara"]:  # light alone is not what they came for
 		return false
 	if c.card == &"rimvald":
 		return at.distance_to(c.at) < ICE_NEAR
@@ -1018,7 +1151,7 @@ func keep_in(spot: Vector2, body: float, bodies: bool) -> Vector2:
 					spot = mask + off.normalized() * (body + 0.7)
 		for c: Creature in creatures:
 			var off := spot - c.at
-			if c.here() and not c.wisp and not (c.card in [&"sirrok", &"morvane"] and c.running) and off.length() < body + 0.7 and off.length() > 0.01:
+			if c.here() and not c.wisp and not (c.card in [&"sirrok", &"morvane", &"carmesine", &"tidara"] and c.running) and off.length() < body + 0.7 and off.length() > 0.01:
 				spot = c.at + off.normalized() * (body + 0.7)
 	return spot.clamp(-HALF, HALF)
 
@@ -1059,6 +1192,8 @@ func _step_creature(c: Creature) -> void:
 			&"aurelin": _aurelin(c)
 			&"morvane": _morvane(c)
 			&"mirello": _mirello(c)
+			&"carmesine": _carmesine(c)
+			&"tidara": _tidara(c)
 	var to := c.goal - c.at
 	if to.length() > 0.1 and c.pace > 0.0:
 		var flies := c.wisp or c.card == &"switka"
@@ -1071,7 +1206,7 @@ func _step_creature(c: Creature) -> void:
 		c.progress += STEP / (WISP_NEEDS if c.wisp else NEEDS[c.card])
 		if c.progress >= 1.0:
 			_won(c)
-	elif c.card not in [&"perlosz", &"sirrok", &"tarkana", &"ossandra", &"benthra", &"aurelin", &"morvane", &"mirello"]:
+	elif c.card not in [&"perlosz", &"sirrok", &"tarkana", &"ossandra", &"benthra", &"aurelin", &"morvane", &"mirello", &"carmesine", &"tidara"]:
 		c.progress = maxf(0.0, c.progress - 0.05 * STEP)
 
 
@@ -1088,6 +1223,8 @@ func _won(c: Creature) -> void:
 		tint = -1
 	elif c.card == &"mirello":
 		stage = null
+	elif c.card == &"tidara":
+		wake.clear()
 	_tell("scanned", {"who": c.id, "card": c.card, "at": c.at})
 
 

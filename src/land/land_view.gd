@@ -48,6 +48,9 @@ var _plain_light := Color.BLACK
 ## The reflections of Mirello.
 var _masks: Array[HeroBody] = []
 var _ask_mark: MeshInstance3D
+## Of Carmesine, and the wave behind Tidara.
+var _bats: Array[Node3D] = []
+var _wake: Array[MeshInstance3D] = []
 ## How dark Morvane makes it, 0-1.
 var _gloom := 0.0
 ## Of Ossandra: the next step.
@@ -127,6 +130,7 @@ func show_state(delta: float, part: float) -> void:
 		_masks.clear()
 		_ask_mark.visible = false
 	_show_gloom(delta)
+	_show_wake()
 	for tree: MeshInstance3D in _trees:  # a tree in front of the keeper bows
 		var off := Vector2(tree.position.x, tree.position.z) - spot
 		var low := absf(off.x) < 1.9 and off.y > 0.2 and off.y < 4.4
@@ -177,6 +181,9 @@ func _show_creature(c: LandSim.Creature, delta: float, part: float) -> void:
 			_show_note(c)
 		elif c.card == &"mirello":
 			_show_stage(node as HeroBody, delta, part)
+		elif c.card == &"carmesine":
+			node.visible = not c.running
+			_show_table(c, delta)
 		elif c.card == &"morvane":
 			node.visible = not c.running
 			(node as HeroBody).fade(0.0 if c.lit else 0.45)
@@ -187,7 +194,7 @@ func _show_creature(c: LandSim.Creature, delta: float, part: float) -> void:
 			small = Vector3(1.0, 0.9 + sin(_time * 14.0) * 0.05, 1.0)
 		node.scale = node.scale.lerp(small, 1.0 - exp(-10.0 * delta))
 	var sign_mark := _signs[c.id]
-	sign_mark.visible = not (c.card in [&"sirrok", &"morvane"] and c.running)
+	sign_mark.visible = not (c.card in [&"sirrok", &"morvane", &"carmesine"] and c.running)
 	sign_mark.position = to_3d(c.at if c.card != &"mirello" else sim.stage.middle, 0.05)
 	var look := sign_mark.material_override as ShaderMaterial
 	look.set_shader_parameter("fill", c.progress)
@@ -271,6 +278,64 @@ func _body_of(card: StringName) -> Node3D:
 		if c.card == card:
 			return bodies[c.id]
 	return null
+
+
+## Her bats: a ring around the table, or a swarm that flies to the next one.
+func _show_table(c: LandSim.Creature, delta: float) -> void:
+	if _bats.is_empty():
+		for i: int in LandSim.BATS:
+			var one := RubyWaveEffects.bat(1.35)
+			var mark := _mark(LandSim.BITES, RubyWaveEffects.RUBY, 0)
+			mark.name = "mark"
+			mark.scale = Vector3.ONE / 1.35
+			one.add_child(mark)
+			add_child(one)
+			_bats.append(one)
+			one.position = to_3d(c.at, 1.4)
+		var light := OmniLight3D.new()
+		light.light_color = Color("#ff3a50")
+		light.omni_range = 6.5
+		light.light_energy = 2.4
+		light.position.y = 2.2
+		bodies[c.id].add_child(light)
+		var table := _mark(LandSim.TABLE, Color("#ff9aa8"), 0)
+		table.position.y = 0.06
+		bodies[c.id].add_child(table)
+	var spots := sim.bats(c)
+	for i: int in _bats.size():
+		var high := 1.1 + 0.15 * sin(_time * 6.0 + i * 2.0) + (1.4 if c.running else 0.0)
+		var spot := to_3d(spots[i] if not c.running else c.at + Vector2.from_angle(_time * 5.0 + i * TAU / 3.0) * 0.9, high)
+		var was := _bats[i].position
+		_bats[i].position = was.lerp(spot, 1.0 - exp(-(5.0 if c.running else 16.0) * delta))
+		var way := _bats[i].position - was
+		if Vector2(way.x, way.z).length() > 0.001:
+			_bats[i].rotation.y = -Vector2(way.x, way.z).angle()
+		RubyWaveEffects.flap(_bats[i], _time + i)
+		(_bats[i].get_node("mark") as Node3D).global_position.y = 0.06
+		_bats[i].get_node("mark").set("visible", not c.running)
+
+
+func _show_wake() -> void:
+	while _wake.size() < sim.wake.size():
+		var mark := MeshInstance3D.new()
+		var plate := HeroBody._cone(LandSim.WAKE_WIDE, LandSim.WAKE_WIDE * 0.9, 0.03, 12)
+		mark.mesh = plate
+		var look := _glow(RubyWaveEffects.CURL, 1.0)
+		look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mark.material_override = look
+		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mark)
+		_wake.append(mark)
+	for i: int in _wake.size():
+		_wake[i].visible = i < sim.wake.size()
+		if _wake[i].visible:
+			var w := sim.wake[i]
+			_wake[i].position = to_3d(Vector2(w.x, w.y), 0.05 + 0.0015 * (i % 8))
+			_wake[i].scale = Vector3.ONE * (0.75 + 0.25 * minf(1.0, w.z))
+			(_wake[i].material_override as StandardMaterial3D).albedo_color.a = 0.16 * minf(1.0, w.z * 1.5)
+	if not sim.wake.is_empty() and int(_time * 60.0) % 3 == 0:
+		var w := sim.wake[-1]
+		_chunks(to_3d(Vector2(w.x, w.y), 0.2), RubyWaveEffects.FOAM, 7, 5.0, 0.6, 0.12, Vector3.ZERO, Bits.Kind.DROP)
 
 
 ## A ring as wide as her note was long; the light fills it.
@@ -677,6 +742,17 @@ func handle(event: Dictionary) -> void:
 		"only_glass":
 			_glass(to_3d(event["at"], 1.0))
 			_chunks(to_3d(event["real"], 1.8), Color("#ffd873"), 12, 3.0, 0.6, 0.14, Vector3.UP, Bits.Kind.STAR)
+		"bitten":
+			_ring(to_3d(event["at"], 0.3), RubyWaveEffects.RUBY, 2.0, 0.3)
+			_chunks(to_3d(event["at"], 1.0), RubyWaveEffects.RUBY, 16, 5.0, 0.5, 0.14, Vector3.ZERO, Bits.Kind.SLIVER)
+		"too_bright", "course":
+			_ring(to_3d(event["at"], 0.2), RubyWaveEffects.RUBY, 2.8, 0.4)
+			_chunks(to_3d(event["at"], 1.2), RubyWaveEffects.RUBY if event["what"] == "course" else RubyWaveEffects.WINE, 34, 6.0, 0.8, 0.2, Vector3.ZERO, Bits.Kind.SLIVER)
+		"sits_down":
+			_chunks(to_3d(event["at"], 1.0), RubyWaveEffects.RUBY, 20, 4.0, 0.6, 0.16, Vector3.ZERO, Bits.Kind.SLIVER)
+		"ready", "race":
+			_ring(to_3d(event["at"], 0.15), RubyWaveEffects.CURL, 2.6, 0.4)
+			_chunks(to_3d(event["at"], 0.4), RubyWaveEffects.FOAM, 30, 7.0, 0.8, 0.14, Vector3.UP, Bits.Kind.DROP)
 		"into_smoke":
 			_chunks(to_3d(event["at"], 0.9), Color("#2a1c46"), 34, 4.5, 0.8, 0.34, Vector3.ZERO, Bits.Kind.DUST)
 			_ring(to_3d(event["at"], 0.15), Color("#8a5cff"), 2.0, 0.35)
@@ -715,6 +791,9 @@ func _caught(c: LandSim.Creature) -> void:
 	_chunks(spot + Vector3.UP, color, 50, 7.0, 1.1, 0.14)
 	_flash_at(spot + Vector3.UP * 2.0, color, 9.0)
 	_signs[c.id].queue_free()
+	for bat: Node3D in _bats:
+		bat.queue_free()
+	_bats.clear()
 	if c.card == &"umbrelle" and _shade:
 		_shade.queue_free()
 		_shade_ring.queue_free()

@@ -17,7 +17,7 @@
 - Statyczne typowanie wszędzie (`for x: int in ...`); teksty w grze po polsku, komentarze w kodzie po angielsku.
 - Każdy tekst dla gracza przechodzi przez `Lang.t("...")` i ma tłumaczenie w `lang/en.po` (pilnuje `tests/test_lang.gd`).
   Tytuły i opisy kart, bohaterów, aren i rywali tłumaczą się same. Podgląd po angielsku: `GAME_LANG=en tools/screenshot.sh ...`.
-- Imiona bohaterów i nazwy ras są międzynarodowe (Ignik, Boldrum, Squalia, Perlok, Lumoth, Ashorn, Velmo, Fulmi, Kettlo, Rootusk, Umbrelle, Basalda, Rimvald, Glimra, Tarkana, Sirrok, Ossandra, Benthra, Aurelin, Morvane, Mirello) i nie tłumaczymy ich.
+- Imiona bohaterów i nazwy ras są międzynarodowe (Ignik, Boldrum, Squalia, Perlok, Lumoth, Ashorn, Velmo, Fulmi, Kettlo, Rootusk, Umbrelle, Basalda, Rimvald, Glimra, Tarkana, Sirrok, Ossandra, Benthra, Aurelin, Morvane, Mirello, Carmesine, Tidara) i nie tłumaczymy ich.
   Identyfikatory zostały stare (`iskrak`, `glazomir`, `szkwalia`, `perlosz`, `switka`, `zgliszcz`), bo są w zapisach gry.
 - Testy: `tests/run_tests.sh`. Zrzuty: `tools/screenshot.sh [folder] [WxH] [ekran]`. Budowanie: `tools/build.sh`.
 - Modele powstają ze skryptów `tools/blender/`, muzyka i dźwięki okien z `tools/make_sounds.py`,
@@ -56,7 +56,7 @@
 - `src/land/land_sim.gd` to zasady wyprawy (bez grafiki, jak w walce), `land_view.gd` obraz, `land_hud.gd` dotyk,
   `land.gd` łączy całość. `expedition.gd` trzyma wyprawę także podczas pojedynku w innej scenie.
 - Każda istota wymaga innego podejścia. Po zmianie liczb uruchom `tests/test_land.gd`: gra tam też gracz
-  ze spóźnionym refleksem (`casual_keeper.gd`). W dolinie żyją tylko `Heroes.WILD`; reszta czasem tędy przechodzi (`strangers.gd`: Velmo kradnie, Fulmi gubi paczki, Kettlo to boss po tropach, Umbrelle chodzi z cieniem, Basalda gotuje, Rimvald zamraża staw, Glimra chce światła przez trzy kryształy, Tarkana chce błysku tuż przed ciosem, Sirrok ucieka pod piaskiem, Ossandra prowadzi taniec po kręgach, Benthra chce światła długiego jak jej nuta, Aurelin chce światła w swoim kolorze, Morvane skrada się w ciemności, Mirello zamienia się miejscami z odbiciami). Rośliny i skały: `tools/blender/make_land.py`.
+  ze spóźnionym refleksem (`casual_keeper.gd`). W dolinie żyją tylko `Heroes.WILD`; reszta czasem tędy przechodzi (`strangers.gd`: Velmo kradnie, Fulmi gubi paczki, Kettlo to boss po tropach, Umbrelle chodzi z cieniem, Basalda gotuje, Rimvald zamraża staw, Glimra chce światła przez trzy kryształy, Tarkana chce błysku tuż przed ciosem, Sirrok ucieka pod piaskiem, Ossandra prowadzi taniec po kręgach, Benthra chce światła długiego jak jej nuta, Aurelin chce światła w swoim kolorze, Morvane skrada się w ciemności, Mirello zamienia się miejscami z odbiciami, Carmesine chce ciemności i pilnują jej nietoperze, Tidara ściga się, a jej fala niesie). Rośliny i skały: `tools/blender/make_land.py`.
 
 ## Targ
 

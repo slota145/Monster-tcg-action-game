@@ -1,6 +1,6 @@
 # Bohaterowie: pasywki, kombinacje i rzadkości
 
-Pasywki całej dwudziestki i Mirella, karty unikalne, nowa trójka, druga i trzecia fala, Glimra oraz cała „Siódemka” (Tarkana, Sirrok, Ossandra, Benthra, Aurelin, Morvane, Mirello) są w grze. Reszta to plan. „Ustalone” = decyzja autora. „Propozycja” = szczegóły do sprawdzenia w praniu.
+Pasywki wszystkich bohaterów, karty unikalne, nowa trójka, druga i trzecia fala, Glimra oraz cała „Siódemka” (Tarkana, Sirrok, Ossandra, Benthra, Aurelin, Morvane, Mirello) i dwie damy z siódmej fali (Carmesine, Tidara) są w grze. Reszta to plan. „Ustalone” = decyzja autora. „Propozycja” = szczegóły do sprawdzenia w praniu.
 
 ## Ustalone
 
@@ -100,6 +100,8 @@ Podział na rzadkości i nowa trójka są ustalone. Nazwy i liczby pasywek pierw
 | **Aurelin** | powietrze + światło (Zorza) | epicka | Trzy barwy („Siódemka”, niżej) |
 | **Morvane** | ciemność + powietrze (Koszmar) | epicka | Zły sen („Siódemka”, niżej) |
 | **Mirello** | woda + światło (Miraż) | legendarna | Kradziona rola („Siódemka”, niżej) |
+| **Carmesine** | ciemność | epicka | Rubinowe krople („Dwie damy”, niżej) |
+| **Tidara** | woda | rzadka | Na fali („Dwie damy”, niżej) |
 
 Liczby i opisy pasywek: `src/battle/passives.gd`, działanie w `battle_sim.gd`, obraz w `fx/hero_effects.gd`, testy w `tests/test_passives.gd`.
 
@@ -286,3 +288,19 @@ Ustalone:
 | Ciemność | **Umbrin** | wielkie oczy, maski, długie płaszcze | handlarze sekretów, mili, tylko nikt im nie wierzy |
 
 Velmo to Umbrin, Fulmi to dziecko Embari i Averi, Kettlo nie należy do żadnej rasy.
+
+## Dwie damy: Carmesine i Tidara (w grze)
+
+Dwie bohaterki jednego żywiołu, wybrane przez autora. Obrazki: `docs/FALA7_PROMPTY.md`. Fan service jak w LoL-u: urok, styl i eleganckie stroje, bez erotyki.
+
+Carmesine: wampirza arystokratka, która nudzi się od trzystu lat.
+- Rubinowe krople (pasywka): trafienie umiejętnością wybija z wroga kroplę życia. Carmesine ją zbiera i się leczy, a wróg może ją wcześniej rozdeptać. Najwyżej trzy naraz.
+- „Rubinowe nietoperze” (`rubinowe_nietoperze`): sześć nietoperzy leci dwoma łukami i spotyka się tam, gdzie celujesz. Każdy, który ugryzie, wraca ze zdrowiem. Odległość ma znaczenie: za blisko lub za daleko trafi tylko część.
+- „Czerwony księżyc” (`czerwony_ksiezyc`, supermoc): wybuch, a potem przez 7 s każdy cios daje kroplę i wszystkie same lecą do niej.
+- W dolinie: zaprasza na kolację po ciemku. Trzeba zgasić latarnię, wejść w lukę między krążącymi nietoperzami i przy niej zostać. Trzy dania, każde przy innym stole. Jedyna, którą światło przegania.
+
+Tidara: roześmiana Nerai, która pływa na Brumbo, stworze z płetwami manty i uśmiechem rekina.
+- Na fali (pasywka): unik zostawia na ziemi falę. Tidara płynie po niej o 35% szybciej, a wroga prąd znosi w tę samą stronę. Najwyżej dwie fale.
+- „Łap mnie!” (`lap_mnie`): wyskakuje w górę (nikt jej nie dosięgnie, ale też nie atakuje), Brumbo taranuje sam, zawraca, trafia drugi raz i ją łapie.
+- Supermoc to zwykła Wielka Fala, bo Tidara jest rzadka, a nie epicka.
+- W dolinie: wyścig. Kto trzyma się fali za Brumbo, płynie tak szybko jak on.

@@ -12,12 +12,14 @@ const OWN_SOUNDS: Dictionary[Skill.Trick, String] = {Skill.Trick.EXPRESS: "thund
 	Skill.Trick.THIN_ICE: "ice_crack", Skill.Trick.ZERO: "absolute_zero",
 	Skill.Trick.DARE: "shield_up", Skill.Trick.QUICKSAND: "sand_dive", Skill.Trick.DANCE: "bone_chain",
 	Skill.Trick.NOTE: "high_note", Skill.Trick.STROKE: "brush_stroke", Skill.Trick.VERNISSAGE: "aurora_falls", Skill.Trick.CLAWS: "dream_claws", Skill.Trick.NIGHT: "night_falls",
-	Skill.Trick.DOUBLE: "mirror_double", Skill.Trick.ENCORE: "mirrors_rise"}
+	Skill.Trick.DOUBLE: "mirror_double", Skill.Trick.ENCORE: "mirrors_rise",
+	Skill.Trick.BATS: "ruby_bats", Skill.Trick.MOON: "red_moon", Skill.Trick.CATCH: "brumbo_charge"}
 ## Everything from a crystal.
 const CRYSTAL_SOUNDS: Array[String] = ["crystal_lands", "crystal_split", "crystal_shatter", "crystal_rays"]
 ## What passives play.
 const PASSIVE_SOUNDS: Dictionary[Passives.Kind, String] = {Passives.Kind.PARCELS: "thunder", Passives.Kind.POCKET: "stolen", Passives.Kind.RISE: "rise", Passives.Kind.KETTLE: "boil",
-	Passives.Kind.CRUST: "lava_cools", Passives.Kind.FROZEN: "ice_shatter", Passives.Kind.CHEER: "sun_burst", Passives.Kind.LEFTOVERS: "bones_return", Passives.Kind.FEAR: "nightmare", Passives.Kind.ROLE: "role_taken"}
+	Passives.Kind.CRUST: "lava_cools", Passives.Kind.FROZEN: "ice_shatter", Passives.Kind.CHEER: "sun_burst", Passives.Kind.LEFTOVERS: "bones_return", Passives.Kind.FEAR: "nightmare", Passives.Kind.ROLE: "role_taken",
+	Passives.Kind.RUBIES: "ruby_falls", Passives.Kind.SURF: "wave_ride"}
 
 static var mine: Heroes.Hero
 static var theirs: Heroes.Hero
@@ -164,6 +166,18 @@ func _news() -> void:
 			"mirror_plays":
 				UiSound.play("mirror_breaks", -7.0, 1.2)
 				_used_sound(event["skill"])
+			"ruby":
+				UiSound.play("ruby_falls", -4.0)
+			"ruby_taken":
+				UiSound.play("ruby_taken", -3.0)
+			"ruby_lost":
+				UiSound.play("deflect", -5.0, 0.8)
+			"wave":
+				UiSound.play("wave_ride", -3.0)
+			"jump_off":
+				UiSound.play("tidara_jumps")
+			"caught":
+				UiSound.play("hit_water", -2.0)
 			"double_hit":
 				UiSound.play("deflect", -5.0, 1.3)
 			"double_breaks":
@@ -302,13 +316,15 @@ static func sounds(fighters: Array[BattleSim.Fighter]) -> Array[String]:
 			list.append(PASSIVE_SOUNDS[f.hero.passive])
 		if f.hero.giant:
 			list.append("steam")
+		if f.has(Passives.Kind.RUBIES):
+			list.append("ruby_taken")
 		if f.has(Passives.Kind.SPLIT):
 			list.append_array(CRYSTAL_SOUNDS)
 		for skill: Skill in f.hero.skills:
 			if OWN_SOUNDS.has(skill.trick) and OWN_SOUNDS[skill.trick] not in list:
 				list.append(OWN_SOUNDS[skill.trick])
 			for own: Array in [[Skill.Trick.FURROW, "roots"], [Skill.Trick.LADLE, "lava_splash"], [Skill.Trick.ZERO, "ice_shatter"], [Skill.Trick.THIN_ICE, "ice_crack"], [Skill.Trick.DARE, "sun_fist"], [Skill.Trick.QUICKSAND, "sand_burst"],
-					[Skill.Trick.NOTE, "note_burst"], [Skill.Trick.VERNISSAGE, "aurora_burst"], [Skill.Trick.NIGHT, "night_eyes"], [Skill.Trick.NIGHT, "dream_claws"], [Skill.Trick.DOUBLE, "mirror_breaks"], [Skill.Trick.ENCORE, "mirror_breaks"]]:
+					[Skill.Trick.NOTE, "note_burst"], [Skill.Trick.VERNISSAGE, "aurora_burst"], [Skill.Trick.NIGHT, "night_eyes"], [Skill.Trick.NIGHT, "dream_claws"], [Skill.Trick.DOUBLE, "mirror_breaks"], [Skill.Trick.ENCORE, "mirror_breaks"], [Skill.Trick.CATCH, "tidara_jumps"]]:
 				if skill.trick == own[0] and own[1] not in list:
 					list.append(own[1])
 			if skill.trick == Skill.Trick.HALVES and "thunder" not in list:

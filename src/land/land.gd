@@ -63,7 +63,7 @@ func _ready() -> void:
 				&"rimvald": "Staw zamarzł w jednej chwili. Ktoś chodzi po lodzie…", &"glimra": "Coś błyska między drzewami. Ktoś rozstawił kryształy…",
 				&"tarkana": "Ktoś śmieje się na całą dolinę i woła: kto następny?", &"sirrok": "Piasek szeleści, choć nie ma wiatru…", &"ossandra": "Słychać walca i cichy stukot kości…",
 				&"benthra": "Ze stawu dobiega śpiew. Woda drży od każdej nuty…", &"aurelin": "Nad drzewami wisi zorza. Ktoś właśnie ją maluje…", &"morvane": "Robi się ciemniej. Coś na Ciebie patrzy…",
-				&"mirello": "Między drzewami słychać brawa. Ktoś bije je sam sobie…"}[trip.stranger]), 5.0)
+				&"mirello": "Między drzewami słychać brawa. Ktoś bije je sam sobie…", &"carmesine": "Księżyc zrobił się czerwony. Ktoś nakrywa do kolacji…", &"tidara": "Plusk! Śmiech! Ktoś pływa między drzewami…"}[trip.stranger]), 5.0)
 
 
 func _fit() -> void:
@@ -168,6 +168,25 @@ func _news() -> void:
 			"only_glass":
 				UiSound.play("mirror_breaks", -3.0)
 				hud.say(Lang.t("Tylko szkło! Nie spuszczaj prawdziwego z oka."))
+			"bitten":
+				UiSound.play("ruby_bats", -4.0, 1.2)
+				Settings.buzz(40)
+				hud.say(Lang.t("Nietoperze pilnują stołu! Wejdź w lukę między nimi."))
+			"too_bright":
+				UiSound.play("hurt_carmesine")
+				hud.say(Lang.t("Za jasno! Do niej idzie się bez światła."))
+			"course":
+				UiSound.play("ruby_taken")
+				hud.say(Lang.t("Danie %d z 3. Deser podadzą przy innym stole!") % event["count"])
+			"sits_down": UiSound.play("ruby_bats", -6.0)
+			"ready": UiSound.play("tidara_jumps", -2.0)
+			"race":
+				UiSound.play("wave_ride")
+				hud.say(Lang.t("Za nią! Trzymaj się jej fali!"))
+			"on_wave": UiSound.play("wave_ride", -7.0, 1.2)
+			"race_lost":
+				UiSound.play("hit_water")
+				hud.say(Lang.t("Uciekła Ci! Podejdź, a chętnie zacznie od nowa."))
 			"into_smoke": UiSound.play("dream_claws", -5.0)
 			"eyes": UiSound.play("night_eyes", -2.0)
 			"scares":

@@ -29,6 +29,8 @@ func run() -> void:
 	_aurelin()
 	_morvane()
 	_mirello()
+	_carmesine()
+	_tidara()
 	_every_role()
 	_unique()
 
@@ -669,6 +671,95 @@ func _mirello() -> void:
 	check(lost[0] > 0.0 and lost[1] > 0.0, "with a role and without one %s" % [lost])
 
 
+func _carmesine() -> void:
+	_duel(&"carmesine", &"glazomir", 5.0)
+	a.health = 1000.0
+	sim.cast(a, 0, Vector2.RIGHT)
+	_go(0.8)
+	check(sim.rubies.is_empty(), "Rubinowe krople: a basic attack gives none")
+	sim.cast(a, 2, b.at - a.at)
+	_go(0.9)
+	check(sim.rubies.size() == 1 and sim.rubies[0].at.distance_to(b.at) > 1.2, "a skill knocks one out, beside the enemy")
+	var health := a.health
+	a.at = sim.rubies[0].at
+	_go(0.6)
+	check(sim.rubies.is_empty() and a.health >= health + Passives.RUBY_HEALS - 0.1, "she takes it and is healed")
+	sim.call("_bleed", a, b)
+	a.at = Vector2(-9, 7)
+	health = a.health
+	_go(Passives.RUBY_SAFE - 0.1)
+	b.at = sim.rubies[0].at
+	_go(0.05)
+	check(sim.rubies.size() == 1, "nobody can trample it at once")
+	_go(0.3)
+	check(sim.rubies.is_empty() and _heard("ruby_lost") == 1 and a.health == health, "then they can")
+	for i: int in 5:
+		sim.call("_bleed", a, b)
+	check(sim.rubies.size() == Passives.RUBY_MOST, "no more than three")
+	_go(Passives.RUBY_TIME + 0.1)
+	check(sim.rubies.is_empty(), "they dry up")
+	# the bats
+	for far: float in [4.0, 7.0]:
+		_duel(&"carmesine", &"glazomir", far)
+		a.health = 1000.0
+		sim.cast(a, 1, b.at - a.at)
+		_go(1.6)
+		var bats := roundi(_lost(b) / (a.skill(1).damage * a.skill(1).multiplier(b.hero.elements)))
+		check(bats == 6 and a.health >= 1000.0 + 6.0 * a.skill(1).extra, "Rubinowe nietoperze: all six meet %s m away and bring health back (%d)" % [far, bats])
+	# the moon
+	_duel(&"carmesine", &"glazomir", 3.0)
+	a.health = 1000.0
+	a.charge = 100.0
+	sim.cast(a, 4, Vector2.RIGHT)
+	_go(2.0)
+	var first := _heard("ruby")
+	check(a.moon > 0.0 and first == 1 and _heard("ruby_taken") == 1, "Czerwony księżyc: drops come by themselves")
+	sim.cast(a, 0, b.at - a.at)
+	_go(1.5)
+	check(_heard("ruby") == 2 and _heard("ruby_taken") == 2, "under it every blow gives one")
+
+
+func _tidara() -> void:
+	_duel(&"tidara", &"glazomir", 5.0)
+	sim.cast(a, BattleSim.DODGE, Vector2.RIGHT)
+	_go(0.4)
+	check(sim.waves.size() == 1 and sim.on_wave(a) and not sim.on_wave(b), "Na fali: a dodge leaves a wave, and only she rides on it")
+	var spots: Array[float] = []
+	for riding: bool in [false, true]:
+		_duel(&"tidara", &"glazomir", 16.0)
+		if riding:
+			sim.call("_leave_wave", a)
+			sim.waves[0].way = Vector2.RIGHT
+		a.move = Vector2.RIGHT
+		_go(0.6)
+		spots.append(a.at.x + 8.0)
+	check(is_equal_approx(spots[1] / spots[0], Passives.WAVE_PACE), "she is faster there %s" % [spots])
+	_duel(&"tidara", &"glazomir", 3.0)
+	a.aim = Vector2.RIGHT
+	sim.call("_leave_wave", a)
+	var x := b.at.x
+	_go(1.0)
+	check(absf(b.at.x - x - Passives.WAVE_CARRIES) < 0.1, "it carries the enemy along %.2f" % (b.at.x - x))
+	_go(Passives.WAVE_TIME)
+	check(sim.waves.is_empty(), "it goes away")
+	# Brumbo
+	_duel(&"tidara", &"glazomir", 4.0)
+	sim.cast(a, 1, Vector2.RIGHT)
+	_go(0.25)
+	check(a.air > 0.0 and not sim.cast(a, 0, Vector2.RIGHT), "Łap mnie!: she is in the air and only falls")
+	sim.call("_hurt", a, b, b.hero.basic, Vector2.LEFT)
+	check(_lost(a) == 0.0, "nobody reaches her there")
+	a.move = Vector2.UP
+	_go(1.5)
+	var s := a.skill(1)
+	check(a.air == 0.0 and _heard("caught") == 1 and a.at.y < -1.0, "she steers, and he catches her where she is")
+	check(_heard("hurt") == 2 and _lost(b) > (s.damage + s.extra) * 0.9 * s.multiplier(b.hero.elements), "he hits on the way there and back %d" % _heard("hurt"))
+	_duel(&"tidara", &"glazomir", 14.0)
+	sim.cast(a, 1, Vector2.LEFT)
+	_go(BattleSim.AIR_MOST + 0.3)
+	check(a.air == 0.0, "she never stays up there")
+
+
 ## Every skill that can be stolen works in his hands, and in the mirrors: it does something, and nothing breaks.
 func _every_role() -> void:
 	var idle: Array[StringName] = []
@@ -710,7 +801,7 @@ func _unique() -> void:
 		all.append(id)
 		for hero: StringName in Heroes.IDS:
 			fine = fine and Cards.fits(card, hero) == (hero == card.owner)
-	check(fine and all.size() == 30, "unique cards are only for their heroes %s" % [all])
+	check(fine and all.size() == 33, "unique cards are only for their heroes %s" % [all])
 	var game := {}
 	Collection.prepare(game)
 	var news := Collection.add(game, &"fulmi")

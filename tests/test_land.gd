@@ -94,7 +94,8 @@ func _keeper() -> void:
 	check(sim.energy - first > first * 1.5, "the longer it rests, the faster it fills")
 	var full := 3.0 + _wait(sim, func() -> bool: return sim.energy >= LandSim.ENERGY)
 	check(full > 4.0 and full < 6.0, "from empty to full in %.1f s" % full)
-	for need: float in LandSim.NEEDS.values():
+	for id: StringName in LandSim.NEEDS:
+		var need := 0.0 if id in [&"carmesine", &"tidara"] else LandSim.NEEDS[id]  # these two do not need light
 		check(need * 1.5 < LandSim.ENERGY, "one charge is enough for a scan of %.1f s and a mistake" % need)
 	sim.energy = 0.0
 	sim.spent = true
@@ -363,6 +364,8 @@ func _strangers() -> void:
 	_sand_spar_dance()
 	_song_paint_night()
 	_three_mirrors()
+	_dinner()
+	_race()
 	for id: StringName in Strangers.IDS:
 		var got := 0
 		for i: int in 30:
@@ -375,7 +378,7 @@ func _strangers() -> void:
 			got += int(sim.creatures[0].mood == LandSim.Mood.SCANNED)
 		check(got >= 15, "%s: a new player catches %d%%" % [id, got * 100 / 30])
 	# how long it takes to meet them
-	var first := {&"velmo": 0.0, &"fulmi": 0.0, &"kettlo": 0.0, &"umbrelle": 0.0, &"basalda": 0.0, &"rimvald": 0.0, &"glimra": 0.0, &"tarkana": 0.0, &"sirrok": 0.0, &"ossandra": 0.0, &"benthra": 0.0, &"aurelin": 0.0, &"morvane": 0.0, &"mirello": 0.0}
+	var first := {&"velmo": 0.0, &"fulmi": 0.0, &"kettlo": 0.0, &"umbrelle": 0.0, &"basalda": 0.0, &"rimvald": 0.0, &"glimra": 0.0, &"tarkana": 0.0, &"sirrok": 0.0, &"ossandra": 0.0, &"benthra": 0.0, &"aurelin": 0.0, &"morvane": 0.0, &"mirello": 0.0, &"carmesine": 0.0, &"tidara": 0.0}
 	var count := 30
 	for i: int in count:
 		seed(i + 1)
@@ -535,6 +538,48 @@ func _song_paint_night() -> void:
 		sim.energy = LandSim.ENERGY
 		sim.light(not c.running)
 		sim.facing = (c.at - sim.at).normalized()) and _heard(sim, "into_smoke"), "morvane: who turns to his eyes in time wins him")
+
+
+func _dinner() -> void:
+	var sim := _alone(&"carmesine")
+	var c := sim.creatures[0]
+	_place(sim, Vector2(-1.5, 0))
+	sim.light(false)
+	check(not _go(sim, 1.5) and c.progress > 0.1 and c.lit == false, "carmesine: dinner is in the dark")
+	var spot := c.at
+	sim.energy = LandSim.ENERGY
+	sim.beam = Vector2.RIGHT
+	sim.aim = c.at - sim.at
+	sim.light(true)
+	_go(sim, 0.5)
+	check(_heard(sim, "too_bright") and c.at.distance_to(spot) > 5.0, "carmesine: light drives her away")
+	sim.light(false)
+	_go(sim, LandSim.SWARM + 0.1)
+	sim.at = sim.bats(c)[0]
+	sim.before = sim.at
+	_go(sim, 0.1)
+	check(_heard(sim, "bitten"), "carmesine: her bats bite")
+	check(_go(sim, 30.0, func() -> void:
+		if not c.running:
+			sim.at = c.at + Vector2(1.2, 0)), "carmesine: three courses win her")
+
+
+func _race() -> void:
+	var sim := _alone(&"tidara")
+	var c := sim.creatures[0]
+	_place(sim, Vector2(-3, 0))
+	_go(sim, LandSim.READY + 0.2)
+	check(c.running and not sim.wake.is_empty(), "tidara: the race is on")
+	sim.at = c.at + Vector2(-9, 0)
+	_go(sim, LandSim.PATIENT + 0.3, func() -> void: sim.at = Vector2(-c.at.x, -c.at.y))
+	check(_heard(sim, "race_lost") and not c.running, "tidara: who loses her wave loses the race")
+	sim = _alone(&"tidara")
+	c = sim.creatures[0]
+	_place(sim, Vector2(-3, 0))
+	check(_go(sim, 40.0, func() -> void:
+		if not sim.wake.is_empty():
+			var w := sim.wake[maxi(0, sim.wake.size() - 4)]
+			sim.move = (Vector2(w.x, w.y) - sim.at).normalized()), "tidara: who stays on it wins")
 
 
 func _three_mirrors() -> void:

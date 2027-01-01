@@ -2009,3 +2009,114 @@ msgstr "He plays three mirrors: first he bows, then he swaps places with his ref
 
 msgid "„W dolinie teatr! Jeden aktor, trzy role i wszystkie główne. Patrz Mirello na ręce, a najlepiej patrz, który to on.”"
 msgstr "“A theatre in the valley! One actor, three roles, and all of them leading. Watch Mirello's hands, or better, watch which one is him.”"
+
+msgid "Każdy oddaje Ci"
+msgstr "Each gives you"
+
+msgid "W drodze powrotnej"
+msgstr "On the way back"
+
+msgid "Księżyc świeci %s s"
+msgstr "The moon shines for %s s"
+
+msgid "Rubinowe nietoperze"
+msgstr "Ruby Bats"
+
+msgid "Stado leci dwoma łukami i zamyka się tam, gdzie wskażesz. Każdy nietoperz, który ugryzie, wraca do Ciebie ze zdrowiem."
+msgstr "The swarm flies in two arcs and closes where you point. Every bat that bites comes back to you with health."
+
+msgid "Czerwony księżyc"
+msgstr "Red Moon"
+
+msgid "Wschodzi krwawy księżyc. Póki świeci, każdy Twój cios wybija z wroga kroplę życia, a wszystkie krople same lecą do Ciebie."
+msgstr "A blood moon rises. While it shines, every hit of yours knocks a drop of life out of the enemy, and all the drops fly to you by themselves."
+
+msgid "Łap mnie!"
+msgstr "Catch Me!"
+
+msgid "Wyskakujesz w górę i nikt Cię nie dosięgnie, a Brumbo taranuje wroga sam. Potem zawraca, trafia jeszcze raz i łapie Cię na grzbiet."
+msgstr "You leap up where nobody can reach you, and Brumbo rams the enemy alone. Then he turns back, hits once more and catches you on his back."
+
+msgid "Nudzi się od trzystu lat. Zaprasza na kolację i nie mówi, kto jest w menu."
+msgstr "She has been bored for three hundred years. She invites you to dinner and will not say who is on the menu."
+
+msgid "Rubinowy kolec"
+msgstr "Ruby Thorn"
+
+msgid "Szybki, ostry klejnot"
+msgstr "A quick, sharp jewel"
+
+msgid "Im większy sztorm, tym głośniej się śmieje. Brumbo też, tylko ma więcej zębów."
+msgstr "The bigger the storm, the louder she laughs. So does Brumbo, only with more teeth."
+
+msgid "Plask!"
+msgstr "Splat!"
+
+msgid "Brumbo wali płetwą"
+msgstr "Brumbo slaps with a fin"
+
+msgid "Rubinowe krople"
+msgstr "Ruby Drops"
+
+msgid "Na fali"
+msgstr "Riding the Wave"
+
+msgid "Trafienie umiejętnością wybija z wroga rubinową kroplę życia. Zbierz ją, a Cię uleczy. Wróg może ją wcześniej rozdeptać."
+msgstr "A hit with a skill knocks a ruby drop of life out of the enemy. Pick it up and it heals you. The enemy may trample it first."
+
+msgid "Unik zostawia na ziemi falę. Tidara płynie po niej szybciej, a wroga prąd znosi w tę samą stronę."
+msgstr "A dodge leaves a wave on the ground. Tidara rides it faster, and the current carries the enemy the same way."
+
+msgid "Księżyc zrobił się czerwony. Ktoś nakrywa do kolacji…"
+msgstr "The moon has turned red. Somebody is laying the table for dinner…"
+
+msgid "Plusk! Śmiech! Ktoś pływa między drzewami…"
+msgstr "Splash! Laughter! Somebody is swimming among the trees…"
+
+msgid "Nietoperze pilnują stołu! Wejdź w lukę między nimi."
+msgstr "The bats guard the table! Slip through a gap between them."
+
+msgid "Za jasno! Do niej idzie się bez światła."
+msgstr "Too bright! You go to her without a light."
+
+msgid "Danie %d z 3. Deser podadzą przy innym stole!"
+msgstr "Course %d of 3. Dessert will be served at another table!"
+
+msgid "Za nią! Trzymaj się jej fali!"
+msgstr "After her! Stay on her wave!"
+
+msgid "Uciekła Ci! Podejdź, a chętnie zacznie od nowa."
+msgstr "She got away! Come closer and she will gladly start again."
+
+msgid "zgaś to!"
+msgstr "put it out!"
+
+msgid "smacznego…"
+msgstr "bon appétit…"
+
+msgid "zapraszam…"
+msgstr "do come in…"
+
+msgid "gotowi?"
+msgstr "ready?"
+
+msgid "na falę!"
+msgstr "on the wave!"
+
+msgid "juhu!"
+msgstr "woo-hoo!"
+
+msgid "kto szybszy?"
+msgstr "who is faster?"
+
+msgid "Zaprasza na kolację, ale tylko po ciemku. Zgaś latarnię, przejdź między nietoperzami i zostań przy niej. Światło ją przegoni."
+msgstr "She invites you to dinner, but only in the dark. Put out the lantern, slip between the bats and stay with her. Light drives her away."
+
+msgid "Ściga się z każdym! Gdy ruszy, wskocz na falę za Brumbo i trzymaj się jej, a poniesie Cię tak szybko jak ich."
+msgstr "She races everybody! When she starts, jump on the wave behind Brumbo and stay on it: it carries you as fast as them."
+
+msgid "„Dama w czerni zaprasza na kolację w dolinie. Przyjdź bez światła. I zjedz coś przedtem, na wszelki wypadek.”"
+msgstr "“A lady in black invites you to dinner in the valley. Come without a light. And eat something first, just in case.”"
+
+msgid "„Coś wielkiego i zębatego pływa po dolinie, a na tym ktoś stoi i się śmieje! Tidara szuka kogoś do wyścigu.”"
+msgstr "“Something big and toothy is swimming about the valley, and somebody stands on it, laughing! Tidara is looking for somebody to race.”"
