@@ -8,6 +8,9 @@ Plan, jeszcze niewdrożony w grze. „Ustalone” = decyzja autora. „Propozycj
   Dzięki temu jest sens zbierać bohaterów i budować pod nich zestawy kart.
 - **Kombinacja dwóch żywiołów ma nazwę i spójny charakter** (tabela niżej). Nazwy są zaakceptowane.
 - **Karty dwużywiołowe** może nosić tylko bohater dwukolorowy, który ma oba te żywioły.
+- **Karty unikalne** (pomysł autora): karta, która wygląda jak należąca do jednego bohatera, jest tylko jego.
+  Ekspres i Burza za pobraniem są Fulmiego, Gwizdek i Wrzątek są Kettlo. Zwykłe karty, także dwużywiołowe,
+  mają wyglądać neutralnie: sam żywioł, bez przedmiotów i części ciała konkretnego bohatera.
 - **Rzadkości są 4:** zwykła, rzadka, epicka, legendarna. Im rzadszy bohater, tym ciekawsza pasywka.
 - Podział bohaterów na rzadkości (tabela niżej).
 
@@ -24,8 +27,8 @@ Plan, jeszcze niewdrożony w grze. „Ustalone” = decyzja autora. „Propozycj
 - Kombinacja daje wygląd, klimat i wspólną pulę kart. Karty jednej kombinacji mają wspólną zasadę,
   np. Grom przeskakuje, Natura oplata (propozycja).
 - Kombinacja nie jest nowym żywiołem: Grom to w przewagach dalej ogień i powietrze (propozycja).
-- Nowy bohater dwukolorowy przynosi co najmniej jedną umiejętność i jedną supermoc swojej pary,
-  a kolejny bohater tej samej pary następną kartę (propozycja).
+- Neutralne karty dwużywiołowe powstają dopiero wtedy, gdy para ma drugiego bohatera (propozycja).
+  Przy jednym byłyby w praktyce jego kartami unikalnymi.
 
 ## Pasywki a rzadkość
 
@@ -43,6 +46,13 @@ Zasady (propozycja):
 - Rzadszy znaczy ciekawszy, nie dużo silniejszy: zwykły ma trochę lepsze statystyki, legendarny jakąś wadę.
   Cel: legendarny wygrywa ze zwykłym najwyżej o kilka procent częściej niż połowę walk.
 - Testy balansu sprawdzają różne zestawy kart, nie tylko startowe. `battle_ai.gd` musi umieć grać pasywką i przeciw niej.
+
+## Karty unikalne (propozycja szczegółów)
+
+- Docelowo każdy bohater ma jedną unikalną umiejętność, a epicki i legendarny także unikalną supermoc.
+  Do zrobienia: po umiejętności dla Velmo, Ignika, Boldruma, Squalii, Perloka i Lumoth, obie karty dla Ashorna.
+- Przychodzi razem z bohaterem i ma jego poziom. Nie ma jej na straganie ani w nagrodach.
+- Zakładanie nie jest obowiązkowe. Nie jest silniejsza od innych kart, tylko lepiej pasuje do pasywki.
 
 ## Kto jest kim
 
@@ -72,7 +82,7 @@ Zaakceptowana przez autora. Liczby to punkt wyjścia do testów balansu. Obrazki
 **Velmo** (`velmo`): Umbrin, handlarz sekretów w porcelanowej masce. Krąży blisko wroga i psuje mu plany.
 
 - Pasywka „Kieszonkowiec”: trafienie umiejętnością kradnie sekundę. Wróg czeka na swoją o 1 s dłużej, Velmo o 1 s krócej.
-- Karty: cztery obecne umiejętności ciemności i Zaćmienie, nowych nie trzeba.
+- Karty: cztery obecne umiejętności ciemności i Zaćmienie. Brakuje mu karty unikalnej.
 
 **Fulmi** (`fulmi`): goniec, dziecko Embari i Averi, rozwozi pioruny. Ciągły ruch i ustawianie wroga na linii.
 
@@ -90,7 +100,7 @@ Zaakceptowana przez autora. Liczby to punkt wyjścia do testów balansu. Obrazki
 - Supermoc „Wrzątek” (`wrzatek`): para zalewa arenę, a z niej spadają pięści.
 - Rywal AI musi umieć uciekać przed olbrzymem i grać czajnikiem na przeczekanie.
 
-Karty Gromu i Pary muszą mieć sens także u innych bohaterów tej pary, czyli działać również bez paczek i bez olbrzyma.
+Cztery powyższe karty są unikalne, więc mogą śmiało korzystać z paczek i ciśnienia. Bez nich też mają coś robić.
 
 ## Rasy
 
