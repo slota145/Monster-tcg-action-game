@@ -2,8 +2,8 @@
 Forward is +X, left is +Y, up is +Z (Godot: +X, -Z, +Y). Colours are sRGB hex, used as they are by src/battle/hero_body.gd.
 Two materials: "paint" (lit by the scene) and "glow" (shines by itself)."""
 import math, random
-import bpy
-from mathutils import Euler, Vector
+import bmesh, bpy
+from mathutils import Euler, Matrix, Vector
 
 parts = {}
 WARM, COLD = Vector((0.45, 0.35, 0.82)).normalized(), Vector((-0.75, -0.3, -0.25)).normalized()
@@ -21,9 +21,35 @@ def rgb(color):
     return Vector([int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)])
 
 
+def lit(color):
+    """The colour for a glowing part that should look like `color` in the game (hero_body.gd makes glow stronger)."""
+    c = rgb(color)
+    return "#" + "".join("%02x" % round(255 * min(1, c[i] / k)) for i, k in enumerate((1.146, 1.086, 1.044)))
+
+
+def shade(color, k):
+    return "#" + "".join("%02x" % round(255 * min(1, c * k)) for c in rgb(color))
+
+
+def grow(part, around, k, first=0):
+    """Makes everything in the part (from object number `first`) bigger around a point; k = number or one for each axis."""
+    k = (k, k, k) if isinstance(k, (int, float)) else k
+    for o in parts[part][first:]:
+        for v in o.data.vertices:
+            v.co = Vector([around[i] + (v.co[i] - around[i]) * k[i] for i in range(3)])
+
+
+def lean(part, around, angle, first=0):
+    """Turns everything in the part around the Y axis: a positive angle puts the front up."""
+    m = Matrix.Rotation(-angle, 3, "Y")
+    for o in parts[part][first:]:
+        for v in o.data.vertices:
+            v.co = m @ (v.co - Vector(around)) + Vector(around)
+
+
 def solid(part, verts, faces, color, top=None, glow=False, jitter=0.07, colors=None, moss=None, facets=False):
     """Adds a mesh. `color` at the bottom goes to `top` at the top; `colors` = one for each vertex instead.
-    moss = (colour, how steep): faces looking up get this colour; facets = a glowing solid keeps a hint of its faces.
+    moss = (colour, how steep[, (x, y, z), radius]): faces looking up (near a point) get this colour; facets = a glowing solid keeps a hint of its faces.
     A little warm light from the front and violet from behind is painted in, like on the cards."""
     mesh = bpy.data.meshes.new(part)
     mesh.from_pydata([Vector(v) for v in verts], [], faces)
@@ -34,7 +60,7 @@ def solid(part, verts, faces, color, top=None, glow=False, jitter=0.07, colors=N
     layer = mesh.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
     for p in mesh.polygons:
         k = 1 + random.uniform(-jitter, jitter)
-        green = moss and p.normal.z > moss[1]
+        green = moss and p.normal.z > moss[1] and (len(moss) < 4 or (p.center - Vector(moss[2])).length < moss[3] * random.uniform(0.8, 1.2))
         warm, cold = max(0, p.normal.dot(WARM)), max(0, p.normal.dot(COLD))
         for i in p.loop_indices:
             n = mesh.loops[i].vertex_index
@@ -54,7 +80,7 @@ def solid(part, verts, faces, color, top=None, glow=False, jitter=0.07, colors=N
     return o
 
 
-def tube(part, points, color, top=None, sides=6, flat=1.0, glow=False, turn=0.0, colors=None, side=(0, 1, 0), facets=False):
+def tube(part, points, color, top=None, sides=6, flat=1.0, glow=False, turn=0.0, colors=None, side=(0, 1, 0), facets=False, rough=0.0):
     """A bent solid through [(x, y, z, radius), ...]; flat = its thickness across, colors = one for each point."""
     verts, faces, paint = [], [], []
     for i, (x, y, z, r) in enumerate(points):
@@ -64,7 +90,7 @@ def tube(part, points, color, top=None, sides=6, flat=1.0, glow=False, turn=0.0,
         w = d.cross(u)
         for s in range(sides):
             t = s / sides * math.tau + turn
-            verts.append(Vector((x, y, z)) + (u * math.cos(t) + w * math.sin(t) * flat) * r)
+            verts.append(Vector((x, y, z)) + (u * math.cos(t) + w * math.sin(t) * flat) * r * (1 + random.uniform(-rough, rough)))
             paint.append(colors[i] if colors else None)
     n = len(points)
     for i in range(n - 1):
@@ -108,6 +134,30 @@ def stone(part, at, size, color, top=None, square=0.62, turn=(0, 0, 0), moss=Non
     return solid(part, verts, faces, color, top, glow, moss=moss)
 
 
+def chunk(part, at, size, color, top=None, turn=(0, 0, 0), cut=0.34, wide=1.0, moss=None, rough=0.07):
+    """A hewn block: six big planes with broken corners; wide = how much bigger the bottom is than the top."""
+    b = bmesh.new()
+    whole = Euler(turn)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            for z in (-1, 1):
+                for axis in range(3):
+                    p = Vector((x, y, z))
+                    p[axis] *= 1 - 2 * cut * random.uniform(0.6, 1.25)
+                    k = wide if z < 0 else 1.0
+                    p = Vector((p.x * k * size[0], p.y * k * size[1], p.z * size[2])) * (1 + random.uniform(-rough, rough))
+                    p.rotate(whole)
+                    b.verts.new(p + Vector(at))
+    hull = bmesh.ops.convex_hull(b, input=b.verts)
+    bmesh.ops.delete(b, geom=[v for v in hull["geom_interior"] if isinstance(v, bmesh.types.BMVert)], context="VERTS")
+    bmesh.ops.dissolve_limit(b, angle_limit=0.16, verts=b.verts, edges=b.edges)
+    b.normal_update()
+    b.verts.index_update()
+    verts, faces = [v.co.copy() for v in b.verts], [tuple(v.index for v in f.verts) for f in b.faces]
+    b.free()
+    return solid(part, verts, faces, color, top, moss=moss, jitter=0.05)
+
+
 def plate(part, at, normal, size, high, color, top=None, sides=6, turn=0.0):
     """A bevelled tile lying on a surface."""
     n = Vector(normal).normalized()
@@ -122,12 +172,13 @@ def plate(part, at, normal, size, high, color, top=None, sides=6, turn=0.0):
     return solid(part, verts, faces + [tuple(range(2 * sides, 3 * sides))], color, top)
 
 
-def spike(part, root, way, tall, fat, color, top=None, sides=4, glow=False, flat=1.0, belly=0.3, facets=False):
+def spike(part, root, way, tall, fat, color, top=None, sides=4, glow=False, flat=1.0, belly=0.3, facets=False, side=None, colors=None):
     """A sharp tip: fur, a claw or (with belly near 0.75) a crystal."""
     d = Vector(way).normalized() * tall
     points = [(*(Vector(root) + d * t), fat * r) for t, r in ((0, 0.7), (belly, 1.0), (1.0, 0.03))]
-    side = (0, 1, 0) if abs(d.y) < 0.8 * tall else (1, 0, 0)
-    return tube(part, points, color, top, sides, flat, glow, turn=random.uniform(0, 1), side=side, facets=facets)
+    turn = random.uniform(0, 1) if side is None else 0.0
+    side = side or ((0, 1, 0) if abs(d.y) < 0.8 * tall else (1, 0, 0))
+    return tube(part, points, color, top, sides, flat, glow, turn=turn, side=side, facets=facets, colors=colors)
 
 
 def sheet(part, rows, color, top=None, thick=0.025, inside=None):

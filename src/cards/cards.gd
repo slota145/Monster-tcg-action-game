@@ -26,6 +26,11 @@ class Card:
 		return Elements.COLORS[elements[0]]
 
 
+## What the second part of a skill is called.
+const EXTRA_NAMES: Dictionary[Skill.Trick, String] = {Skill.Trick.STICK: "Wybuch", Skill.Trick.SHELL: "Odłamki", Skill.Trick.SHATTER: "Kawałek skały",
+	Skill.Trick.RETURN: "Powrót", Skill.Trick.FINALE: "Finał", Skill.Trick.ANSWER: "Perła", Skill.Trick.CARRY: "O ścianę", Skill.Trick.SWARM: "Rozbłysk",
+	Skill.Trick.LIFE_BALL: "Oddaje Ci", Skill.Trick.RING: "Za przekroczenie", Skill.Trick.NONE: "Drugi błysk"}
+
 static var _all: Dictionary[StringName, Card] = {}
 
 
@@ -59,23 +64,35 @@ static func details(card: Card, level := 1) -> String:
 	if s.kind == Skill.Kind.SHIELD:
 		facts.append("Tarcza %d" % roundi(s.damage))
 	elif s.damage > 0.0:
-		var times := s.count if s.kind in [Skill.Kind.SHOT, Skill.Kind.RAIN] and s.count > 1 else 1
+		var times := s.count if s.kind in [Skill.Kind.SHOT, Skill.Kind.RAIN] and s.count > 1 else (2 if s.trick == Skill.Trick.REPEAT else 1)
 		if s.kind == Skill.Kind.STORM:
 			times = roundi(s.lasts / BattleSim.TICK)
-		facts.append("Obrażenia %d%s" % [roundi(s.damage), " × %d" % times if times > 1 else ""])
+		facts.append("Obrażenia %s%d%s" % ["co chwilę " if s.trick == Skill.Trick.TWISTER else "", roundi(s.damage), " × %d" % times if times > 1 else ""])
+	if s.extra > 0.0:
+		facts.append("%s %d" % [EXTRA_NAMES.get(s.trick, "Potem"), roundi(s.extra)])
+	if s.pool_damage > 0.0:
+		facts.append("%s pali %d/s przez %s s" % ["Ogień" if s.pool_hole > 0.0 or not s.ultimate else "Lawa", roundi(s.pool_damage), _seconds(s.pool)])
+	if s.pool_heal > 0.0:
+		facts.append("Krąg leczy %d/s przez %s s" % [roundi(s.pool_heal), _seconds(s.pool)])
+	if s.element == Elements.Kind.WATER and s.pool > 0.0:
+		facts.append("Woda na ziemi %s s" % _seconds(s.pool))
+	if s.rocks_for > 0.0:
+		facts.append("Skały stoją %s s" % _seconds(s.rocks_for))
 	if s.heal > 0.0:
 		facts.append("Leczy %d" % roundi(s.heal))
 	if s.drain > 0.0:
 		facts.append("Oddaje Ci %d%% obrażeń" % roundi(s.drain * 100.0))
 	if s.stun > 0.0:
-		facts.append("Ogłusza %.1f s" % s.stun)
+		facts.append("Ogłusza %s s" % _seconds(s.stun))
 	if s.slow > 0.0:
-		facts.append("Spowalnia %.1f s" % s.slow)
-	if s.burn > 0.0:
-		facts.append("Podpala")
+		facts.append("Spowalnia %s s" % _seconds(s.slow))
 	if not s.ultimate:
 		facts.append("Odnowienie %d s" % roundi(s.cooldown))
 	return "%s\n%s" % [card.about, "   •   ".join(facts)]
+
+
+static func _seconds(seconds: float) -> String:
+	return ("%.1f" % seconds).trim_suffix(".0").replace(".", ",")
 
 
 static func _add(id: StringName, type: Type, rarity: Rarity, elements: Array[Elements.Kind], title: String, about: String) -> Card:
@@ -117,48 +134,49 @@ static func _fill() -> void:
 static func _skills() -> void:
 	var e := Elements.Kind
 	var k := Skill.Kind
+	var t := Skill.Trick
 	var r := Rarity
-	# fire
-	_skill(&"ogniste_piora", e.FIRE, r.COMMON, "Ogniste pióra", "Trzy pociski w wachlarzu, odpychają.", {"kind": k.SHOT, "damage": 62.0, "cooldown": 5.0, "windup": 0.15, "reach": 8.0, "speed": 15.0, "count": 3, "spread": 30.0, "radius": 0.4, "knock": 9.0})
-	_skill(&"slup_zaru", e.FIRE, r.COMMON, "Słup żaru", "Wybuch w wybranym miejscu.", {"kind": k.BLAST, "damage": 115.0, "cooldown": 7.0, "windup": 0.15, "reach": 8.0, "radius": 2.1, "delay": 0.6, "burn": 16.0, "knock": 4.0, "slow": 1.5})
-	_skill(&"skok_plomienia", e.FIRE, r.RARE, "Skok płomienia", "Przelatujesz przez wroga.", {"kind": k.RUSH, "damage": 85.0, "cooldown": 8.0, "windup": 0.05, "reach": 5.5, "radius": 1.0, "speed": 26.0, "burn": 10.0})
-	_skill(&"krag_ognia", e.FIRE, r.RARE, "Krąg ognia", "Pali wszystko dookoła Ciebie.", {"kind": k.NOVA, "damage": 115.0, "cooldown": 6.0, "windup": 0.15, "radius": 3.5, "burn": 24.0, "knock": 9.0})
-	_ultimate(&"upadek_slonca", e.FIRE, r.EPIC, "Upadek Słońca", "Ogromna kula ognia spada na arenę.", {"kind": k.BLAST, "damage": 560.0, "windup": 0.3, "reach": 9.0, "radius": 4.8, "delay": 1.25, "burn": 20.0, "knock": 14.0})
-	# earth
-	_skill(&"toczacy_glaz", e.EARTH, r.COMMON, "Toczący się głaz", "Wielki kamień, który ogłusza.", {"kind": k.SHOT, "damage": 95.0, "cooldown": 6.0, "windup": 0.2, "reach": 10.0, "speed": 13.0, "radius": 0.85, "stun": 0.6, "knock": 7.0})
-	_skill(&"skorupa", e.EARTH, r.COMMON, "Skorupa", "Tarcza na 4 sekundy, pod nią biegniesz szybciej.", {"kind": k.SHIELD, "damage": 300.0, "cooldown": 10.0, "windup": 0.05, "lasts": 4.0, "haste": 1.2})
-	_skill(&"wstrzas", e.EARTH, r.COMMON, "Wstrząs", "Uderzenie dookoła.", {"kind": k.NOVA, "damage": 110.0, "cooldown": 7.0, "windup": 0.28, "radius": 3.6, "slow": 1.6, "knock": 5.0})
-	_skill(&"skalny_szpic", e.EARTH, r.RARE, "Skalny szpic", "Krótki rząd kolców wyrasta przed Tobą i ogłusza.", {"kind": k.LINE, "damage": 155.0, "cooldown": 6.0, "windup": 0.12, "reach": 7.5, "radius": 1.5, "count": 4, "delay": 0.14, "stun": 0.7})
-	_ultimate(&"gniew_gory", e.EARTH, r.EPIC, "Gniew Góry", "Z ziemi wyrasta grzbiet skał.", {"kind": k.LINE, "damage": 540.0, "windup": 0.35, "reach": 13.0, "radius": 2.2, "count": 7, "delay": 0.45, "stun": 0.8, "knock": 9.0})
-	# air
-	_skill(&"podmuch", e.AIR, r.COMMON, "Podmuch", "Odrzuca wszystko przed Tobą.", {"kind": k.SLASH, "damage": 75.0, "cooldown": 6.0, "windup": 0.12, "reach": 5.0, "spread": 75.0, "knock": 15.0})
-	_skill(&"szarza_wichru", e.AIR, r.COMMON, "Szarża wichru", "Długi skok z cięciem.", {"kind": k.RUSH, "damage": 85.0, "cooldown": 5.0, "windup": 0.04, "reach": 6.5, "radius": 1.0, "speed": 30.0})
-	_skill(&"wir", e.AIR, r.RARE, "Wir", "Wciąga wroga do środka.", {"kind": k.BLAST, "damage": 90.0, "cooldown": 8.0, "windup": 0.1, "reach": 7.0, "radius": 2.6, "delay": 0.45, "knock": -9.0, "slow": 1.4})
-	_skill(&"stado_ostrzy", e.AIR, r.RARE, "Stado ostrzy", "Pięć cienkich ostrzy naraz.", {"kind": k.SHOT, "damage": 42.0, "cooldown": 6.0, "windup": 0.1, "reach": 7.0, "speed": 19.0, "count": 5, "spread": 48.0, "radius": 0.4})
-	_ultimate(&"oko_cyklonu", e.AIR, r.EPIC, "Oko Cyklonu", "Stajesz się burzą, która wciąga wroga.", {"kind": k.STORM, "damage": 58.0, "windup": 0.3, "radius": 4.4, "lasts": 3.2, "knock": -3.0})
-	# water
-	_skill(&"harpun_fali", e.WATER, r.COMMON, "Harpun fali", "Przyciąga trafionego do Ciebie.", {"kind": k.SHOT, "damage": 80.0, "cooldown": 6.0, "windup": 0.14, "reach": 9.0, "speed": 19.0, "radius": 0.5, "knock": -15.0, "slow": 0.8})
-	_skill(&"gejzer", e.WATER, r.COMMON, "Gejzer", "Woda wybija spod nóg wroga.", {"kind": k.BLAST, "damage": 105.0, "cooldown": 7.0, "windup": 0.12, "reach": 8.0, "radius": 1.9, "delay": 0.6, "stun": 0.6})
-	_skill(&"perlowa_luska", e.WATER, r.RARE, "Perłowa łuska", "Tarcza, która przy okazji leczy.", {"kind": k.SHIELD, "damage": 170.0, "cooldown": 11.0, "windup": 0.05, "lasts": 4.0, "heal": 110.0})
-	_skill(&"przyplyw", e.WATER, r.RARE, "Przypływ", "Szeroka, powolna fala.", {"kind": k.SHOT, "damage": 100.0, "cooldown": 7.0, "windup": 0.2, "reach": 9.0, "speed": 11.0, "radius": 1.3, "knock": 10.0})
-	_ultimate(&"wielka_fala", e.WATER, r.EPIC, "Wielka Fala", "Ściana wody przetacza się przez arenę i kruszy skały.", {"kind": k.SHOT, "damage": 520.0, "windup": 0.4, "reach": 24.0, "speed": 13.0, "radius": 2.7, "knock": 16.0, "slow": 2.0})
-	# light
-	_skill(&"promien_switu", e.LIGHT, r.COMMON, "Promień świtu", "Cienki promień, prawie od razu.", {"kind": k.LINE, "damage": 95.0, "cooldown": 6.0, "windup": 0.22, "reach": 10.0, "radius": 0.8, "count": 8, "delay": 0.12})
-	_skill(&"odlamki_blasku", e.LIGHT, r.COMMON, "Odłamki blasku", "Cztery świetlne odłamki.", {"kind": k.SHOT, "damage": 48.0, "cooldown": 5.0, "windup": 0.12, "reach": 8.0, "speed": 18.0, "count": 4, "spread": 34.0, "radius": 0.38})
-	_skill(&"cieply_blask", e.LIGHT, r.RARE, "Ciepły blask", "Leczy Ciebie i razi wrogów obok.", {"kind": k.NOVA, "damage": 70.0, "cooldown": 10.0, "windup": 0.2, "radius": 3.2, "heal": 150.0})
-	_skill(&"mgnienie", e.LIGHT, r.RARE, "Mgnienie", "Przeskakujesz jak błysk.", {"kind": k.RUSH, "damage": 95.0, "cooldown": 5.0, "windup": 0.03, "reach": 6.5, "radius": 0.9, "speed": 38.0})
-	_ultimate(&"tysiac_switow", e.LIGHT, r.EPIC, "Tysiąc Świtów", "Deszcz gwiazd spada na wybrane miejsce.", {"kind": k.RAIN, "damage": 150.0, "windup": 0.35, "reach": 9.0, "radius": 1.9, "count": 11, "delay": 0.6, "spread": 4.2, "slow": 0.5})
-	# darkness
-	_skill(&"szpon_cienia", e.DARK, r.COMMON, "Szpon cienia", "Rozdziera i oddaje Ci życie.", {"kind": k.SLASH, "damage": 95.0, "cooldown": 6.0, "windup": 0.12, "reach": 3.8, "spread": 110.0, "drain": 0.5})
-	_skill(&"kolec_nocy", e.DARK, r.COMMON, "Kolec nocy", "Szybki pocisk, który spowalnia.", {"kind": k.SHOT, "damage": 90.0, "cooldown": 5.0, "windup": 0.12, "reach": 9.0, "speed": 20.0, "radius": 0.45, "slow": 1.5})
-	_skill(&"studnia_mroku", e.DARK, r.RARE, "Studnia mroku", "Wciąga i wysysa.", {"kind": k.BLAST, "damage": 160.0, "cooldown": 6.0, "windup": 0.08, "reach": 8.0, "radius": 3.0, "delay": 0.32, "knock": -8.0, "drain": 0.5, "slow": 1.4})
-	_skill(&"krok_w_cien", e.DARK, r.RARE, "Krok w cień", "Znikasz i wychodzisz za wrogiem.", {"kind": k.RUSH, "damage": 80.0, "cooldown": 7.0, "windup": 0.04, "reach": 6.0, "radius": 1.0, "speed": 32.0, "drain": 0.3})
-	_ultimate(&"zacmienie", e.DARK, r.EPIC, "Zaćmienie", "Czarne słońce wciąga wszystko i oddaje Ci siły.", {"kind": k.BLAST, "damage": 500.0, "windup": 0.35, "reach": 8.0, "radius": 4.9, "delay": 1.3, "knock": -12.0, "drain": 0.35})
+	# fire: leaves burning ground
+	_skill(&"ogniste_piora", e.FIRE, r.COMMON, "Ogniste pióra", "Trzy pióra wbijają się tam, gdzie celujesz, i po chwili wybuchają.", {"kind": k.SHOT, "trick": t.STICK, "damage": 32.0, "extra": 74.0, "cooldown": 5.0, "windup": 0.15, "reach": 8.0, "speed": 17.0, "count": 3, "spread": 26.0, "radius": 0.35, "delay": 0.65, "pool_radius": 1.45, "knock": 7.0})
+	_skill(&"slup_zaru", e.FIRE, r.COMMON, "Słup żaru", "Wybuch, po którym ziemia dalej się pali.", {"kind": k.BLAST, "damage": 100.0, "cooldown": 7.0, "windup": 0.15, "reach": 8.0, "radius": 2.1, "delay": 0.5, "knock": 3.0, "pool": 3.5, "pool_radius": 2.0, "pool_damage": 40.0})
+	_skill(&"skok_plomienia", e.FIRE, r.RARE, "Skok płomienia", "Przelatujesz przez wroga i zostawiasz za sobą ścieżkę ognia.", {"kind": k.RUSH, "damage": 75.0, "cooldown": 8.0, "windup": 0.05, "reach": 6.0, "radius": 1.0, "speed": 26.0, "pool": 3.0, "pool_radius": 0.95, "pool_damage": 36.0})
+	_skill(&"krag_ognia", e.FIRE, r.RARE, "Krąg ognia", "Zamyka Was w płonącym pierścieniu. Każde przekroczenie parzy.", {"kind": k.NOVA, "trick": t.RING, "extra": 60.0, "damage": 85.0, "cooldown": 7.0, "windup": 0.15, "radius": 3.3, "pool": 4.5, "pool_radius": 4.3, "pool_hole": 3.1, "pool_damage": 60.0})
+	_ultimate(&"upadek_slonca", e.FIRE, r.EPIC, "Upadek Słońca", "Ogromna kula ognia spada na arenę i zostawia jezioro lawy.", {"kind": k.BLAST, "damage": 520.0, "windup": 0.3, "reach": 9.0, "radius": 4.8, "delay": 0.85, "knock": 10.0, "pool": 5.0, "pool_radius": 4.6, "pool_damage": 75.0, "pool_slow": true})
+	# earth: changes the arena
+	_skill(&"toczacy_glaz", e.EARTH, r.COMMON, "Toczący się głaz", "Im dalej się toczy, tym jest większy i mocniejszy. Ogłusza.", {"kind": k.SHOT, "trick": t.GROW, "damage": 80.0, "cooldown": 6.0, "windup": 0.2, "reach": 11.0, "speed": 13.0, "radius": 0.75, "stun": 0.6, "knock": 7.0})
+	_skill(&"skorupa", e.EARTH, r.COMMON, "Skorupa", "Tarcza na 4 sekundy. Gdy pęka, odłamki lecą na wszystkie strony.", {"kind": k.SHIELD, "trick": t.SHELL, "damage": 150.0, "extra": 90.0, "cooldown": 10.0, "windup": 0.05, "lasts": 4.0, "haste": 1.2, "radius": 2.9, "knock": 9.0})
+	_skill(&"wstrzas", e.EARTH, r.COMMON, "Wstrząs", "Uderzenie dookoła. Dwie najbliższe skały pękają i lecą we wroga.", {"kind": k.NOVA, "trick": t.SHATTER, "damage": 105.0, "extra": 36.0, "cooldown": 7.0, "windup": 0.28, "radius": 3.6, "slow": 1.6, "knock": 5.0})
+	_skill(&"skalny_szpic", e.EARTH, r.RARE, "Skalny szpic", "Ogłusza i stawia za plecami wroga ścianę skał. Nie ma dokąd uciec.", {"kind": k.LINE, "damage": 125.0, "cooldown": 7.0, "windup": 0.12, "reach": 7.5, "radius": 1.2, "count": 5, "delay": 0.25, "stun": 0.7, "across": true, "rocks_for": 4.5, "rock_radius": 0.75})
+	_ultimate(&"gniew_gory", e.EARTH, r.EPIC, "Gniew Góry", "Z ziemi wyrasta grzbiet skał i przez chwilę dzieli arenę na pół.", {"kind": k.LINE, "damage": 580.0, "windup": 0.35, "reach": 13.0, "radius": 2.5, "count": 7, "delay": 0.3, "stun": 0.8, "knock": 9.0, "rocks_for": 6.0, "rock_radius": 1.05})
+	# air: returns and shifts
+	_skill(&"podmuch", e.AIR, r.COMMON, "Podmuch", "Odrzuca wroga i zawraca jego pociski (ale nie supermoce).", {"kind": k.SLASH, "trick": t.DEFLECT, "damage": 75.0, "cooldown": 6.0, "windup": 0.1, "reach": 5.0, "spread": 80.0, "knock": 15.0})
+	_skill(&"szarza_wichru", e.AIR, r.COMMON, "Szarża wichru", "Skok z cięciem. Gdy trafisz, od razu możesz skoczyć drugi raz.", {"kind": k.RUSH, "trick": t.AGAIN, "damage": 49.0, "cooldown": 6.0, "windup": 0.04, "reach": 6.5, "radius": 1.0, "speed": 30.0})
+	_skill(&"wir", e.AIR, r.RARE, "Wir", "Powolna trąba powietrzna sunie naprzód i wciąga wroga.", {"kind": k.SHOT, "trick": t.TWISTER, "damage": 37.0, "cooldown": 8.0, "windup": 0.1, "reach": 11.0, "speed": 5.5, "radius": 1.9, "pull": 4.2})
+	_skill(&"stado_ostrzy", e.AIR, r.RARE, "Stado ostrzy", "Pięć ostrzy leci przed siebie i wraca do Ciebie jak bumerang.", {"kind": k.SHOT, "trick": t.RETURN, "damage": 36.0, "extra": 32.0, "cooldown": 7.0, "windup": 0.1, "reach": 7.0, "speed": 18.0, "count": 5, "spread": 48.0, "radius": 0.4})
+	_ultimate(&"oko_cyklonu", e.AIR, r.EPIC, "Oko Cyklonu", "Stajesz się burzą, która wciąga wroga, a na koniec ciska nim daleko.", {"kind": k.STORM, "trick": t.FINALE, "damage": 50.0, "extra": 150.0, "windup": 0.3, "radius": 4.4, "lasts": 3.0, "pull": 3.4})
+	# water: wets and carries away
+	_skill(&"harpun_fali", e.WATER, r.COMMON, "Harpun fali", "Przyciąga trafionego do Ciebie, a gdy trafi w skałę: Ciebie do niej.", {"kind": k.SHOT, "trick": t.HOOK, "damage": 72.0, "cooldown": 6.0, "windup": 0.14, "reach": 9.5, "speed": 20.0, "radius": 0.5, "slow": 0.8})
+	_skill(&"gejzer", e.WATER, r.COMMON, "Gejzer", "Najpierw kałuża, w której grzęzną nogi, potem wybuch. W kałuży woda boli mocniej.", {"kind": k.BLAST, "damage": 115.0, "cooldown": 7.0, "windup": 0.12, "reach": 8.0, "radius": 1.9, "delay": 0.5, "stun": 0.5, "pool": 5.0, "pool_radius": 2.5, "pool_slow": true})
+	_skill(&"perlowa_luska", e.WATER, r.RARE, "Perłowa łuska", "Leczy i osłania. Kto uderzy w łuskę, dostaje perłą.", {"kind": k.SHIELD, "trick": t.ANSWER, "damage": 95.0, "extra": 26.0, "cooldown": 11.0, "windup": 0.05, "lasts": 4.0, "heal": 55.0})
+	_skill(&"przyplyw", e.WATER, r.RARE, "Przypływ", "Fala porywa wroga ze sobą. Jeśli dowiezie go do ściany, ogłusza.", {"kind": k.SHOT, "trick": t.CARRY, "damage": 90.0, "extra": 50.0, "cooldown": 7.0, "windup": 0.2, "reach": 11.0, "speed": 13.0, "radius": 1.3})
+	_ultimate(&"wielka_fala", e.WATER, r.EPIC, "Wielka Fala", "Ściana wody kruszy skały, a za nią cała droga stoi pod wodą.", {"kind": k.SHOT, "damage": 370.0, "windup": 0.4, "reach": 24.0, "speed": 13.0, "radius": 2.7, "knock": 16.0, "pool": 5.0, "pool_radius": 2.6, "pool_slow": true})
+	# light: bounces and marks
+	_skill(&"promien_switu", e.LIGHT, r.COMMON, "Promień świtu", "Trafia od razu i odbija się od skał i ścian. Po odbiciu boli mocniej.", {"kind": k.BEAM, "damage": 88.0, "cooldown": 6.0, "windup": 0.22, "reach": 20.0, "radius": 0.3, "count": 2})
+	_skill(&"odlamki_blasku", e.LIGHT, r.COMMON, "Odłamki blasku", "Krążą wokół Ciebie i same ruszają na wroga. Trzy trafienia to rozbłysk.", {"kind": k.SHOT, "trick": t.SWARM, "damage": 34.0, "extra": 60.0, "cooldown": 7.0, "windup": 0.12, "reach": 9.0, "speed": 14.0, "count": 4, "radius": 0.34})
+	_skill(&"cieply_blask", e.LIGHT, r.RARE, "Ciepły blask", "Zostawia krąg światła, który leczy Cię, dopóki w nim stoisz.", {"kind": k.NOVA, "damage": 70.0, "cooldown": 10.0, "windup": 0.2, "radius": 3.0, "heal": 60.0, "pool": 4.5, "pool_radius": 2.8, "pool_heal": 30.0})
+	_skill(&"mgnienie", e.LIGHT, r.RARE, "Mgnienie", "Znikasz i pojawiasz się gdzie indziej. Błyska w obu miejscach. Dotknięcie ucieka, przeciągnięcie celuje.", {"kind": k.BLINK, "damage": 80.0, "extra": 60.0, "cooldown": 6.0, "windup": 0.03, "reach": 6.5, "radius": 1.9, "delay": 0.1})
+	_ultimate(&"tysiac_switow", e.LIGHT, r.EPIC, "Tysiąc Świtów", "Gwiazdy spadają jedna po drugiej i gonią wroga.", {"kind": k.RAIN, "trick": t.CHASE, "damage": 95.0, "windup": 0.35, "reach": 9.0, "radius": 1.8, "count": 11, "delay": 0.6, "spread": 3.4})
+	# darkness: steals and deceives
+	_skill(&"szpon_cienia", e.DARK, r.COMMON, "Szpon cienia", "Kradnie szybkość: wróg zwalnia, a Ty przyspieszasz.", {"kind": k.SLASH, "trick": t.THIEF, "damage": 105.0, "cooldown": 6.0, "windup": 0.12, "reach": 3.8, "spread": 110.0, "slow": 2.0})
+	_skill(&"kolec_nocy", e.DARK, r.COMMON, "Kolec nocy", "Wyrywa wrogowi życie, które wraca do Ciebie.", {"kind": k.SHOT, "trick": t.LIFE_BALL, "damage": 88.0, "extra": 55.0, "cooldown": 6.0, "windup": 0.12, "reach": 9.0, "speed": 19.0, "radius": 0.45})
+	_skill(&"studnia_mroku", e.DARK, r.RARE, "Studnia mroku", "Pułapka. Czeka w ziemi, aż ktoś w nią wejdzie, i wtedy go wciąga. Połóż ją tam, dokąd idzie wróg.", {"kind": k.BLAST, "trick": t.TRAP, "damage": 150.0, "cooldown": 6.0, "windup": 0.08, "reach": 8.0, "radius": 2.7, "delay": 0.32, "knock": -8.0, "slow": 1.4, "lasts": 9.0})
+	_skill(&"krok_w_cien", e.DARK, r.RARE, "Krok w cień", "Znikasz i wychodzisz wrogowi za plecami.", {"kind": k.BLINK, "trick": t.BEHIND, "damage": 105.0, "cooldown": 7.0, "windup": 0.06, "reach": 6.5, "radius": 1.7, "delay": 0.16})
+	_ultimate(&"zacmienie", e.DARK, r.EPIC, "Zaćmienie", "Czarne słońce ściąga wszystko do siebie, zanim uderzy. Oddaje Ci siły.", {"kind": k.BLAST, "trick": t.SUCTION, "damage": 480.0, "windup": 0.35, "reach": 8.0, "radius": 4.7, "delay": 1.2, "pull": 4.4, "drain": 0.35})
 	# for everybody
-	_skill(&"echo", e.NONE, r.COMMON, "Echo", "Prosty pocisk. Pasuje każdemu.", {"kind": k.SHOT, "damage": 85.0, "cooldown": 5.0, "windup": 0.12, "reach": 9.0, "speed": 17.0, "radius": 0.5})
-	_skill(&"zryw", e.NONE, r.COMMON, "Zryw", "Dodatkowy szybki doskok.", {"kind": k.RUSH, "damage": 80.0, "cooldown": 5.0, "windup": 0.03, "reach": 5.5, "radius": 0.9, "speed": 28.0})
-	_skill(&"lyk_z_targu", e.NONE, r.RARE, "Łyk z targu", "Nie pytaj, co w nim jest. Leczy.", {"kind": k.SHIELD, "damage": 60.0, "cooldown": 12.0, "windup": 0.25, "lasts": 2.0, "heal": 190.0})
-	_ultimate(&"glos_kolosa", e.NONE, r.LEGENDARY, "Głos Kolosa", "Olbrzym ryczy razem z Tobą. Cała okolica drży.", {"kind": k.NOVA, "damage": 540.0, "windup": 0.35, "radius": 6.2, "delay": 0.9, "knock": 18.0, "stun": 1.0})
+	_skill(&"echo", e.NONE, r.COMMON, "Echo", "Pocisk, który po chwili leci drugi raz. Pasuje każdemu.", {"kind": k.SHOT, "trick": t.REPEAT, "damage": 52.0, "cooldown": 5.0, "windup": 0.12, "reach": 9.0, "speed": 17.0, "radius": 0.5})
+	_skill(&"zryw", e.NONE, r.COMMON, "Zryw", "Taranujesz wroga i pchasz go przed sobą. O ścianę boli bardziej.", {"kind": k.RUSH, "trick": t.CARRY, "damage": 65.0, "extra": 55.0, "cooldown": 6.0, "windup": 0.05, "reach": 6.0, "radius": 0.9, "speed": 24.0})
+	_skill(&"lyk_z_targu", e.NONE, r.RARE, "Łyk z targu", "Leczy, a do tego losowo: szybkie nogi, twarda skóra albo drugi oddech.", {"kind": k.SHIELD, "trick": t.LUCKY, "damage": 50.0, "cooldown": 12.0, "windup": 0.25, "lasts": 2.0, "heal": 95.0})
+	_ultimate(&"glos_kolosa", e.NONE, r.LEGENDARY, "Głos Kolosa", "Olbrzym ryczy razem z Tobą. Trzy kręgi, każdy dalej. Schronisz się tylko tam, gdzie już huknęło.", {"kind": k.NOVA, "trick": t.WAVES, "damage": 540.0, "windup": 0.35, "radius": 7.5, "delay": 0.75, "knock": 18.0, "stun": 1.0})
 	# weapons
 	_add(&"widly_mgiel", Type.WEAPON, r.RARE, [e.NONE], "Widły mgieł", "Strzelcy wypuszczają dwa słabsze pociski naraz. Walczący z bliska sięgają dalej.").weapon = {"twin": true}
 	_add(&"mlot_dzwonnika", Type.WEAPON, r.RARE, [e.NONE], "Młot dzwonnika", "Atak podstawowy jest wolniejszy, ale mocny i odpycha.").weapon = {"damage": 1.48, "cooldown": 1.5, "knock": 5.0}

@@ -28,6 +28,9 @@
   pojedynki AI i pilnuje balansu. `tests/test_casual_*.gd` pilnują, żeby nowy gracz (nie bot) też mógł wygrać.
   Wynik ma mieć zapas od progu: procesor CI liczy ułamki trochę inaczej i wynik „na styk” tam nie przejdzie.
 
+- Umiejętności: każdy żywioł ma zasadę, a każda karta jeden własny haczyk (`docs/UMIEJETNOSCI.md`, pilnuje `tests/test_skills.gd`).
+  Efekty składamy z klocków w `src/battle/fx/`. Podgląd: `tools/screenshot.sh [folder] [WxH] skill_<id>,<id>`.
+
 ## Kraina
 
 - `src/land/land_sim.gd` to zasady wyprawy (bez grafiki, jak w walce), `land_view.gd` obraz, `land_hud.gd` dotyk,

@@ -65,7 +65,7 @@ func _ring(at: Vector3, color: Color, radius: float, seconds: float) -> void:
 func _swelling(mesh: Mesh, at: Vector3, color: Color, from: Vector3, to: Vector3, seconds: float) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
-	var look := _glow(color, 1.8)
+	var look := _glow(color, 1.3)
 	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	look.albedo_color.a = 0.75
 	node.material_override = look
@@ -79,13 +79,20 @@ func _swelling(mesh: Mesh, at: Vector3, color: Color, from: Vector3, to: Vector3
 	tween.chain().tween_callback(node.queue_free)
 
 
+## A skin of light that grows from a hit.
 func _dome(at: Vector3, color: Color, radius: float) -> void:
-	_swelling(HeroBody._ball(1.0, 12), at, color, Vector3.ONE * radius * 0.3, Vector3.ONE * radius, 0.45)
-	_swelling(HeroBody._ball(1.0, 9), at, Color("#fff4d0"), Vector3.ONE * radius * 0.2, Vector3.ONE * radius * 0.6, 0.3)
+	var skin := Props.bubble(color, 1.0)
+	skin.position = at
+	skin.scale = Vector3.ONE * radius * 0.3
+	add_child(skin)
+	var tween := create_tween().set_parallel()
+	tween.tween_property(skin, "scale", Vector3.ONE * radius, 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(skin.material_override, "shader_parameter/color", Color(color, 0.0), 0.4).from(color)
+	tween.chain().tween_callback(skin.queue_free)
 
 
 func _pillar(at: Vector3, color: Color, radius: float, tall: float, seconds: float) -> void:
-	_swelling(HeroBody._cone(1.0, 1.0, 1.0, 10), at + Vector3.UP * tall * 0.5, color, Vector3(radius, tall, radius), Vector3(radius * 0.1, tall * 1.2, radius * 0.1), seconds)
+	_swelling(HeroBody._cone(1.0, 0.0, 1.0, 10), at + Vector3.UP * tall * 0.5, color, Vector3(radius, tall, radius), Vector3(radius * 0.1, tall * 1.2, radius * 0.1), seconds)
 
 
 func _flash_at(at: Vector3, color: Color, energy: float) -> void:
@@ -94,51 +101,64 @@ func _flash_at(at: Vector3, color: Color, energy: float) -> void:
 	_flash.light_energy = energy
 
 
-func _particles(color: Color, amount: int, size: float) -> CPUParticles3D:
+func _particles(color: Color, amount: int, size: float, kind := Bits.Kind.DOT) -> CPUParticles3D:
 	var bits := CPUParticles3D.new()
 	bits.emitting = false
 	bits.one_shot = true
 	bits.amount = maxi(1, int(amount * (0.5 if Settings.quality == Settings.Quality.LOW else 1.0)))
-	bits.mesh = HeroBody._box(size, size, size)
-	bits.material_override = _glow(color, 1.7)
+	bits.mesh = Bits.mesh(kind, size)
+	bits.material_override = Bits.look(kind, color)
 	bits.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var fade := Curve.new()
-	fade.add_point(Vector2(0, 1))
-	fade.add_point(Vector2(1, 0))
-	bits.scale_amount_curve = fade
+	var cloud := kind in [Bits.Kind.SMOKE, Bits.Kind.DUST]
+	var size_in_time := Curve.new()
+	size_in_time.add_point(Vector2(0, 0.45 if cloud else 1.0))
+	size_in_time.add_point(Vector2(1, 1.0 if kind == Bits.Kind.DUST else 0.0))
+	bits.scale_amount_curve = size_in_time
+	if cloud:
+		var fade := Gradient.new()
+		fade.set_color(0, Color(1, 1, 1, 0.8))
+		fade.set_color(1, Color(1, 1, 1, 0))
+		bits.color_ramp = fade
 	bits.scale_amount_min = 0.5
 	bits.scale_amount_max = 1.5
-	bits.angle_max = 180.0
+	bits.particle_flag_align_y = kind == Bits.Kind.SLIVER
+	if kind in [Bits.Kind.STAR, Bits.Kind.SMOKE, Bits.Kind.DUST]:
+		bits.angle_max = 180.0
 	return bits
 
 
-func _chunks(at: Vector3, color: Color, amount: int, speed: float, seconds: float, size: float, way := Vector3.ZERO) -> void:
-	var bits := _particles(color, amount, size)
+func _chunks(at: Vector3, color: Color, amount: int, speed: float, seconds: float, size: float, way := Vector3.ZERO, kind := Bits.Kind.DOT) -> CPUParticles3D:
+	var bits := _particles(color, amount, size, kind)
 	bits.explosiveness = 0.95
 	bits.lifetime = seconds
 	bits.direction = (way + Vector3.UP * 0.6).normalized()
 	bits.spread = 80.0 if way == Vector3.ZERO else 45.0
 	bits.gravity = Vector3(0, -14, 0)
+	if kind in [Bits.Kind.SMOKE, Bits.Kind.DUST, Bits.Kind.FLAME]:  # light: they stop in the air and rise
+		bits.gravity = Vector3(0, 1.5, 0)
+		bits.damping_min = speed
+		bits.damping_max = speed * 1.6
 	bits.initial_velocity_min = speed * 0.4
 	bits.initial_velocity_max = speed
 	bits.position = at
 	add_child(bits)
 	bits.emitting = true
 	bits.finished.connect(bits.queue_free)
+	return bits
 
 
 ## Sparks left behind by something that moves; seconds = 0: for as long as it lives.
-func _trail(where: Node3D, color: Color, seconds: float, size := 0.5) -> void:
-	var bits := _particles(color, 22, 0.10 + size * 0.2)
+func _trail(where: Node3D, color: Color, seconds: float, size := 0.5, kind := Bits.Kind.DOT, amount := 12) -> CPUParticles3D:
+	var bits := _particles(color, amount, 0.07 + size * 0.14, kind)
 	bits.one_shot = false
-	bits.lifetime = 0.35
+	bits.lifetime = 0.35 if kind != Bits.Kind.DUST else 0.55
 	bits.local_coords = false
 	bits.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	bits.emission_sphere_radius = size * 0.6
 	bits.gravity = Vector3(0, 1.5, 0)
 	bits.initial_velocity_max = 0.8
 	if seconds > 0.0:
-		bits.position.y = 0.9
+		bits.position.y = 0.9 if kind != Bits.Kind.DUST else 0.3
 	where.add_child(bits)
 	bits.emitting = true
 	if seconds > 0.0:
@@ -147,6 +167,7 @@ func _trail(where: Node3D, color: Color, seconds: float, size := 0.5) -> void:
 		tween.tween_callback(func() -> void: bits.emitting = false)
 		tween.tween_interval(0.5)
 		tween.tween_callback(bits.queue_free)
+	return bits
 
 
 func _lantern(at: Vector3) -> void:

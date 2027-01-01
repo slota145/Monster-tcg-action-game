@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Screenshots on Linux without a monitor, two at a time.
+# Screenshots on Linux without a monitor, two at a time (JOBS=4 for more).
 # Usage: tools/screenshot.sh [folder] [WxH] [shot ...]
 # Shots: menu_first menu new_game saves settings market arena cards stall tailor errands rivals versus reward levels land_welcome land_start land_iskrak land_szkwalia land_glazomir land_perlosz land_switka land_zgliszcz land_caught land_duel land_dark fight_1 fight_2 fight_picture fight_sun fight_boom fight_spikes fight_wave fight_rain fight_dark (default: all)
+# skill_<card>,<card>,...: four moments of each skill, all in one run (quicker than one by one)
 set -euo pipefail
 project="$(cd "$(dirname "$0")/.." && pwd)"
 out="$(realpath -m "${1:-$project/build/screenshots}")"
@@ -12,8 +13,8 @@ mkdir -p "$out"
 [[ -f /opt/lavapipe/lvp_icd.json ]] && export VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json
 export project out size
 one() {
-    timeout 90 xvfb-run -a -s "-screen 0 ${size}x24" "${GODOT:-godot}" --path "$project" --resolution "$size" \
+    timeout 300 xvfb-run -a -s "-screen 0 ${size}x24" "${GODOT:-godot}" --path "$project" --resolution "$size" \
         --audio-driver Dummy --fixed-fps 60 -s res://tools/screenshot.gd -- "$out" "_$size" "$1" 2>&1 | grep -E "^saved|ERROR|WARNING|  at:" || true
 }
 export -f one
-printf '%s\n' "${shots[@]}" | xargs -P 2 -I{} bash -c 'one {}'
+printf '%s\n' "${shots[@]}" | xargs -P "${JOBS:-2}" -I{} bash -c 'one {}'

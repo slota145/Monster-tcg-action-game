@@ -189,9 +189,9 @@ func _draw_small_bar(f: BattleSim.Fighter) -> void:
 	var box := Rect2(at.x - 44.0, at.y - 6.0, 88.0, 9.0)
 	draw_rect(box.grow(2), Color(UiTheme.NIGHT, 0.85))
 	draw_rect(Rect2(box.position, Vector2(box.size.x * f.part(), box.size.y)), Color("#58e08a") if f.team == me.team else Color("#ff5a4e"))
-	var state := "Ogłuszenie" if f.stun > 0.0 else ("Spowolnienie" if f.slow > 0.0 else ("Płonie" if f.burn_left > 0.0 else ""))
+	var state := "Ogłuszenie" if f.stun > 0.0 else ("Spowolnienie" if f.slow > 0.0 else "")
 	if state:
-		_words(_font, box.position + Vector2(-40, -6), state, 17, UiTheme.GOLD, box.size.x + 80.0, HORIZONTAL_ALIGNMENT_CENTER)
+		_words(_title_font, box.position + Vector2(-60, -7), state, 25, UiTheme.GOLD if f.stun > 0.0 else (Color("#9fdcff") if f.slow > 0.0 else Color("#ff9a50")), box.size.x + 120.0, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _draw_button(slot: int) -> void:
@@ -211,6 +211,9 @@ func _draw_button(slot: int) -> void:
 		if able:
 			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
 			draw_arc(at, r + 6.0 + pulse * 5.0, 0, TAU, 48, Color(UiTheme.GOLD, 0.9 - pulse * 0.5), 5.0, true)
+	if me.rush_slot == slot and able and slot > 0 and me.hero.skills[slot].trick == Skill.Trick.AGAIN:  # the second jump waits
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.016)
+		draw_arc(at, r + 5.0 + pulse * 5.0, 0, TAU, 48, Color(Elements.COLORS[Elements.Kind.AIR], 1.0 - pulse * 0.4), 6.0, true)
 	draw_arc(at, r, 0, TAU, 48, Color.WHITE if held else (color if able else Color("#4a4668")), 5.0 if held else 3.0, true)
 	if picture == null:
 		SkillSymbol.draw(self, null if dodge else me.hero.skills[slot], at, r * 0.5, Color.WHITE if able else Color(1, 1, 1, 0.35))

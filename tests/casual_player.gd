@@ -29,20 +29,34 @@ func step() -> void:
 	var gap := clampf((to.length() - _me.hero.likes) / 1.5, -1.0, 1.0)
 	_me.move = (to.normalized() * gap + to.normalized().orthogonal() * _side).limit_length(1.0)
 	for zone: BattleSim.Zone in _sim.zones:
-		if zone.by != _me.id and _me.at.distance_to(zone.at) < zone.radius + 0.6:
+		if zone.by != _me.id and zone.armed <= 0.0 and _me.at.distance_to(zone.at) < zone.radius + 0.6:
 			if not _seen.has(zone.id):
 				_seen[zone.id] = _sim.time + _dice.randf_range(0.4, 0.7) + (99.0 if _dice.randf() < 0.4 else 0.0)
 			if _sim.time > _seen[zone.id]:
 				_me.move = (_me.at - zone.at).normalized()
 				if zone.skill.ultimate:
 					_sim.cast(_me, BattleSim.DODGE, _me.move)
+	for pool: BattleSim.Pool in _sim.pools:  # steps out of fire after a moment
+		if pool.by != _me.id and pool.skill.pool_damage > 0.0 and pool.holds(_me.at, 0.3):
+			if not _seen.has(pool.id):
+				_seen[pool.id] = _sim.time + _dice.randf_range(0.4, 0.9)
+			if _sim.time > _seen[pool.id]:
+				_me.move = (_me.at - pool.at).normalized()
 	_wait -= BattleSim.STEP
 	if _wait > 0.0 or foe == null:
 		return
 	var moving := (foe.at - foe.before) / BattleSim.STEP
 	for slot: int in [4, 1, 2, 3, 0]:
 		var skill := _me.hero.skills[slot]
-		var far := skill.radius if skill.is_around() else skill.reach
-		if _sim.ready(_me, slot) and to.length() < far + 0.6 and _sim.cast(_me, slot, BattleAi.lead(_me, foe, skill, moving)):
+		var far := 6.0 if skill.kind == Skill.Kind.SHIELD else (skill.radius if skill.is_around() else skill.reach)
+		if skill.heal > 0.0 and skill.kind == Skill.Kind.SHIELD and _me.part() > 0.85:
+			continue
+		if _sim.ready(_me, slot) and to.length() < far + 0.6 and _sim.cast(_me, slot, _tap(foe, skill, moving)):
 			_wait = _dice.randf_range(0.1, 0.25) if slot == 0 else _dice.randf_range(0.3, 0.6)
 			return
+
+
+## The same automatic aim as in the game (battle.gd, auto_aim).
+func _tap(foe: BattleSim.Fighter, skill: Skill, moving: Vector2) -> Vector2:
+	var aim := BattleAi.tap_aim(_sim, _me, foe, skill, moving)
+	return aim if aim != Vector2.ZERO else foe.at - _me.at

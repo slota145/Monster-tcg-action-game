@@ -38,14 +38,14 @@ func _rules() -> void:
 	var b := sim.fighters[1]
 	check(sim.cast(a, 0, Vector2.RIGHT) and not sim.cast(a, 0, Vector2.RIGHT), "an attack has to wait for the next")
 	_go(sim, 0.4)
-	check(is_equal_approx(b.health, b.hero.health - 46.0), "a shot hurts once (%.1f)" % b.health)
+	check(is_equal_approx(b.health, b.hero.health - 48.0), "a shot hurts once (%.1f)" % b.health)
 	check(not sim.cast(a, 4, Vector2.RIGHT), "no ultimate without a full charge")
 	a.charge = 100.0
 	check(sim.cast(a, 4, Vector2(4, 0)), "ultimate with a full charge")
-	_go(sim, 1.2)
+	_go(sim, 1.0)
 	check(sim.zones.size() == 1 and b.part() > 0.97, "the ultimate is marked first")
 	_go(sim, 0.5)
-	check(b.part() < 0.85 and b.burn_left > 0.0, "then it hurts and burns")
+	check(b.part() < 0.85 and not sim.pools.is_empty(), "then it hurts and leaves lava")
 	check(a.charge < 50.0, "the charge is used up")
 
 	sim = _pair(&"iskrak", &"glazomir")
@@ -90,7 +90,7 @@ func _rules() -> void:
 
 	sim = _pair(&"iskrak", &"glazomir")
 	sim.limit = 1.0
-	sim.fighters[0].health = 1900.0
+	sim.fighters[0].health = 1970.0
 	sim.fighters[1].health = 2000.0
 	_go(sim, 1.2)
 	check(sim.over and sim.winner == 0, "time up: the greater part of health wins")

@@ -1,10 +1,11 @@
 class_name BattleView
-extends EffectsView
+extends SkillEffects
 ## Shows a BattleSim: the arena, heroes, shots and effects, and the camera above. Never changes the fight.
 
 const TILT := deg_to_rad(56.0)
 const NEAR := 15.5
 const PICTURE_SECONDS := 1.35
+enum Lane { HURT, HEAL, WORDS, TICK }
 
 var sim: BattleSim
 ## The fighter of the player: the camera and bushes work for them.
@@ -17,9 +18,23 @@ var _shake := 0.0
 var _look_at := Vector3.ZERO
 var _shots: Dictionary[int, Node3D] = {}
 var _zones: Dictionary[int, MeshInstance3D] = {}
+var _pools: Dictionary[int, Node3D] = {}
+## Stars over the head of somebody hit by splinters of light.
+var _stars: Dictionary[int, Array] = {}
+## Stars that circle over somebody stunned.
+var _dizzy: Dictionary[int, Node3D] = {}
+## The last number beside each fighter: {"at", "sum", "words"}
+var _hits: Dictionary[int, Dictionary] = {}
+## When the last text in each lane started and how many wait there: "fighter:lane" -> (time, count)
+var _lanes: Dictionary[String, Vector2] = {}
+## Small hurt and healing of the ground, gathered into one number.
+var _sums: Dictionary[String, float] = {}
 var _rocks: Dictionary[int, Node3D] = {}
 var _aim := MeshInstance3D.new()
-var _me_ring := MeshInstance3D.new()
+## The bounces of a ray.
+var _aim_ray: Array[MeshInstance3D] = []
+var _me_ring: MeshInstance3D
+var _rock_rings: Array[MeshInstance3D] = []
 var _bushes: Array[Node3D] = []
 var _time := 0.0
 
@@ -80,12 +95,15 @@ func show_state(delta: float, part: float) -> void:
 		body.animate(delta, f, (f.at - f.before) / BattleSim.STEP if picture <= 0.0 else Vector2.ZERO)
 	_me_ring.position = to_3d(me.before.lerp(me.at, part), 0.04)
 	_me_ring.visible = me.alive()
+	_mark_rocks()
 	var hidden := false
 	for bush: Vector3 in sim.bushes:
 		hidden = hidden or me.at.distance_to(Vector2(bush.x, bush.y)) < bush.z
 	bodies[me.id].fade(0.45 if hidden else 0.0)
-	_show_shots(part)
+	_show_shots(delta, part)
 	_show_zones()
+	_show_pools()
+	_show_marks()
 	_flash.light_energy = maxf(0.0, _flash.light_energy - delta * 30.0)
 	_shake = maxf(0.0, _shake - delta * 2.2)
 	picture = maxf(0.0, picture - delta)
@@ -118,9 +136,28 @@ func appear(f: BattleSim.Fighter) -> void:
 
 
 ## Shows where a skill will land; null hides it.
+## Shows which rocks would break and fly (Trick.SHATTER), when the skill is ready.
+func _mark_rocks() -> void:
+	var near: Array[BattleSim.Rock] = []
+	for slot: int in range(1, 4):
+		if me.hero.skills[slot].trick == Skill.Trick.SHATTER and sim.ready(me, slot) and me.alive():
+			near = sim.near_rocks(me)
+	while _rock_rings.size() < near.size():
+		var ring := _mark(1.0, Color("#ffc63c"), 0)
+		(ring.material_override as ShaderMaterial).set_shader_parameter("body", 0.0)
+		add_child(ring)
+		_rock_rings.append(ring)
+	for i: int in _rock_rings.size():
+		_rock_rings[i].visible = i < near.size()
+		if i < near.size():
+			_rock_rings[i].position = to_3d(near[i].at, 0.05)
+			_rock_rings[i].scale = Vector3.ONE * (near[i].radius + 0.35 + sin(_time * 4.0) * 0.06)
+
+
 func show_aim(skill: Skill, aim: Vector2) -> void:
-	_aim.visible = skill != null
-	if skill == null:
+	_aim.visible = skill != null and skill.kind != Skill.Kind.BEAM
+	_aim_beam(skill, aim)
+	if skill == null or skill.kind == Skill.Kind.BEAM:
 		return
 	var look := _aim.material_override as ShaderMaterial
 	if look == null:
@@ -135,6 +172,17 @@ func show_aim(skill: Skill, aim: Vector2) -> void:
 	look.set_shader_parameter("shape", 0)
 	quad.size = Vector2.ONE * skill.radius * 2.0
 	match skill.kind:
+		Skill.Kind.BLINK:
+			at += aim.limit_length(skill.reach)
+			var foe := sim.nearest_seen(me)
+			if skill.trick == Skill.Trick.BEHIND and foe and foe.at.distance_to(me.at) < skill.reach + 1.5:
+				at = foe.at + (foe.at - me.at).normalized() * BattleSim.BODY * 2.0
+		Skill.Kind.LINE when skill.across:
+			look.set_shader_parameter("shape", 2)
+			quad.size = Vector2(skill.radius * 2.0, skill.rock_radius * 1.75 * skill.count)
+			at += way * clampf(aim.length(), 2.0, skill.reach)
+		Skill.Kind.SHOT when skill.trick == Skill.Trick.SWARM:
+			quad.size = Vector2.ONE * skill.reach * 2.0
 		Skill.Kind.BLAST, Skill.Kind.RAIN:
 			quad.size = Vector2.ONE * (skill.radius + skill.spread) * 2.0 if skill.kind == Skill.Kind.RAIN else quad.size
 			at += aim.limit_length(skill.reach)
@@ -145,13 +193,25 @@ func show_aim(skill: Skill, aim: Vector2) -> void:
 		Skill.Kind.SHOT when skill.count > 1:
 			look.set_shader_parameter("shape", 1)
 			look.set_shader_parameter("half_angle", deg_to_rad(skill.spread * 0.5) + 0.06)
-			quad.size = Vector2.ONE * skill.reach * 2.0
+			quad.size = Vector2.ONE * (clampf(aim.length(), 2.5, skill.reach) + 0.6 if skill.trick == Skill.Trick.STICK else skill.reach) * 2.0
 		Skill.Kind.SHOT, Skill.Kind.LINE, Skill.Kind.RUSH:
 			look.set_shader_parameter("shape", 2)
 			quad.size = Vector2(skill.reach, skill.radius * 2.0)
 			at += way * skill.reach * 0.5
 	_aim.position = to_3d(at, 0.06)
 	_aim.rotation.y = -way.angle()
+
+
+func _aim_beam(skill: Skill, aim: Vector2) -> void:
+	var path := sim.beam_path(me.at, aim.normalized(), skill.reach, skill.count) if skill and skill.kind == Skill.Kind.BEAM else PackedVector2Array()
+	while _aim_ray.size() < path.size() - 1:
+		_aim_ray.append(_put(HeroBody._box(1.0, 0.02, 0.35), _veil(Color("#9fe8ff"), 1.3, 0.55), Vector3.ZERO))
+	for i: int in _aim_ray.size():
+		_aim_ray[i].visible = i < path.size() - 1
+		if _aim_ray[i].visible:
+			_aim_ray[i].position = to_3d((path[i] + path[i + 1]) * 0.5, 0.08)
+			_aim_ray[i].rotation.y = -(path[i + 1] - path[i]).angle()
+			_aim_ray[i].scale.x = maxf(0.01, path[i].distance_to(path[i + 1]))
 
 
 func handle(event: Dictionary) -> void:
@@ -165,19 +225,72 @@ func handle(event: Dictionary) -> void:
 		"heal":
 			var f := sim.fighters[event["who"]]
 			if event["amount"] >= 15.0 and bodies[f.id].visible:
-				_number(f, "+%d" % roundi(event["amount"]), 54, Color("#7dff9a"))
+				_number(f, "+%d" % roundi(event["amount"]), 54, Color("#7dff9a"), Lane.HEAL)
 				_ring(to_3d(f.at, 0.15), Color("#7dff9a"), 1.5, 0.4)
 		"dodge":
-			_chunks(to_3d(sim.fighters[event["who"]].at, 0.2), Color("#cfc8ff"), 10, 3.0, 0.4, 0.1)
+			_bits(Elements.Kind.NONE, to_3d(sim.fighters[event["who"]].at, 0.2), 8, 3.0, 0.4, 0.16)
 		"hurt":
 			_hurt(event)
-		"shot_end":
+		"shot_end" when not event["gift"]:
 			var skill: Skill = event["skill"]
-			_chunks(to_3d(event["at"], 0.9), Elements.COLORS[skill.element], 14 if event["hit"] else 5, 5.0, 0.4, 0.09 + skill.radius * 0.08)
+			_bits(skill.element, to_3d(event["at"], 0.9), 12 if event["hit"] else 5, 5.0, 0.45, 0.12 + skill.radius * 0.1)
+			if skill.trick == Skill.Trick.GROW:
+				_rubble(to_3d(event["at"], 0.8), 24, 8.0, 0.8, 0.34)
+			elif skill.trick == Skill.Trick.CARRY:  # the wave falls apart
+				_bits(WATER, to_3d(event["at"], 0.8), 34, 7.0, 0.7, 0.13)
+				_wall(to_3d(event["at"], 0.05), Elements.COLORS[WATER], 0.6, 2.2, 0.7, 0.4, 0.5)
+			elif skill.trick == Skill.Trick.HOOK and not event["hit"]:
+				add_child(Rope.new(bodies[event["by"]], null, to_3d(event["at"], 0.9), 0.3))
 			if event["hit"]:
 				_ring(to_3d(event["at"], 0.9), Elements.COLORS[skill.element], 0.5 + skill.radius, 0.2)
 		"blast":
-			_blast(event["skill"], event["at"], event["radius"])
+			shake(_blast(event["skill"], event["at"], event["radius"], event["inner"]))
+		"beam":
+			_beam(event["path"], event["skill"])
+		"blink":
+			_blinked(event)
+		"deflect":
+			_flare(to_3d(event["at"], 0.9), Elements.COLORS[AIR], 1.5, 0.3)
+			_wall(to_3d(event["at"], 0.3), Elements.COLORS[AIR], 0.3, 1.1, 1.0, 0.25, 0.3)
+		"echo":
+			_ring(to_3d(sim.fighters[event["who"]].at, 0.5), Color("#e8e2ff"), 1.8, 0.3)
+		"launch":
+			_ring(to_3d(event["at"], 0.9), Elements.COLORS[(event["skill"] as Skill).element], 0.6, 0.15)
+		"slam":
+			var at: Vector2 = event["at"]
+			var way: Vector2 = event["way"]
+			_flare(to_3d(at + way * 0.6, 1.2), Color("#fff0c0"), 2.2, 0.35, 8)
+			_rubble(to_3d(at + way * 0.7, 0.7), 18, 7.0, 0.6, 0.24, to_3d(-way))
+			shake(0.45)
+		"star":
+			_flare(to_3d(event["at"], 1.3), GOLD, 4.2, 0.55, 6)
+			_bits(LIGHT, to_3d(event["at"], 1.2), 16, 9.0, 0.6, 0.24)
+			_ring(to_3d(event["at"], 0.3), Elements.COLORS[LIGHT], 2.0, 0.35)
+			shake(0.25)
+		"finale":
+			_wall(to_3d(event["at"], 0.1), Elements.COLORS[AIR], 1.0, float(event["radius"]) * 1.7, 2.6, 0.5, 0.4)
+			_ring(to_3d(event["at"], 0.3), Color.WHITE, float(event["radius"]) * 1.5, 0.4)
+			shake(0.8)
+		"snap":
+			_wall(to_3d(event["at"], 0.1), Elements.COLORS[DARK], float(event["radius"]), 0.6, 1.8, 0.35, 0.4)
+		"rock_up":
+			var rock: BattleSim.Rock = event["rock"]
+			_rock(rock)
+			var node := _rocks[rock.id]
+			node.position.y = -2.6
+			create_tween().tween_property(node, "position:y", 0.0, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+		"gift":
+			_number(sim.fighters[event["who"]], event["text"], 50, Color("#ffe39a"), Lane.WORDS)
+			_gift(bodies[event["who"]], event["text"])
+		"again":
+			if event["who"] == me.id:
+				_number(me, "Jeszcze raz!", 50, Elements.COLORS[AIR], Lane.WORDS)
+		"seep":
+			_gather(event, "-", Elements.COLORS[(event["skill"] as Skill).element].lightened(0.2))
+		"warm":
+			_gather(event, "+", Color("#7dff9a"))
+		"shell_end":
+			burst_shell(to_3d(event["at"], 0.5))
 		"rock":
 			_broken(event)
 		"down":
@@ -191,24 +304,113 @@ func _released(f: BattleSim.Fighter, skill: Skill, way: Vector2) -> void:
 	var body := bodies[f.id]
 	var color := Elements.COLORS[skill.element]
 	body.strike(0.22 if skill.kind != Skill.Kind.NOVA else 0.4)
+	var hand := to_3d(f.at + way * 0.7, 1.0)
 	match skill.kind:
 		Skill.Kind.SLASH:
-			var sweep := _mark(skill.reach + 0.4, color, 1)
-			(sweep.material_override as ShaderMaterial).set_shader_parameter("half_angle", deg_to_rad(skill.spread * 0.5))
-			(sweep.material_override as ShaderMaterial).set_shader_parameter("fill", 1.0)
-			sweep.position = to_3d(f.at, 0.5)
-			sweep.rotation.y = -way.angle()
-			add_child(sweep)
-			_fade_mark(sweep, 0.22)
-			_chunks(to_3d(f.at + way * skill.reach * 0.6, 0.8), color, 12, 5.0, 0.35, 0.1, to_3d(way))
+			_slash(f, skill, way)
 		Skill.Kind.RUSH:
 			_ring(to_3d(f.at, 0.2), color, 1.6, 0.3)
-			_trail(body, color, skill.reach / skill.speed + 0.1)
+			var run := skill.reach / skill.speed
+			if skill.element == AIR:  # a blade of wind runs before the hero
+				_ribbon(body, color, 1.5, 0.22, run, Vector3.UP * 0.8)
+				_bow(body, way, color, 1.5, run)
+				_trail(body, TINTS[AIR], run, 0.7, Bits.Kind.SLIVER)
+			elif skill.element == Elements.Kind.NONE:  # a cloud of dust and a dull wall of air
+				_trail(body, DUST, run + 0.05, 1.7, Bits.Kind.DUST, 40)
+				_bow(body, way, Color("#f4e6c8"), 1.25, run)
+				_rubble(to_3d(f.at, 0.2), 10, 5.0, 0.5, 0.2, to_3d(-way))
+			else:
+				_ribbon(body, color, 1.3, 0.25, run, Vector3.UP * 0.8)
+				_trail(body, TINTS[skill.element], run, 1.0, BITS[skill.element])
 		Skill.Kind.SHIELD:
-			_ring(to_3d(f.at, 0.6), Color("#ffd070"), 2.0, 0.35)
-			_chunks(to_3d(f.at, 0.8), Color("#b8a888"), 16, 4.0, 0.5, 0.14)
+			_ring(to_3d(f.at, 0.6), color, 2.0, 0.35)
+			if skill.element == EARTH:
+				_rubble(to_3d(f.at, 0.2), 16, 5.0, 0.5, 0.26)
+			elif skill.element == WATER:
+				_bits(WATER, to_3d(f.at, 0.3), 14, 5.0, 0.6, 0.1)
+			else:
+				_drink(body)
 		Skill.Kind.STORM:
 			shake(0.4)
+		Skill.Kind.SHOT when not skill.card.is_empty():  # cards open with more than a basic attack
+			_ring(hand, color, 0.9 + skill.radius, 0.2)
+			_bits(skill.element, hand, 8, 5.0, 0.35, 0.14, to_3d(way))
+			if skill.trick == Skill.Trick.REPEAT:  # the sound comes back after a while
+				for i: int in 3:
+					var tween := create_tween()
+					tween.tween_interval(0.12 + i * 0.14)
+					tween.tween_callback(func() -> void: _ring(body.position + Vector3.UP * 0.12, Color("#fff0cc"), 1.1 + i * 0.35, 0.3))
+
+
+## The curved front of somebody who runs.
+func _bow(body: Node3D, way: Vector2, color: Color, size: float, seconds: float) -> void:
+	var moon := _put(Shapes.moon(1.25), _veil(color, 1.1, 0.9), Vector3.ZERO)
+	moon.rotation.y = -way.angle()
+	moon.scale = Vector3.ONE * size
+	var tween := create_tween()
+	tween.tween_method(func(part: float) -> void:
+		moon.position = body.position + to_3d(way * 0.35, 0.8)
+		(moon.material_override as StandardMaterial3D).albedo_color.a = 0.9 * minf(1.0, (1.0 - part) * 3.0), 0.0, 1.0, seconds + 0.12)
+	tween.tween_callback(moon.queue_free)
+
+
+## Claws, a gust or a stone fist.
+func _slash(f: BattleSim.Fighter, skill: Skill, way: Vector2) -> void:
+	var color := Elements.COLORS[skill.element]
+	var middle := f.at + way * skill.reach * 0.5
+	if skill.trick == Skill.Trick.DEFLECT:
+		for i: int in 3:  # moons of wind that run ahead
+			var moon := _put(Shapes.moon(), _veil(color if i else color.lightened(0.5), 1.15, 0.9), to_3d(f.at + way * 0.4, 0.5 + i * 0.35))
+			moon.rotation.y = -way.angle()
+			moon.scale = Vector3.ONE * 0.7
+			var tween := create_tween().set_parallel()
+			tween.tween_property(moon, "position", to_3d(f.at + way * (skill.reach - 2.6 + i * 0.5), 0.5 + i * 0.35), 0.28).set_ease(Tween.EASE_OUT).set_delay(i * 0.03)
+			tween.tween_property(moon, "scale", Vector3.ONE * (2.9 - i * 0.3), 0.28).set_ease(Tween.EASE_OUT).set_delay(i * 0.03)
+			tween.tween_property(moon.material_override, "albedo_color:a", 0.0, 0.16).set_delay(0.18)
+			tween.chain().tween_callback(moon.queue_free)
+		_bits(AIR, to_3d(f.at + way, 0.5), 22, 13.0, 0.45, 0.16, to_3d(way) * 2.0)
+		return
+	if skill.trick == Skill.Trick.THIEF:
+		for i: int in 3:  # three long scratches
+			_cut(to_3d(middle + way * (0.95 - i * 0.62), 1.0 + i * 0.05), way.angle() + 0.35, 1.9 - absf(i - 1) * 0.25, Color("#a04cff"), Color("#12031f"), 0.42)
+		_bits(DARK, to_3d(middle, 0.8), 10, 5.0, 0.5, 0.22, to_3d(way))
+		return
+	var moon := _put(Shapes.moon(deg_to_rad(skill.spread * 0.45)), _veil(color, 1.15, 0.6), to_3d(f.at, 0.8))
+	moon.scale = Vector3.ONE * (skill.reach + 0.3)
+	moon.rotation.y = -way.angle() + 0.7
+	var tween := create_tween().set_parallel()
+	tween.tween_property(moon, "rotation:y", -way.angle() - 0.7, 0.18)
+	tween.tween_property(moon.material_override, "albedo_color:a", 0.0, 0.2).set_ease(Tween.EASE_IN)
+	tween.chain().tween_callback(moon.queue_free)
+	if skill.element == EARTH:
+		_rubble(to_3d(f.at + way * skill.reach * 0.6, 0.8), 8, 5.0, 0.35, 0.16, to_3d(way))
+	else:
+		_bits(skill.element, to_3d(f.at + way * skill.reach * 0.6, 0.8), 8, 5.0, 0.35, 0.15, to_3d(way))
+
+
+func _blinked(event: Dictionary) -> void:
+	var skill: Skill = event["skill"]
+	var from: Vector2 = event["from"]
+	var to: Vector2 = event["to"]
+	if skill.element == DARK:
+		_steps(from, to)
+		_puff(to_3d(from), Color("#1d0c35"), 1.2)
+		_puff(to_3d(to), Color("#2c1050"), 1.1)
+	else:
+		var last := from  # lightning
+		for i: int in 5:
+			var next := from.lerp(to, (i + 1) / 5.0) + (to - from).normalized().orthogonal() * (_dice.randf_range(0.35, 0.7) * (1 if i % 2 else -1) if i < 4 else 0.0)
+			_streak(to_3d(last, 1.0), to_3d(next, 1.0), GOLD, 0.5, 0.42)
+			last = next
+
+
+func _gather(event: Dictionary, sign_of: String, color: Color) -> void:
+	var f := sim.fighters[event["who"]]
+	var key := "%s%d" % [sign_of, f.id]
+	_sums[key] = _sums.get(key, 0.0) + float(event["amount"])
+	if _sums[key] >= 18.0 and bodies[f.id].visible:
+		_number(f, ("+%d" if sign_of == "+" else "%d") % roundi(_sums[key]), 42, color, Lane.HEAL if sign_of == "+" else Lane.TICK)
+		_sums[key] = 0.0
 
 
 func _hurt(event: Dictionary) -> void:
@@ -218,17 +420,63 @@ func _hurt(event: Dictionary) -> void:
 	var body := bodies[o.id]
 	if not body.visible:
 		return
-	body.flash()
+	body.flash(1.0 if amount > 300.0 else 0.45)
+	var by := bodies[event["by"]]
+	match skill.trick:
+		Skill.Trick.HOOK:
+			add_child(Rope.new(by, body, Vector3.ZERO, 0.5, 0.9))
+			_trail(body, TINTS[WATER], 0.45, 0.8, Bits.Kind.DROP)
+		Skill.Trick.THIEF:
+			_wisps(body, by, Color("#9a48ff"), 5)
+		Skill.Trick.SUCTION:
+			_wisps(body, by, Color("#9a48ff"), 9)
+		Skill.Trick.ANSWER:  # the pearl jumps off
+			_flare(to_3d(o.at, 1.1), Color("#fff0fa"), 1.6, 0.3, 6)
+			var pearl := _put(HeroBody._ball(0.36, 16), _glow(Color("#fffaf2"), 1.1), to_3d(o.at, 1.2))
+			_ribbon(pearl, Color("#e8f8ff"), 0.6, 0.2)
+			var out := to_3d((event["way"] as Vector2).rotated(1.9) * 1.7)
+			var bounce := create_tween()
+			bounce.tween_method(func(part: float) -> void:
+				pearl.position = to_3d(o.at, 1.2) + out * part + Vector3.UP * (2.6 * part - 3.4 * part * part)
+				pearl.scale = Vector3.ONE * minf(1.0, 4.0 * (1.0 - part) + 0.02), 0.0, 1.0, 0.45)
+			bounce.tween_callback(pearl.queue_free)
+		Skill.Trick.AGAIN:
+			_cut(to_3d(o.at, 1.3), (event["way"] as Vector2).angle() + 0.9, 1.5, Color("#9affe6"), Color("#f2fffb"), 0.35)
+		Skill.Trick.CARRY:
+			if skill.element == Elements.Kind.NONE:  # the blow: dust bursts out, heels plough the ground
+				_puff(to_3d(o.at, 0.5), DUST, 1.5)
+				_flare(to_3d(o.at, 1.1), Color("#fff0c8"), 1.9, 0.25, 8)
+				_rubble(to_3d(o.at, 0.3), 14, 7.0, 0.5, 0.22, to_3d(event["way"]))
+				for side: float in [-0.28, 0.28]:
+					_ribbon(body, Color("#3a2c34"), 0.34, 1.0, 0.5, to_3d((event["way"] as Vector2).orthogonal() * side, 0.04))
+			_trail(body, DUST if skill.element == Elements.Kind.NONE else TINTS[WATER], 0.4, 1.0, BITS[skill.element], 18)
 	var way: Vector2 = event["way"]
-	_chunks(to_3d(o.at, 1.0), Elements.COLORS[skill.element], clampi(int(amount / 8.0), 6, 40), 4.0 + amount * 0.012, 0.45, 0.10, to_3d(way) * 0.8)
+	_bits(skill.element, to_3d(o.at, 1.0), clampi(int(amount / 10.0), 5, 32), 4.0 + amount * 0.012, 0.45, 0.13, to_3d(way) * 0.8)
 	if amount > 60.0:
 		shake(clampf(amount / 600.0, 0.12, 0.9))
 	var factor: float = event["factor"]
-	_number(o, "BLOK" if event["shield"] else str(roundi(amount)), clampi(int(44.0 + amount * 0.14), 44, 110),
-		Color("#ffd060") if factor > 1.01 else (Color("#a8a4c0") if factor < 0.99 else Color.WHITE))
+	if event["shield"]:
+		_number(o, "BLOK", 50, Color.WHITE, Lane.WORDS)
+		return
+	# quick hits add up in one number, instead of a pile of them
+	var last: Dictionary = _hits.get(o.id, {})
+	if last and sim.time - float(last["at"]) < 0.4 and is_instance_valid(last["words"]):
+		amount += float(last["sum"])
+		(last["words"] as Label3D).queue_free()
+		_lanes.erase("%d:%d" % [o.id, Lane.HURT])
+	var words := _number(o, str(roundi(amount)), clampi(int(44.0 + amount * 0.14), 44, 110),
+		Color("#ffd060") if factor > 1.01 else (Color("#a8a4c0") if factor < 0.99 else Color.WHITE), Lane.HURT,
+		(-signf(way.x) if skill.trick != Skill.Trick.CARRY else signf(way.x)) if skill.kind == Skill.Kind.RUSH and absf(way.x) > 0.2 else 0.0)  # a runner ends up behind them
+	_hits[o.id] = {"at": sim.time, "sum": amount, "words": words}
 
 
-func _number(o: BattleSim.Fighter, text: String, big: int, color: Color) -> void:
+## Hurt goes up beside a fighter, on the side away from the other one, healing higher there, words above the bar:
+## they never cover each other. They move with the fighter.
+func _number(o: BattleSim.Fighter, text: String, big: int, color: Color, lane: Lane, side := 0.0) -> Label3D:
+	var key := "%d:%d" % [o.id, lane]
+	var before: Vector2 = _lanes.get(key, Vector2(-9, 0))
+	var line := before.y + 1.0 if _time - before.x < 0.5 else 0.0
+	_lanes[key] = Vector2(_time, line)
 	var words := Label3D.new()
 	words.text = text
 	words.font = UiTheme.TITLE_FONT
@@ -241,92 +489,47 @@ func _number(o: BattleSim.Fighter, text: String, big: int, color: Color) -> void
 	words.render_priority = 5
 	words.outline_render_priority = 4
 	words.modulate = color
-	words.position = to_3d(o.at, 2.3) + Vector3(_dice.randf_range(-0.5, 0.5), 0, 0)
+	var tall := bodies[o.id].tall
+	words.position = to_3d(o.at, tall + 0.95 if lane == Lane.WORDS else tall * 0.55)
+	words.position.y += line * 0.62
+	if lane != Lane.WORDS:
+		var free := side == 0.0
+		side = 1.0 if free else side
+		for other: BattleSim.Fighter in sim.fighters:
+			if free and other.team != o.team and other.alive() and other.at.x > o.at.x:
+				side = -1.0
+		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if side > 0.0 else HORIZONTAL_ALIGNMENT_RIGHT
+		words.position.x += side
+		words.position.y += 0.85 if lane == Lane.HEAL else (-0.75 if lane == Lane.TICK else 0.0)
 	add_child(words)
-	var tween := create_tween().set_parallel()
-	tween.tween_property(words, "position:y", words.position.y + 1.3, 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	var beside := words.position.x - o.at.x
+	var behind := words.position.z - o.at.y
+	var tween := words.create_tween().set_parallel()
+	tween.tween_property(words, "position:y", words.position.y + (0.5 if lane == Lane.WORDS else 1.1), 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tween.tween_property(words, "modulate:a", 0.0, 0.3).set_delay(0.45)
 	tween.tween_property(words, "outline_modulate:a", 0.0, 0.3).set_delay(0.45)
+	tween.tween_method(func(_part: float) -> void:
+		words.position.x = bodies[o.id].position.x + beside
+		words.position.z = bodies[o.id].position.z + behind, 0.0, 1.0, 0.75)
 	tween.chain().tween_callback(words.queue_free)
+	return words
 
 
-func _blast(skill: Skill, at: Vector2, radius: float) -> void:
-	var color := Elements.COLORS[skill.element]
-	var spot := to_3d(at, 0.1)
-	_ring(spot + Vector3.UP * 0.2, color, radius * 1.15, 0.35)
-	_chunks(spot, color, 60 if skill.ultimate else 26, 5.0 + radius * 1.6, 0.9 if skill.ultimate else 0.55, 0.12 + radius * 0.03)
-	_flash_at(spot + Vector3.UP * 2.0, color, 12.0 if skill.ultimate else 5.0)
-	match skill.kind:
-		Skill.Kind.LINE:
-			_spikes(spot, radius)
-			_crack(at, radius, color)
-			shake(0.55)
-		Skill.Kind.NOVA when skill.ultimate:
-			_dome(spot, color, radius)
-			_ring(spot + Vector3.UP * 0.4, Color.WHITE, radius * 1.5, 0.6)
-			_crack(at, radius, color)
-			shake(1.0)
-		Skill.Kind.RAIN:
-			_dome(spot, color, radius)
-			shake(0.35)
-		Skill.Kind.NOVA:
-			_crack(at, radius, color)
-			shake(0.4)
-		Skill.Kind.BLAST when skill.ultimate:
-			_dome(spot, color, radius)
-			_pillar(spot, Color("#fff0c0") if skill.element != Elements.Kind.DARK else Color("#5a20b0"), radius * 0.5, 16.0, 0.9)
-			_crack(at, radius, color)
-			shake(1.0)
-		_:
-			_dome(spot, color, radius * 0.8)
-			shake(0.2)
-
-
-func _show_shots(part: float) -> void:
+func _show_shots(delta: float, part: float) -> void:
 	var here: Dictionary[int, bool] = {}
 	for shot: BattleSim.Shot in sim.shots:
 		here[shot.id] = true
 		if not _shots.has(shot.id):
 			_shots[shot.id] = _shot_body(shot)
+			if shot.skill.trick == Skill.Trick.HOOK and shot.gift <= 0.0:
+				add_child(Rope.new(bodies[shot.by], _shots[shot.id], Vector3.ZERO, INF))
 		var node := _shots[shot.id]
 		node.position = to_3d(shot.before.lerp(shot.at, part), 0.9)
-		var ball := node.get_child(0) as Node3D
-		ball.rotation.z -= 0.2 if shot.skill.element == Elements.Kind.EARTH else 0.45
+		_move_shot(node, shot, delta)
 	for id: int in _shots.keys():
 		if not here.has(id):
 			_shots[id].queue_free()
 			_shots.erase(id)
-
-
-func _shot_body(shot: BattleSim.Shot) -> Node3D:
-	var node := Node3D.new()
-	var color := Elements.COLORS[shot.skill.element]
-	var body := MeshInstance3D.new()
-	var r := shot.skill.radius
-	match shot.skill.element:
-		Elements.Kind.EARTH:
-			body.mesh = HeroBody._ball(r, 7)
-			var stone := StandardMaterial3D.new()
-			stone.albedo_color = Color("#7a7088")
-			stone.emission_enabled = true
-			stone.emission = color * 0.25
-			body.material_override = stone
-		Elements.Kind.AIR:
-			var blade := TorusMesh.new()
-			blade.inner_radius = r * 0.7
-			blade.outer_radius = r * 1.15
-			blade.rings = 10
-			blade.ring_segments = 4
-			body.mesh = blade
-			body.material_override = _glow(color, 2.0)
-		_:
-			body.mesh = HeroBody._ball(r * 0.9, 6)
-			body.material_override = _glow(color, 2.4)
-	node.add_child(body)
-	node.rotation.y = -shot.way.angle()
-	add_child(node)
-	_trail(node, color, 0.0, r)
-	return node
 
 
 func _show_zones() -> void:
@@ -334,70 +537,95 @@ func _show_zones() -> void:
 	for zone: BattleSim.Zone in sim.zones:
 		here[zone.id] = true
 		var mine := sim.fighters[zone.by].team == me.team
+		if _zones.has(zone.id) and zone.armed <= 0.0 and _zones[zone.id].has_meta("trap"):  # the trap snaps
+			_zones[zone.id].queue_free()
+			_zones.erase(zone.id)
 		if not _zones.has(zone.id):
-			var mark := _mark(zone.radius, Color("#ffb04a") if mine else Color("#ff4038"), 0)
-			add_child(mark)
-			_zones[zone.id] = mark
-			if zone.lasts > 0.0:
-				_storm(mark, zone)
-			elif zone.skill.ultimate and zone.skill.kind == Skill.Kind.BLAST:
-				_falling(zone, 1.9)
-			elif zone.skill.kind == Skill.Kind.RAIN:
-				_falling(zone, 0.5)
+			_zones[zone.id] = _zone_body(zone, mine)
 		var node := _zones[zone.id]
 		node.position = to_3d(zone.at, 0.07)
 		(node.material_override as ShaderMaterial).set_shader_parameter("fill", 1.0 - zone.wait / zone.total if zone.total > 0.0 else 1.0)
+		if zone.skill.trick == Skill.Trick.WAVES:  # the ring that comes next is the bright one
+			(node.material_override as ShaderMaterial).set_shader_parameter("strength", 1.0 if zone.wait < 0.3 or zone.inner <= 0.0 else 0.3)
+		elif zone.skill.trick == Skill.Trick.CHASE and mine:
+			node.visible = zone.wait < 0.34
 	for id: int in _zones.keys():
 		if not here.has(id):
 			_zones[id].queue_free()
 			_zones.erase(id)
 
 
-## The sun that comes down for the whole time of the warning.
-func _falling(zone: BattleSim.Zone, size: float) -> void:
-	var color := Elements.COLORS[zone.skill.element]
-	var sun := MeshInstance3D.new()
-	sun.mesh = HeroBody._ball(size, 9)
-	sun.material_override = _glow(color if zone.skill.element != Elements.Kind.DARK else Color("#1a0830"), 2.6)
-	sun.position = to_3d(zone.at, 20.0) + Vector3(-7, 0, -5)
-	add_child(sun)
-	_trail(sun, color, 0.0, size * 0.85)
-	var tween := create_tween()
-	tween.tween_property(sun, "position", to_3d(zone.at, 0.5), zone.total).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tween.tween_callback(sun.queue_free)
+## The warning on the ground, and what stands or falls there.
+func _zone_body(zone: BattleSim.Zone, mine: bool) -> MeshInstance3D:
+	if zone.armed > 0.0:
+		var trap := _ground_mark(zone.radius * 0.8, 4, Color("#c58aff") if mine else ENEMY)
+		trap.set_meta("trap", true)
+		add_child(trap)
+		return trap
+	var mark := _mark(zone.radius, (Elements.COLORS[zone.skill.element].lightened(0.15) if zone.skill.element else Color("#ffd88a")) if mine else ENEMY, 0)
+	(mark.material_override as ShaderMaterial).set_shader_parameter("rim", (0.11 if mine else 0.2) / maxf(1.0, zone.radius))
+	# own circles are only an edge in the colour of the element; the full red ones are to run away from
+	(mark.material_override as ShaderMaterial).set_shader_parameter("body", (0.0 if zone.lasts > 0.0 or zone.skill.trick == Skill.Trick.CHASE else 0.4) if mine else (0.6 if zone.lasts > 0.0 else 1.0))
+	(mark.material_override as ShaderMaterial).set_shader_parameter("hole", zone.inner / zone.radius)
+	add_child(mark)
+	if zone.lasts > 0.0:
+		_storm(mark, zone.radius)
+	elif (zone.skill.ultimate and zone.skill.kind == Skill.Kind.BLAST) or zone.skill.kind == Skill.Kind.RAIN:
+		_falling(zone.at, zone.skill, zone.total)
+	elif zone.skill.trick == Skill.Trick.STICK:
+		var feather := Props.feather()
+		feather.position.y = 0.75
+		feather.rotation = Vector3(0, _dice.randf() * TAU, -1.0)
+		mark.add_child(feather)
+		feather.scale = Vector3.ONE * 2.0
+		var beat := feather.create_tween().set_loops()
+		beat.tween_property(feather, "scale", Vector3.ONE * 2.5, 0.1)
+		beat.tween_property(feather, "scale", Vector3.ONE * 2.0, 0.1)
+		_trail(feather, TINTS[FIRE], 0.0, 0.5, Bits.Kind.FLAME)
+	return mark
 
 
-## Rings of wind that turn around the hero.
-func _storm(mark: Node3D, zone: BattleSim.Zone) -> void:
-	for i: int in 5:
-		var wind := MeshInstance3D.new()
-		var torus := TorusMesh.new()
-		torus.outer_radius = zone.radius * (0.35 + i * 0.16)
-		torus.inner_radius = torus.outer_radius - 0.16
-		torus.rings = 14
-		torus.ring_segments = 3
-		wind.mesh = torus
-		var look := _glow(Elements.COLORS[Elements.Kind.AIR], 1.4)
-		look.albedo_color.a = 0.55
-		look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		wind.material_override = look
-		wind.position.y = 0.4 + i * 0.8
-		wind.rotation = Vector3(0.16, 0, 0.1 * i)
-		mark.add_child(wind)
-		var tween := wind.create_tween().set_loops()
-		tween.tween_property(wind, "rotation:y", -TAU, 0.45 + i * 0.08).from(0.0)
-	var dust := _particles(Elements.COLORS[Elements.Kind.AIR], 60, 0.13)
-	dust.one_shot = false
-	dust.explosiveness = 0.0
-	dust.lifetime = 0.8
-	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	dust.emission_sphere_radius = zone.radius * 0.8
-	dust.gravity = Vector3(0, 6, 0)
-	dust.initial_velocity_max = 2.0
-	dust.tangential_accel_min = 20.0
-	dust.tangential_accel_max = 40.0
-	mark.add_child(dust)
-	dust.emitting = true
+func _show_pools() -> void:
+	var here: Dictionary[int, bool] = {}
+	for pool: BattleSim.Pool in sim.pools:
+		here[pool.id] = true
+		if not _pools.has(pool.id):
+			_pools[pool.id] = _pool_body(pool, sim.fighters[pool.by].team == me.team)
+			_pools[pool.id].position = to_3d(pool.at, 0.045 + (pool.id % 9) * 0.002)
+		_age_pool(_pools[pool.id], pool)
+	for id: int in _pools.keys():
+		if not here.has(id):
+			_pools[id].queue_free()
+			_pools.erase(id)
+
+
+## One crystal around somebody for each hit by splinters of light, stars over the stunned, wind at quick feet.
+func _show_marks() -> void:
+	for f: BattleSim.Fighter in sim.fighters:
+		if not _stars.has(f.id):
+			_stars[f.id] = []
+			for i: int in BattleSim.MARKS - 1:
+				var crystal := _put(Shapes.spindle(0.2, 0.15), _veil(Color("#ffe8ff"), 1.15, 1.0), Vector3.ZERO)
+				crystal.scale = Vector3.ONE * 0.75
+				crystal.rotation.z = PI * 0.5
+				_stars[f.id].append(crystal)
+			_dizzy[f.id] = Node3D.new()
+			for i: int in 3:
+				var look := _veil(Color("#ffe45a"), 1.15, 1.0)
+				look.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+				look.billboard_keep_scale = true
+				var a := i * TAU / 3.0
+				_put(Shapes.star(5, 0.42), look, Vector3(cos(a) * 0.75, 0, sin(a) * 0.75), _dizzy[f.id]).scale = Vector3.ONE * 0.3
+			add_child(_dizzy[f.id])
+		_dizzy[f.id].visible = f.stun > 0.0 and f.alive() and bodies[f.id].visible
+		_dizzy[f.id].position = bodies[f.id].position + Vector3.UP * (bodies[f.id].tall - 0.45)
+		_dizzy[f.id].rotation.y = _time * 6.0
+		if f.quick_left > 0.0 and bodies[f.id].visible and int(_time * 60.0) % 6 == 0:  # stolen or drunk speed blows at the feet
+			_bits(AIR, bodies[f.id].position + Vector3.UP * 0.2, 2, 3.0, 0.3, 0.13, to_3d(-f.facing))
+		for i: int in _stars[f.id].size():
+			var star := _stars[f.id][i] as Node3D
+			star.visible = i < f.marks and f.alive() and bodies[f.id].visible
+			star.position = bodies[f.id].position + Vector3(cos(_time * 4.0 + i * PI) * 0.8, 1.7, sin(_time * 4.0 + i * PI) * 0.8)
 
 
 func _move_camera(delta: float) -> void:
@@ -434,55 +662,18 @@ func _move_camera(delta: float) -> void:
 	camera.position += Vector3(sin(_time * 61.0), sin(_time * 73.0 + 1.0), sin(_time * 67.0 + 2.0)) * power
 
 
-# --- effects only a fight has
-
-## Rocks that shoot out of the ground and sink back.
-func _spikes(at: Vector3, radius: float) -> void:
-	var look := StandardMaterial3D.new()
-	look.albedo_color = Color("#8a7a70")
-	look.roughness = 1.0
-	for i: int in 5:
-		var spike := MeshInstance3D.new()
-		var tall := _dice.randf_range(1.8, 3.6)
-		spike.mesh = HeroBody._cone(0.6, 0.0, tall, 5)
-		spike.material_override = look
-		var a := i * TAU / 5.0 + _dice.randf()
-		var spot := at + Vector3(cos(a), 0, sin(a)) * radius * 0.55
-		spike.rotation = Vector3(sin(a) * 0.35, 0, -cos(a) * 0.35)
-		spike.position = spot - Vector3.UP * tall
-		add_child(spike)
-		var tween := create_tween()
-		tween.tween_property(spike, "position:y", tall * 0.4, 0.12).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-		tween.tween_interval(0.7)
-		tween.tween_property(spike, "position:y", -tall, 0.5)
-		tween.tween_callback(spike.queue_free)
-
-
-## A dark, glowing scar that stays on the arena.
-func _crack(at: Vector2, radius: float, color: Color) -> void:
-	var scar := MeshInstance3D.new()
-	scar.mesh = HeroBody._cone(radius * 0.8, radius * 0.8, 0.01, 11)
-	var burnt := StandardMaterial3D.new()
-	burnt.albedo_color = Color(0.04, 0.03, 0.09, 0.55)
-	burnt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	burnt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	scar.material_override = burnt
-	scar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	scar.rotation.y = _dice.randf() * TAU
-	scar.position = to_3d(at, 0.02 + _dice.randf() * 0.01)
-	add_child(scar)
-	var glow := _mark(radius * 0.8, color, 0)
-	glow.position = to_3d(at, 0.035)
-	add_child(glow)
-	_fade_mark(glow, 3.5)
-
-
 func _broken(event: Dictionary) -> void:
 	var id: int = event["id"]
-	if _rocks.has(id):
-		_rocks[id].queue_free()
-		_rocks.erase(id)
-	_chunks(to_3d(event["at"], 0.8), Color("#6d6690"), 34, 7.0, 0.9, 0.3)
+	var node: Node3D = _rocks.get(id)
+	_rocks.erase(id)
+	if node and event.get("sinks", false):
+		var tween := node.create_tween()
+		tween.tween_property(node, "position:y", -2.8, 0.5).set_ease(Tween.EASE_IN)
+		tween.tween_callback(node.queue_free)
+		return
+	if node:
+		node.queue_free()
+	_rubble(to_3d(event["at"], 0.8), 30, 7.0, 0.9, 0.34)
 	shake(0.35)
 
 
@@ -566,17 +757,29 @@ func _rock(rock: BattleSim.Rock) -> void:
 	var node := Node3D.new()
 	node.position = to_3d(rock.at)
 	var look := StandardMaterial3D.new()
-	look.albedo_color = sim.arena.walls.lightened(0.12)
+	look.albedo_color = sim.arena.walls.lightened(0.12) if rock.left <= 0.0 else Color("#a08a72")
 	look.roughness = 1.0
 	for i: int in 3:
 		var part := MeshInstance3D.new()
 		var size: float = rock.radius * [1.0, 0.62, 0.5][i]
-		part.mesh = HeroBody._cone(size, size * 0.55, size * [1.9, 1.5, 1.1][i], 6)
+		part.mesh = HeroBody._cone(size, size * 0.55, size * [1.9, 1.5, 1.1][i], 6) if rock.left <= 0.0 else HeroBody._cone(size * 1.05, 0.0, size * [3.6, 3.4, 2.8][i], 5)
 		part.material_override = look
 		var a := i * 2.4 + rock.at.x
 		part.position = Vector3(cos(a), 0, sin(a)) * rock.radius * (0.0 if i == 0 else 0.6) + Vector3.UP * size * 0.7
 		part.rotation = Vector3(_dice.randf() * 0.2, _dice.randf() * TAU, _dice.randf() * 0.2)
 		node.add_child(part)
+	if rock.left > 0.0:
+		for i: int in 7:
+			var a := i * TAU / 7.0
+			var size := rock.radius * _dice.randf_range(0.32, 0.5)
+			_put(HeroBody._ball(size, 5), look, Vector3(cos(a), 0.15, sin(a)) * rock.radius * 1.05, node)
+		var scar := _ground_mark(rock.radius * 1.9, 5, GOLD)
+		scar.position.y = 0.03
+		node.add_child(scar)
+		for i: int in 3:
+			var seam := _put(Shapes.spindle(0.07, 0.0), _glow(GOLD, 1.15), Vector3((i - 1) * 0.45, 0.8 + 0.4 * (i % 2), 0.62) * rock.radius, node)
+			seam.rotation = Vector3(0.25, 0, 1.2 + i * 0.5)
+			seam.scale = Vector3.ONE * rock.radius
 	add_child(node)
 	_rocks[rock.id] = node
 

@@ -23,8 +23,12 @@ var _hit := 0.0
 var _swing := 0.0
 var _swing_time := 0.3
 var _down := 0.0
-var _shield := MeshInstance3D.new()
+var _shield: MeshInstance3D
 var _aura := Node3D.new()
+## A dome of cracked stone, open at the top.
+var _plates := Node3D.new()
+## Two halves of a pearl shell.
+var _shell := Props.shell()
 
 
 ## Clothes of the keeper being built.
@@ -42,21 +46,16 @@ func _init(hero: Heroes.Hero, coat := Color("#7a3f5c"), flame := Color("#ffc65a"
 	else:
 		_make_latarnik()
 	_make_aura(hero.level)
-	var ball := SphereMesh.new()
-	ball.radius = 1.35
-	ball.height = 2.7
-	ball.radial_segments = 10
-	ball.rings = 5
-	var look := StandardMaterial3D.new()
-	look.albedo_color = Color(1.0, 0.8, 0.4, 0.28)
-	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_shield.mesh = ball
-	_shield.material_override = look
+	_shield = Props.bubble(Color.WHITE, 1.35)
 	_shield.position.y = 1.1
 	_shield.visible = false
-	_shield.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_shield)
+	_plates.add_child(Props.dome(1.35))
+	_plates.position.y = 0.1
+	_shell.visible = false
+	add_child(_shell)
+	_plates.visible = false
+	add_child(_plates)
 
 
 ## The parts of a model are its nodes; the two materials are made here, so that a hit can light them up.
@@ -166,6 +165,18 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 		_tilt.rotation.z = _down * _down * 1.5
 		_tilt.position.y = -_down * 0.2
 	_shield.visible = fighter.shield > 0.0
+	if fighter.shield_skill and _shield.visible:
+		var tint := Elements.COLORS[fighter.shield_skill.element] if fighter.shield_skill.element else Color("#ffd27a")
+		(_shield.material_override as ShaderMaterial).set_shader_parameter("color", tint)
+	var rock := _shield.visible and fighter.shield_skill != null and (fighter.shield_skill.element == Elements.Kind.EARTH or (fighter.shield_skill.trick == Skill.Trick.LUCKY and fighter.shield > fighter.shield_skill.damage))
+	_plates.visible = rock
+	_shell.visible = _shield.visible and not rock and fighter.shield_skill != null and fighter.shield_skill.element == Elements.Kind.WATER
+	if rock or _shell.visible:
+		_shield.visible = false
+	if rock:
+		_plates.rotation.y += delta * 0.8
+	if _shell.visible:
+		_shell.global_rotation = Vector3(0, sin(_walk * 0.6) * 0.15, 0)  # one half on each side, seen from the camera
 	_shield.scale = Vector3.ONE * (1.0 + sin(_walk * 1.7) * 0.03)
 	for i: int in _looks.size():
 		_looks[i].emission = _colors[i].lerp(Color.WHITE, _hit)
@@ -177,8 +188,8 @@ func strike(seconds := 0.3) -> void:
 	_swing_time = seconds
 
 
-func flash() -> void:
-	_hit = 1.0
+func flash(strength := 1.0) -> void:
+	_hit = maxf(_hit, strength)
 
 
 ## In a bush: the player still sees their own hero, only paler.

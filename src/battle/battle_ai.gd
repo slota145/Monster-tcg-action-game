@@ -14,11 +14,11 @@ const SEES_SHOT: Array[float] = [0.08, 0.25, 0.45]
 const SEES_BASIC: Array[float] = [0.0, 0.05, 0.2]
 ## After getting out of the way it needs this long before it can do it again.
 const TIRED: Array[float] = [3.5, 2.0, 0.9]
-const PAUSE: Array[float] = [0.85, 0.42, 0.2]
+const PAUSE: Array[float] = [0.85, 0.35, 0.2]
 ## How fast it backs away from somebody who comes too close; people new to the game cannot catch a perfect runner.
 const RETREAT: Array[float] = [0.3, 0.45, 0.85]
 ## Chance to use a skill when it could.
-const EAGER: Array[float] = [0.22, 0.35, 0.8]
+const EAGER: Array[float] = [0.22, 0.45, 0.8]
 
 var me: BattleSim.Fighter
 var _sim: BattleSim
@@ -89,7 +89,26 @@ func _walk(foe: BattleSim.Fighter) -> Vector2:
 	var edge := (me.at / BattleSim.HALF).abs()
 	if maxf(edge.x, edge.y) > 0.82:
 		wish -= me.at.normalized() * 0.7
-	return wish.limit_length(1.0)
+	return (wish + _ground()).limit_length(1.0)
+
+
+## Out of fire and water, into the own warm light.
+func _ground() -> Vector2:
+	var out := Vector2.ZERO
+	for pool: BattleSim.Pool in _sim.pools:
+		var from := me.at - pool.at
+		var mine := _sim.fighters[pool.by].team == me.team
+		if mine:
+			if pool.by == me.id and pool.skill.pool_heal > 0.0 and me.part() < 0.9 and from.length() > pool.radius * 0.5 and from.length() < pool.radius + 3.0:
+				out -= from.normalized() * 1.5
+			continue
+		if not pool.holds(me.at, BattleSim.BODY) or not _knows(pool.id, SEES_ZONE[_level]):
+			continue
+		if pool.inner > 0.0:  # a ring: stay on your side
+			out += from.normalized() * (1.5 if from.length() > pool.inner + BattleSim.BODY else -1.5)
+		else:
+			out += (from.normalized() if from.length() > 0.2 else Vector2.RIGHT) * 1.5
+	return out
 
 
 ## Gets out of marked circles and away from shots. True when it dodged.
@@ -98,39 +117,59 @@ func _avoid() -> bool:
 		if _sim.fighters[zone.by].team == me.team:
 			continue
 		var from := me.at - zone.at
-		if from.length() > zone.radius + BattleSim.BODY + (1.5 if zone.lasts > 0.0 else 0.2) or not _reacts(zone.id, SEES_ZONE[_level]):
+		if zone.armed > 0.0:  # seen from afar, so that there is time to think; only then: is it in the way?
+			if from.length() > zone.radius + 3.0 or not _knows(zone.id, SEES_ZONE[_level]) or from.length() > zone.radius * 0.7 + 0.7:
+				continue
+		if from.length() < zone.inner - BattleSim.BODY or from.length() > zone.radius + BattleSim.BODY + (1.5 if zone.lasts > 0.0 else 0.2) or (zone.armed <= 0.0 and not _reacts(zone.id, SEES_ZONE[_level])):
 			continue
 		var out := from.normalized() if from.length() > 0.2 else Vector2.RIGHT.rotated(_dice.randf() * TAU)
-		if zone.skill.kind == Skill.Kind.LINE:
+		if zone.skill.kind == Skill.Kind.LINE and not zone.skill.across:
 			var line := (zone.at - _sim.fighters[zone.by].at).normalized().orthogonal()
 			out = line * (1.0 if from.dot(line) >= 0.0 else -1.0)
+		if zone.armed > 0.0:  # a trap: around it, not away
+			var along := from.orthogonal().normalized()
+			out = (from.normalized() + along * (1.0 if along.dot(_seen - me.at) >= 0.0 else -1.0) * 1.3).normalized()
+		elif zone.inner > 0.0 and not _sim.zones.any(func(z: BattleSim.Zone) -> bool: return z.by == zone.by and z.skill == zone.skill and z.radius <= zone.inner + 0.01):
+			if (from.length() - zone.inner + BattleSim.BODY) / me.hero.speed < zone.wait + 0.1:
+				out = -out  # where it has already roared
 		me.move = out
+		if zone.armed > 0.0:
+			continue  # other dangers come first
 		var needs := (zone.radius + BattleSim.BODY - from.length()) / me.hero.speed
 		if (zone.lasts > 0.0 or needs > zone.wait) and _sim.ready(me, BattleSim.DODGE) and (zone.lasts > 0.0 or zone.wait < 0.3):
 			return _sim.cast(me, BattleSim.DODGE, out)
 		return false
 	for shot: BattleSim.Shot in _sim.shots:
-		if _sim.fighters[shot.by].team == me.team:
+		if _sim.fighters[shot.by].team == me.team or shot.wait > 0.0 or shot.gift > 0.0:
 			continue
 		var to := me.at - shot.at
 		var along := to.dot(shot.way)
-		if along < 0.0 or along > shot.left or absf(to.cross(shot.way)) > shot.skill.radius + BattleSim.BODY + 0.1 or not _reacts(shot.id, (SEES_SHOT if shot.skill.damage > 60.0 else SEES_BASIC)[_level]):
+		if along < 0.0 or (along > shot.left and not shot.back) or absf(to.cross(shot.way)) > shot.radius + BattleSim.BODY + 0.1 or not _reacts(shot.id, (SEES_ZONE if shot.skill.trick == Skill.Trick.TWISTER else SEES_SHOT if _strong(shot) else SEES_BASIC)[_level]):
 			continue
 		var side := shot.way.orthogonal()
 		side *= -1.0 if to.dot(side) < 0.0 else 1.0
 		me.move = side
 		# the dodge is kept for what hurts
-		if shot.skill.damage > 60.0 and along / shot.skill.speed < 0.2 and _sim.ready(me, BattleSim.DODGE):
+		if _strong(shot) and along / shot.skill.speed < 0.2 and _sim.ready(me, BattleSim.DODGE):
 			return _sim.cast(me, BattleSim.DODGE, side)
 	return false
 
 
-func _reacts(id: int, chance: float) -> bool:
+static func _strong(shot: BattleSim.Shot) -> bool:
+	return shot.skill.damage + shot.skill.extra > 60.0 or shot.skill.trick == Skill.Trick.TWISTER
+
+
+## Has it seen this danger, and had the time to think?
+func _knows(id: int, chance: float) -> bool:
 	if not _noticed.has(id):
 		if _noticed.size() > 200:
 			_noticed.clear()
 		_noticed[id] = [_sim.time + REACTION[_level] * _dice.randf_range(0.8, 1.3), _dice.randf() < chance]
-	if not _noticed[id][1] or _sim.time < _noticed[id][0]:
+	return _noticed[id][1] and _sim.time >= _noticed[id][0]
+
+
+func _reacts(id: int, chance: float) -> bool:
+	if not _knows(id, chance):
 		return false
 	if id != _busy_with:
 		if _sim.time < _fresh_at:
@@ -145,7 +184,12 @@ func _attack(foe: BattleSim.Fighter) -> void:
 	var far := to.length()
 	for slot: int in [4, 3, 2, 1]:
 		var skill := me.hero.skills[slot]
-		if _sim.ready(me, slot) and _dice.randf() < EAGER[_level] and _worth(skill, foe, far):
+		if not _sim.ready(me, slot):
+			continue
+		if skill.trick == Skill.Trick.HOOK and me.part() < 0.35 and far < 4.0 and _escape(slot, foe):
+			return
+		var eager := EAGER[_level] if skill.element != Elements.Kind.WATER or not _sim.wet(foe) else maxf(0.6, EAGER[_level])
+		if _dice.randf() < eager and _worth(skill, foe, far):
 			if _use(slot, skill, foe):
 				return
 	var basic := me.hero.skills[0]
@@ -154,10 +198,52 @@ func _attack(foe: BattleSim.Fighter) -> void:
 
 
 func _use(slot: int, skill: Skill, foe: BattleSim.Fighter) -> bool:
-	if not _sim.cast(me, slot, lead(me, foe, skill, _seen_moving).rotated(_dice.randfn(0.0, MISS[_level]))):
+	var aim := tap_aim(_sim, me, foe, skill, _seen_moving)
+	if aim == Vector2.ZERO:
+		return false
+	if not _sim.cast(me, slot, aim.rotated(_dice.randfn(0.0, MISS[_level]))):
 		return false
 	_rest = PAUSE[_level] * _dice.randf_range(0.6, 1.4)
 	return true
+
+
+## Where a tap goes, for people and for the AI: ahead of the enemy, around a rock for a ray, away for a fragile hero who blinks.
+## ZERO = there is no good way.
+static func tap_aim(sim: BattleSim, from: BattleSim.Fighter, foe: BattleSim.Fighter, skill: Skill, moving: Vector2) -> Vector2:
+	var aim := lead(from, foe, skill, moving)
+	if skill.kind == Skill.Kind.BEAM and sim.blocked(from.at, foe.at, 0.1):
+		return _bank(sim, from, skill, foe)
+	if skill.kind == Skill.Kind.BLINK and skill.trick != Skill.Trick.BEHIND and from.hero.likes > 5.0 and from.at.distance_to(foe.at) < 8.5:
+		var away := (from.at - foe.at).normalized()
+		var side := away.orthogonal() * (1.0 if away.orthogonal().dot(-from.at) >= 0.0 else -1.0)
+		var ways: Array[Vector2] = [side, away, -side, -away]
+		if from.at.distance_to(foe.at) < 4.2:  # the flash stays with the enemy
+			ways = [away, (away + side).normalized(), side, (away - side).normalized(), -side, -away]
+		for way: Vector2 in ways:  # never next to them, never into a wall
+			if sim.has_room(from.at + way * skill.reach):
+				return way * skill.reach
+		return ways[0] * skill.reach
+	return aim
+
+
+## A way for a ray that reaches the enemy after bouncing.
+static func _bank(sim: BattleSim, from: BattleSim.Fighter, skill: Skill, foe: BattleSim.Fighter) -> Vector2:
+	for i: int in 60:
+		var way := Vector2.RIGHT.rotated(i * TAU / 60.0)
+		var path := sim.beam_path(from.at, way, skill.reach, skill.count)
+		for j: int in range(1, path.size() - 1):
+			if Geometry2D.get_closest_point_to_segment(foe.at, path[j], path[j + 1]).distance_to(foe.at) < 0.6:
+				return way
+	return Vector2.ZERO
+
+
+## Pulls itself to a rock that is far from the enemy.
+func _escape(slot: int, foe: BattleSim.Fighter) -> bool:
+	for rock: BattleSim.Rock in _sim.rocks:
+		var to := rock.at - me.at
+		if to.length() > 3.0 and to.length() < me.hero.skills[slot].reach and to.dot(foe.at - me.at) < 0.0:
+			return _sim.cast(me, slot, to)
+	return false
 
 
 func _worth(skill: Skill, foe: BattleSim.Fighter, far: float) -> bool:
@@ -165,7 +251,17 @@ func _worth(skill: Skill, foe: BattleSim.Fighter, far: float) -> bool:
 		Skill.Kind.SHOT:
 			return far < skill.reach * 0.9 and not _sim.blocked(me.at, foe.at, skill.radius)
 		Skill.Kind.SLASH:
+			if skill.trick == Skill.Trick.DEFLECT and _level != Level.EASY:
+				for shot: BattleSim.Shot in _sim.shots:
+					if _sim.fighters[shot.by].team != me.team and _strong(shot) and shot.at.distance_to(me.at) < skill.reach and shot.way.dot(me.at - shot.at) > 0.0:
+						return true
 			return far < skill.reach
+		Skill.Kind.BEAM:
+			return far < skill.reach * 0.7
+		Skill.Kind.BLINK:
+			if me.hero.likes > 5.0 and skill.trick != Skill.Trick.BEHIND:
+				return far < 4.2  # a shooter runs away with it
+			return far < skill.reach + 0.5
 		Skill.Kind.RUSH:
 			return far < skill.reach and far > 1.2 and not _sim.blocked(me.at, foe.at)
 		Skill.Kind.BLAST, Skill.Kind.RAIN:
@@ -173,6 +269,10 @@ func _worth(skill: Skill, foe: BattleSim.Fighter, far: float) -> bool:
 		Skill.Kind.LINE:
 			return far < skill.reach * 0.75
 		Skill.Kind.NOVA:
+			if skill.pool_heal > 0.0 and me.part() < 0.7 and far > 3.0:
+				return true
+			if skill.trick == Skill.Trick.SHATTER and far < 8.0 and _sim.near_rocks(me).size() == 2 and _dice.randf() < 0.04:
+				return true
 			return far < skill.radius * (0.7 if skill.delay > 0.0 else 1.0)
 		Skill.Kind.STORM:
 			return far < skill.radius
@@ -189,7 +289,11 @@ static func lead(from: BattleSim.Fighter, foe: BattleSim.Fighter, skill: Skill, 
 	var wait := skill.windup
 	match skill.kind:
 		Skill.Kind.SHOT:
-			wait += to.length() / skill.speed
-		Skill.Kind.BLAST, Skill.Kind.LINE, Skill.Kind.RAIN:
+			wait += minf(to.length() / skill.speed, 0.4 if skill.trick == Skill.Trick.TWISTER else 0.8)
+		Skill.Kind.BLAST, Skill.Kind.LINE, Skill.Kind.RAIN, Skill.Kind.BLINK:
 			wait += skill.delay * 0.6
+			if skill.trick == Skill.Trick.TRAP:  # on their way
+				if moving.length() < 1.0:
+					return to * 0.6
+				wait += BattleSim.ARMING + 0.4
 	return to + moving.limit_length(foe.hero.speed) * wait * 0.8

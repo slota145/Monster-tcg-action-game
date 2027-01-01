@@ -42,6 +42,11 @@ func _ready() -> void:
 	var menu := get_tree().current_scene
 	if fight:
 		await _fight(menu, args[2])
+	if args[2].begins_with("skill_"):
+		for card: String in args[2].trim_prefix("skill_").split(","):
+			await _skill(StringName(card), args[0], args[1])
+		get_tree().quit()
+		return
 	if args[2].begins_with("land") and args[2] != "land_welcome":
 		await _land(menu, args[2])
 	match args[2]:
@@ -141,6 +146,106 @@ func _fight(battle: Node, shot: String) -> void:
 		for i: int in 14:
 			view.show_state(0.04, 1.0)
 			await get_tree().process_frame
+
+
+## skill_<card>[,<card>...]: four moments of that skill in one picture (times after the cast in SECONDS, or chosen by kind).
+func _skill(card: StringName, folder: String, tag: String) -> void:
+	var Battle := preload("res://src/battle/battle.gd")
+	var what := Cards.get_card(card)
+	var hero := &"zgliszcz" if what.elements[0] in [Elements.Kind.DARK, Elements.Kind.NONE] else &""
+	for id: StringName in Heroes.IDS:
+		if hero.is_empty() and what.elements[0] in Cards.get_card(id).elements:
+			hero = id
+	Battle.mine = Heroes.with_cards(hero, [card, &"echo", &"echo", card], &"")
+	Battle.theirs = Heroes.get_hero(&"glazomir" if hero != &"glazomir" else &"iskrak")
+	var red := OS.get_environment("FOE") != ""  # the same skill, used by the enemy
+	if red:
+		var hers := Battle.mine
+		Battle.mine = Battle.theirs
+		Battle.theirs = hers
+	Battle.arena = &"plac"
+	get_tree().change_scene_to_file(Session.BATTLE)
+	for i: int in 3:
+		await get_tree().process_frame
+	var battle := get_tree().current_scene
+	battle.set_process(false)
+	battle.set("_lead_in", 0.0)
+	(battle.get("_banner") as Label).text = ""
+	var sim: BattleSim = battle.get("sim")
+	var view: BattleView = battle.get("view")
+	(battle.get("hud") as BattleHud).active = true
+	var me: BattleSim.Fighter = battle.get("me")
+	var foe: BattleSim.Fighter = battle.get("foe")
+	if red:
+		me = battle.get("foe")
+		foe = battle.get("me")
+	me.at = Vector2(-2.6, 2.6)
+	foe.at = Vector2(2.6, 2.6)
+	var s := what.skill
+	match s.kind:
+		Skill.Kind.NOVA, Skill.Kind.SLASH, Skill.Kind.STORM, Skill.Kind.SHIELD: foe.at = me.at + Vector2(2.9, 0.3)
+	if s.kind == Skill.Kind.BEAM:  # around the corner, off the edge of the arena
+		me.at = Vector2(-5.0, 7.0)
+		foe.at = Vector2(1.5, 7.0)
+	me.charge = 100.0
+	me.health *= 0.6
+	var slot := 4 if s.ultimate else 1
+	var end := s.windup + s.delay
+	var times: Array[float] = [end + 0.08, end + 0.25, end + 0.6, end + 1.3]
+	if s.kind == Skill.Kind.SHOT:
+		times = [s.windup + 0.12, s.windup + 0.28, s.windup + 0.6, s.windup + 1.1]
+	if s.trick in [Skill.Trick.TWISTER, Skill.Trick.SWARM, Skill.Trick.CHASE, Skill.Trick.FINALE]:
+		times = [s.windup + 0.3, s.windup + 0.8, s.windup + 1.4, s.windup + (3.1 if s.trick == Skill.Trick.FINALE else 2.1)]
+	if s.trick in [Skill.Trick.STICK]:
+		times = [0.3, 0.6, 1.14, 1.3]
+	if s.trick in [Skill.Trick.SUCTION] or (s.ultimate and s.element == Elements.Kind.FIRE):
+		times = [end - 0.35, end + 0.1, end + 0.3, end + 1.2]
+	if s.trick == Skill.Trick.WAVES:
+		times = [end - 0.1, end + 0.08, end + 0.36, end + 0.64]
+	if s.trick == Skill.Trick.TRAP:
+		foe.at += Vector2(0, -4)
+	if s.trick in [Skill.Trick.SHELL, Skill.Trick.ANSWER, Skill.Trick.LUCKY]:
+		times = [0.2, 0.9, 1.6, 4.14]
+	if s.trick == Skill.Trick.DEFLECT:
+		foe.at = me.at + Vector2(5.5, 0)
+		foe.hero = Heroes.get_hero(&"iskrak")
+		sim.cast(foe, 0, me.at - foe.at)
+		for i: int in 7:
+			sim.step()
+		times = [0.14, 0.2, 0.28, 0.45]
+	get_viewport().disable_3d = true  # frames nobody sees; much quicker without a graphics card
+	for i: int in 90:  # the heroes come in
+		view.show_state(BattleSim.STEP, 1.0)
+		await get_tree().process_frame
+	var aim := Vector2(5.2, 0.0)
+	if s.kind == Skill.Kind.BEAM:
+		aim = Vector2(3.25, BattleSim.HALF.y - 7.0)
+	sim.cast(me, slot, aim)
+	var size := Vector2i(800, 450)
+	var sheet := Image.create(size.x * 2, size.y * 2, false, Image.FORMAT_RGB8)
+	var now := 0.0
+	for i: int in 4:
+		while now < times[i]:
+			now += BattleSim.STEP
+			get_viewport().disable_3d = times[i] - now > 1.5 * BattleSim.STEP
+			if s.trick == Skill.Trick.ANSWER and sim.ready(foe, 0):
+				sim.cast(foe, 0, me.at - foe.at)
+			if s.trick == Skill.Trick.TRAP and now > 0.7:
+				foe.move = Vector2(0, 1)
+			sim.step()
+			battle.call("_news")
+			(battle.get("_banner") as Label).text = ""  # in the game it is gone before the fight goes on
+			view.picture = 0.0
+			view.show_state(BattleSim.STEP, 1.0)
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var shot := get_viewport().get_texture().get_image()
+		shot.convert(Image.FORMAT_RGB8)
+		shot.resize(size.x, size.y, Image.INTERPOLATE_BILINEAR)
+		sheet.blit_rect(shot, Rect2i(Vector2i.ZERO, size), Vector2i(i % 2 * size.x, i / 2 * size.y))
+	sheet.save_png(folder.path_join("skill_%s%s.png" % [card, tag]))
+	get_viewport().disable_3d = false
+	print("saved skill_", card)
 
 
 ## land_welcome, land_start, land_<hero>: beside that hero with the light on, land_caught, land_duel.

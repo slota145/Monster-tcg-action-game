@@ -1,0 +1,45 @@
+# Umiejętności: zasady
+
+Każdy żywioł ma jedną własną zasadę, a każda karta jeden haczyk, którego nie ma żadna inna karta.
+Pilnuje tego `tests/test_skills.gd`.
+
+| Żywioł | Zasada | Jak wygląda |
+|---|---|---|
+| Ogień | zostawia płonącą ziemię | płomyki i żar na ziemi, lawa po supermocy |
+| Ziemia | zmienia arenę | skały, które wyrastają, pękają i latają |
+| Powietrze | wraca i przesuwa | półksiężyce i wirujące smugi |
+| Woda | moczy i porywa | fale z pianą, gejzery, kałuże |
+| Światło | odbija się i znaczy | cienkie linie i ostre gwiazdy |
+| Ciemność | kradnie i zwodzi | wszystko zapada się do środka |
+
+## Karty
+
+- **Ogień:** Ogniste pióra wbijają się i wybuchają. Słup żaru zostawia ogień. Skok płomienia zostawia ścieżkę.
+  Krąg ognia to płonący pierścień, w środku chłodny. Upadek Słońca zostawia lawę.
+- **Ziemia:** Głaz rośnie po drodze. Skorupa na koniec rozpryskuje się. Wstrząs rzuca dwiema najbliższymi skałami.
+  Skalny szpic to ściana za plecami wroga (nigdy między Wami). Gniew Góry to zamknięty grzbiet, który dzieli arenę.
+- **Powietrze:** Podmuch zawraca pociski (poza supermocami). Szarża po trafieniu daje drugi skok. Wir to sunąca trąba.
+  Stado ostrzy wraca. Oko Cyklonu na koniec ciska wrogiem.
+- **Woda:** Harpun przyciąga wroga albo Ciebie do skały. Gejzer zostawia kałużę (woda +25%, wolne nogi).
+  Perłowa łuska oddaje perłą. Przypływ niesie wroga i ogłusza o ścianę. Wielka Fala zalewa drogę.
+- **Światło:** Promień odbija się (+25% za każde odbicie). Odłamki krążą i same ruszają, trzy trafienia to rozbłysk.
+  Ciepły blask to krąg, w którym się leczysz. Mgnienie błyska w obu miejscach. Tysiąc Świtów goni wroga.
+- **Ciemność:** Szpon kradnie szybkość. Kolec odsyła życie. Studnia to pułapka (najwyżej dwie naraz).
+  Krok w cień wychodzi za plecami. Zaćmienie ściąga przed uderzeniem.
+- **Neutralne:** Echo leci dwa razy. Zryw taranuje i pcha. Łyk z targu daje losowy prezent. Głos Kolosa to trzy kręgi.
+
+## Zasady wspólne
+
+- Ogłuszenie trwa najwyżej 1,2 s bez przerwy, a po nim przez 0,9 s nie da się ogłusić znowu. Pełna tarcza też je zatrzymuje.
+- Jedno użycie karty ciska wrogiem o ścianę najwyżej raz. Krąg ognia parzy najwyżej raz na 1,2 s.
+- Pułapka uzbraja się 0,45 s, więc nie złapie kogoś w chwili postawienia.
+- Dotknięcie przycisku celuje tak samo jak rywal: `BattleAi.tap_aim()`. Kruchy bohater błyska wtedy z dala od wroga.
+- Każdy nowy haczyk musi też umieć wykorzystać i ominąć `battle_ai.gd`, inaczej karta będzie za słaba albo za mocna.
+
+## Gdzie to jest
+
+- Liczby i opisy: `src/cards/cards.gd`. Haczyki: `Skill.Trick` w `src/battle/skill.gd`, działanie w `battle_sim.gd`.
+- To, co zostaje na ziemi (`pool…`), i skały (`rocks_for`) można dać każdej karcie samymi liczbami.
+- Obraz: `src/battle/fx/` (shadery, kształty, `skill_effects.gd`).
+- Podgląd: `tools/screenshot.sh [folder] [WxH] skill_gejzer,wir` (cztery chwile każdej karty).
+- Efekty są niskie albo cienkie: nie mogą zasłonić bohatera ani ostrzeżenia na ziemi. Czerwona krawędź = groźne dla gracza.

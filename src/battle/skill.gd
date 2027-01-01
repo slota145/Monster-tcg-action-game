@@ -12,6 +12,36 @@ enum Kind {
 	SHIELD, ## takes `damage` points of hurt for `lasts`
 	RAIN,   ## `count` blasts scattered `spread` meters around the chosen spot
 	STORM,  ## a circle that goes with the hero and hurts again and again for `lasts`
+	BEAM,   ## a ray that gets there at once and bounces off rocks and walls `count` times
+	BLINK,  ## the hero disappears and comes out somewhere else
+}
+
+## What makes a card different from all others. One for each card; `extra` is the damage of this second part.
+enum Trick {
+	NONE,
+	STICK,     ## shots stay in the ground where you aimed and go off after `delay`
+	GROW,      ## a shot gets bigger and stronger on its way
+	SHELL,     ## a shield that flies apart when it ends
+	SHATTER,   ## nearby rocks break into shards that fly at the enemy
+	DEFLECT,   ## shots of the enemy turn back
+	AGAIN,     ## after a hit it can be used once more at once
+	TWISTER,   ## a slow shot that pulls in and hurts everything around it
+	RETURN,    ## shots come back and can hurt again
+	FINALE,    ## a storm that ends with a blow
+	HOOK,      ## pulls the enemy to you, or you to a rock
+	ANSWER,    ## the shield shoots back at whoever hits it
+	CARRY,     ## takes the enemy along; into a rock or wall it stuns
+	SWARM,     ## shots wait around the hero and fly one by one; three hits = a flash
+	CHASE,     ## every next star falls where the enemy is now
+	THIEF,     ## takes the speed of the enemy
+	LIFE_BALL, ## what was taken flies back to the hero as health
+	TRAP,      ## waits in the ground until somebody steps in
+	BEHIND,    ## comes out behind the back of the enemy
+	SUCTION,   ## pulls in during the whole warning
+	REPEAT,    ## happens once more a moment later
+	LUCKY,     ## one of three random gifts
+	WAVES,     ## three rings, each farther away
+	RING,      ## a burning ring that hurts at each crossing
 }
 
 ## The card it comes from; empty for a basic attack.
@@ -35,8 +65,8 @@ var lasts := 0.0
 var knock := 0.0
 var stun := 0.0
 var slow := 0.0
-## Damage per second for 3 seconds.
-var burn := 0.0
+## Draws enemies in the whole time, in meters per second.
+var pull := 0.0
 ## Shield: how much faster the hero walks behind it.
 var haste := 1.0
 ## Health given to the hero at once.
@@ -44,6 +74,23 @@ var heal := 0.0
 ## Part of the damage that comes back as health.
 var drain := 0.0
 var ultimate := false
+var trick := Trick.NONE
+var extra := 0.0
+## What stays on the ground: for how long, how wide, damage and health per second, does it slow down.
+var pool := 0.0
+var pool_radius := 0.0
+var pool_damage := 0.0
+var pool_heal := 0.0
+var pool_slow := false
+## The ground is free in the middle: only a ring.
+var pool_hole := 0.0
+## LINE: across the way instead of ahead; rocks that stay behind, for how long and how wide.
+var across := false
+var rocks_for := 0.0
+var rock_radius := 0.7
+
+## Values that grow with the level of a hero.
+const POWER: Array[StringName] = [&"damage", &"heal", &"extra", &"pool_damage", &"pool_heal"]
 
 
 static func make(values: Dictionary) -> Skill:
@@ -64,7 +111,7 @@ func copy() -> Skill:
 
 ## Does it land on a chosen spot (and not just fly in a direction)?
 func is_placed() -> bool:
-	return kind in [Kind.BLAST, Kind.RAIN]
+	return kind in [Kind.BLAST, Kind.RAIN, Kind.BLINK] or trick == Trick.STICK or across
 
 
 ## Does it work without aiming?

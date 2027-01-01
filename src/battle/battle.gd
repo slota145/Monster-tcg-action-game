@@ -3,6 +3,9 @@ extends Control
 ## Set the static fields, then change the scene to scenes/battle.tscn.
 
 const LEAD_IN := 1.9
+## What a skill card of an element sounds like.
+const VOICES: Dictionary[Elements.Kind, String] = {Elements.Kind.FIRE: "fire", Elements.Kind.EARTH: "earth", Elements.Kind.AIR: "air",
+	Elements.Kind.WATER: "water", Elements.Kind.LIGHT: "lumen", Elements.Kind.DARK: "dark"}
 
 static var mine: Heroes.Hero
 static var theirs: Heroes.Hero
@@ -123,10 +126,13 @@ func _news() -> void:
 		match event["what"]:
 			"cast" when event["slot"] == 4:
 				var f := sim.fighters[event["who"]]
-				_say(f.hero.skills[4].title, BattleView.PICTURE_SECONDS, f.hero.color())
+				_say(f.hero.skills[4].title, BattleView.PICTURE_SECONDS, Elements.COLORS[f.hero.skills[4].element])
 				UiSound.play("ultimate")
 			"release":
-				UiSound.play({Skill.Kind.SHOT: "shot", Skill.Kind.SHIELD: "shield"}.get((event["skill"] as Skill).kind, "swing"))
+				var skill: Skill = event["skill"]
+				UiSound.play({Skill.Kind.SHOT: "shot", Skill.Kind.SHIELD: "shield"}.get(skill.kind, "swing"))
+				if skill.card:
+					UiSound.play(VOICES.get(skill.element, "shot"))
 			"dodge":
 				UiSound.play("swing")
 			"hurt":
@@ -138,7 +144,15 @@ func _news() -> void:
 					Input.vibrate_handheld(60)
 			"blast":
 				UiSound.play("boom" if (event["skill"] as Skill).ultimate else "burst")
-			"rock":
+			"rock" when not event.get("sinks", false):
+				UiSound.play("burst")
+			"rock_up":
+				UiSound.play("earth")
+			"deflect":
+				UiSound.play("shield")
+			"star":
+				UiSound.play("lumen")
+			"slam", "finale":
 				UiSound.play("burst")
 			"over":
 				hud.active = false
@@ -154,7 +168,8 @@ func auto_aim(skill: Skill) -> Vector2:
 	var target := sim.nearest_seen(me)
 	if target == null:
 		return me.facing * minf(skill.reach, 4.0)
-	return BattleAi.lead(me, target, skill, (target.at - target.before) / BattleSim.STEP)
+	var aim := BattleAi.tap_aim(sim, me, target, skill, (target.at - target.before) / BattleSim.STEP)
+	return aim if aim != Vector2.ZERO else target.at - me.at
 
 
 func _on_used(slot: int, aim: Vector2, by_hand: bool) -> void:

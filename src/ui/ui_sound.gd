@@ -10,6 +10,9 @@ const SOUNDS: Dictionary[String, AudioStream] = {
 	"light": preload("res://assets/audio/light.wav"), "alarm": preload("res://assets/audio/alarm.wav"),
 	"throw": preload("res://assets/audio/throw.wav"), "step": preload("res://assets/audio/step.wav"),
 	"caught": preload("res://assets/audio/caught.wav"), "coins": preload("res://assets/audio/coins.wav"),
+	"fire": preload("res://assets/audio/fire.wav"), "earth": preload("res://assets/audio/earth.wav"),
+	"air": preload("res://assets/audio/air.wav"), "water": preload("res://assets/audio/water.wav"),
+	"lumen": preload("res://assets/audio/lumen.wav"), "dark": preload("res://assets/audio/dark.wav"),
 	"win": preload("res://assets/audio/win.wav"), "lose": preload("res://assets/audio/lose.wav"),
 }
 const VOICES := 10

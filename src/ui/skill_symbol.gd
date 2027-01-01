@@ -44,6 +44,11 @@ static func draw(on: CanvasItem, skill: Skill, at: Vector2, r: float, color: Col
 				var spot := at + Vector2((i - 2) * r * 0.42, [0.1, -0.5, 0.45, -0.25, 0.35][i] * r)
 				on.draw_line(spot + Vector2(-0.35, -0.55) * r, spot, Color(color, color.a * 0.5), 4.0, true)
 				on.draw_circle(spot, r * 0.17, color)
+		Skill.Kind.BEAM:
+			on.draw_polyline([at + Vector2(-0.8, 0.5) * r, at + Vector2(0, -0.7) * r, at + Vector2(0.8, 0.5) * r], color, 6.0, true)
+		Skill.Kind.BLINK:
+			on.draw_arc(at + Vector2(-0.45, 0.35) * r, r * 0.4, 0, TAU, 20, Color(color, color.a * 0.5), 4.0, true)
+			on.draw_circle(at + Vector2(0.45, -0.35) * r, r * 0.45, color)
 		Skill.Kind.STORM:
 			for i: int in 3:
 				on.draw_arc(at, r * (0.35 + i * 0.32), i * 2.0, i * 2.0 + PI * 1.4, 24, color, 5.0, true)
