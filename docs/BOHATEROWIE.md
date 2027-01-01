@@ -13,9 +13,11 @@ Pasywki całej trzynastki, karty unikalne, nowa trójka, druga i trzecia fala s�
   mają wyglądać neutralnie: sam żywioł, bez przedmiotów i części ciała konkretnego bohatera.
 - **Rzadkości są 4:** zwykła, rzadka, epicka, legendarna. Im rzadszy bohater, tym ciekawsza pasywka.
 - Podział bohaterów na rzadkości (tabela niżej).
-- **Bohaterowie nie są infantylni** (decyzja autora). To power fantasy, nie gra dla dzieci: mają robić wrażenie, budzić respekt
-  i wyglądać groźnie albo tajemniczo. Humor siedzi w opisach i charakterze, nie w wyglądzie maskotki. Wyjątki są dozwolone, ale rzadkie;
-  Basalda jest na skraju i na razie wystarczy.
+- **Bohaterowie nie są infantylni, ale mają być różni** (decyzja autora). To power fantasy, nie gra dla dzieci. Nie znaczy to jednak,
+  że każdy ma być groźny, ponury albo wkurzony: może być szalony, roześmiany, czarujący, próżny czy spokojny.
+  Przykład autora: Jinx z LoL-a jest szalona i uśmiechnięta, a nie jest komiczna ani dziecinna (to wzór tonu, nie postaci do kopiowania).
+  Odpada wygląd maskotki i postać, która jest samym żartem. Kolejni bohaterowie mają różnić się charakterem od poprzednich.
+  Wyjątki są dozwolone, ale rzadkie; Basalda jest na skraju i na razie wystarczy.
 
 ## Kombinacje
 
