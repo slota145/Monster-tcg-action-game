@@ -478,7 +478,8 @@ func _land(land: Node, shot: String) -> void:
 			c.left = 4.0
 		elif id == &"aurelin":
 			sim.at = c.at + Vector2(-2.2, 1.9)
-			sim.tint = c.order[0]
+			c.row = 1
+			sim.tint = c.order[1]
 		elif id == &"morvane":
 			sim.facing = sim.beam
 		elif id == &"rimvald":
