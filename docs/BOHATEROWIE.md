@@ -127,6 +127,25 @@ Spotyka się ich w dolinie, nie na targu (decyzja autora). Szczegóły to propoz
 
 Cztery powyższe karty są unikalne, więc mogą śmiało korzystać z paczek i ciśnienia. Bez nich też mają coś robić.
 
+## Druga fala (propozycja, czeka na decyzję autora)
+
+Obrazki: `docs/FALA2_PROMPTY.md`. Imiona sprawdzone tylko szybkim szukaniem.
+
+**Rootusk** (`rootusk`): Natura (ziemia + woda), zwykła. Dzik z błota i korzeni, na grzbiecie ma trzciny i żabę. Dzika istota, bez rasy.
+Pierwszy zwykły bohater dwukolorowy. Taran: dużo zdrowia, walczy z bliska, źle mu się stoi w miejscu.
+
+- Pasywka „Z rozpędu”: im dłużej biegnie bez przerwy, tym mocniej boli następny cios (do 30%). Cios zużywa rozpęd.
+- Umiejętność „Zaorane” (`zaorane`): szarża ryje bruzdę, z której po chwili wyrastają korzenie. Kogo złapią, ten nie może chodzić, ale może atakować.
+- W dolinie mieszka na stałe. Kto za długo świeci, na tego szarżuje. Trzeba odskoczyć tak, żeby wpadł na drzewo, i skanować, gdy kręci mu się w głowie.
+
+**Umbrelle** (`umbrelle`): Zmierzch (światło + ciemność), epicka. Córka Lumeni i Umbrin: dla jednych za ciemna, dla drugich świeci w zasadzkach.
+Nosi wielki parasol (okrągła sylwetka z góry), a jej cień ma własne zdanie. Średni dystans, atak z dwóch stron.
+
+- Pasywka „Cień ma swoje zdanie”: cień zostaje tam, gdzie ostatnio użyła umiejętności, i powtarza następną słabiej (ok. 40%). Potem przeskakuje w nowe miejsce.
+- Umiejętność „Zamiana” (`zamiana`): zamienia się miejscami z cieniem; u niej błyska światło, u cienia wybucha ciemność.
+- Supermoc „Ani dzień, ani noc” (`ani_dzien_ani_noc`): wielki krąg dzieli się na pół. Najpierw uderza dzień, potem noc, więc trzeba w porę przejść przez granicę.
+- W dolinie tylko przechodzi (`strangers.gd`). Skan działa, gdy w świetle stoją naraz ona i jej cień.
+
 ## Rasy
 
 Ustalone:
