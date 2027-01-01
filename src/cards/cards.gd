@@ -33,7 +33,8 @@ class Card:
 ## What the second part of a skill is called.
 const EXTRA_NAMES: Dictionary[Skill.Trick, String] = {Skill.Trick.STICK: "Wybuch", Skill.Trick.SHELL: "Odłamki", Skill.Trick.SHATTER: "Kawałek skały",
 	Skill.Trick.RETURN: "Powrót", Skill.Trick.FINALE: "Finał", Skill.Trick.ANSWER: "Perła", Skill.Trick.CARRY: "O ścianę", Skill.Trick.SWARM: "Rozbłysk",
-	Skill.Trick.LIFE_BALL: "Oddaje Ci", Skill.Trick.RING: "Za przekroczenie", Skill.Trick.WATCH: "Za ukradzioną sekundę", Skill.Trick.EXPRESS: "Za paczkę", Skill.Trick.NONE: "Drugi błysk"}
+	Skill.Trick.LIFE_BALL: "Oddaje Ci", Skill.Trick.RING: "Za przekroczenie", Skill.Trick.WATCH: "Za ukradzioną sekundę", Skill.Trick.EXPRESS: "Za paczkę", Skill.Trick.CROWN: "Iskra", Skill.Trick.PAL: "Skok głazu",
+	Skill.Trick.PINCH: "Leczy Cię o", Skill.Trick.NONE: "Drugi błysk"}
 
 static var _all: Dictionary[StringName, Card] = {}
 
@@ -196,6 +197,16 @@ static func _skills() -> void:
 	_skill(&"lyk_z_targu", e.NONE, r.RARE, "Łyk z targu", "Leczy, a do tego losowo: szybkie nogi, twarda skóra albo drugi oddech.", {"kind": k.SHIELD, "trick": t.LUCKY, "damage": 50.0, "cooldown": 12.0, "windup": 0.25, "lasts": 2.0, "heal": 95.0})
 	_ultimate(&"glos_kolosa", e.NONE, r.LEGENDARY, "Głos Kolosa", "Olbrzym ryczy razem z Tobą. Trzy kręgi, każdy dalej. Schronisz się tylko tam, gdzie już huknęło.", {"kind": k.NOVA, "trick": t.WAVES, "damage": 540.0, "windup": 0.35, "radius": 7.5, "delay": 0.75, "knock": 18.0, "stun": 1.0})
 	# unique: each belongs to one hero and fits their passive
+	_skill(&"goraca_glowa", e.FIRE, r.COMMON, "Gorąca głowa", "Zostawiasz swoje ognisko. Parzy każdego, kto podejdzie, i samo strzela iskrami.", {"kind": k.BLAST, "trick": t.CROWN, "damage": 45.0, "extra": 16.0, "cooldown": 9.0, "windup": 0.12, "reach": 6.5, "radius": 1.8, "delay": 0.35, "lasts": 5.0, "pool": 5.0, "pool_radius": 1.7, "pool_damage": 28.0})
+	_only_for(&"iskrak", &"goraca_glowa")
+	_skill(&"kamienny_kumpel", e.EARTH, r.COMMON, "Kamienny kumpel", "Mały głaz chodzi za Tobą i skacze na wroga. Dopóki jest z Tobą, zawsze stoisz przy skale.", {"kind": k.NOVA, "trick": t.PAL, "damage": 60.0, "extra": 44.0, "cooldown": 11.0, "windup": 0.15, "radius": 2.4, "lasts": 7.0, "knock": 4.0})
+	_only_for(&"glazomir", &"kamienny_kumpel")
+	_skill(&"wietrzna_sfora", e.AIR, r.RARE, "Wietrzna sfora", "Dwie bestie z wiatru gonią wroga i przeskakują skały. Biegniesz wtedy szybciej.", {"kind": k.SHOT, "trick": t.WOLVES, "damage": 48.0, "cooldown": 7.0, "windup": 0.1, "reach": 13.0, "speed": 11.0, "count": 2, "spread": 70.0, "radius": 0.6, "knock": 3.0})
+	_only_for(&"szkwalia", &"wietrzna_sfora")
+	_skill(&"wielkie_szczypce", e.WATER, r.RARE, "Wielkie szczypce", "Wodne szczypce łapią wroga i nie puszczają. To, co wycisną, leczy Ciebie.", {"kind": k.BLAST, "trick": t.PINCH, "damage": 105.0, "extra": 75.0, "cooldown": 7.0, "windup": 0.12, "reach": 7.5, "radius": 1.9, "delay": 0.45, "stun": 0.85})
+	_only_for(&"perlosz", &"wielkie_szczypce")
+	_skill(&"do_swiatla", e.LIGHT, r.RARE, "Do światła!", "Latarnia ze skrzydłami wabi wroga, a na koniec oślepia. Nareszcie ktoś inny leci do lampy.", {"kind": k.BLAST, "trick": t.LURE, "damage": 150.0, "cooldown": 8.0, "windup": 0.12, "reach": 8.5, "radius": 2.5, "delay": 2.0, "pull": 3.4, "slow": 1.2, "knock": 5.0})
+	_only_for(&"switka", &"do_swiatla")
 	_skill(&"to_chyba_twoje", e.DARK, r.RARE, "To chyba Twoje?", "Rzucasz wrogowi pod nogi zegarek, który zaraz wybuchnie. Im więcej sekund mu ukradniesz, tym mocniej.", {"kind": k.BLAST, "trick": t.WATCH, "damage": 84.0, "extra": 20.0, "cooldown": 6.0, "windup": 0.1, "reach": 7.5, "radius": 2.2, "delay": 0.6, "knock": 5.0})
 	_only_for(&"velmo", &"to_chyba_twoje")
 	_skill(&"ekspres", e.AIR, r.EPIC, "Ekspres", "Piorun skacze przez Twoje paczki prosto do wroga, nawet zza skały. Każda paczka go wzmacnia.", {"kind": k.BEAM, "trick": t.EXPRESS, "damage": 80.0, "extra": 14.0, "cooldown": 7.0, "windup": 0.22, "reach": 8.0, "radius": 0.35, "count": 0})

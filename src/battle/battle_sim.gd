@@ -26,6 +26,12 @@ const TICK := 0.3
 ## Water hurts more when somebody stands in it.
 const WET := 1.25
 const MARKS := 3
+## Trick.CROWN: how often it shoots and how far; Trick.PAL: how often and how far it jumps, for how long it flies.
+const SPARKS := 0.75
+const SPARKS_FAR := 8.0
+const PAL_REST := 1.7
+const PAL_FAR := 7.5
+const PAL_JUMP := 0.5
 ## In a bush you are seen only from this close, or while attacking.
 const BUSH_SIGHT := 2.6
 
@@ -197,6 +203,23 @@ class Parcel:
 	var left := 0.0
 
 
+## Something that stays with a hero or for them and acts by itself: Trick.CROWN and Trick.PAL.
+class Helper:
+	extends RefCounted
+	var id := 0
+	var by := 0
+	var skill: Skill
+	var at := Vector2.ZERO
+	var before := Vector2.ZERO
+	var left := 0.0
+	## Until it acts again.
+	var tick := 0.0
+	## In the air, from and to where.
+	var jump := 0.0
+	var from := Vector2.ZERO
+	var to := Vector2.ZERO
+
+
 class Rock:
 	extends RefCounted
 	var id := 0
@@ -216,6 +239,7 @@ var zones: Array[Zone] = []
 var pools: Array[Pool] = []
 var rocks: Array[Rock] = []
 var parcels: Array[Parcel] = []
+var helpers: Array[Helper] = []
 ## x, y = middle, z = radius
 var bushes: Array[Vector3] = []
 var events: Array[Dictionary] = []
@@ -356,6 +380,8 @@ func step() -> void:
 		_step_zone(zone)
 	for pool: Pool in pools.duplicate():
 		_step_pool(pool)
+	for helper: Helper in helpers.duplicate():
+		_step_helper(helper)
 	for parcel: Parcel in parcels.duplicate():
 		parcel.left -= STEP
 		if parcel.left <= 0.0:
@@ -590,6 +616,8 @@ func _release(f: Fighter, skill: Skill) -> void:
 				_zone(f, skill, f.at, skill.delay, [])
 			if skill.trick == Skill.Trick.SHATTER:
 				_shatter(f, skill)
+			elif skill.trick == Skill.Trick.PAL:
+				_help(f, skill, f.at - way * 1.4)
 			elif skill.trick == Skill.Trick.CLOUD:
 				f.revealed = minf(f.revealed, 0.25)
 		Skill.Kind.RAIN:
@@ -654,6 +682,11 @@ func _shoot(f: Fighter, skill: Skill, way: Vector2) -> void:
 				shot.wait = 0.35 + i * 0.22
 				shot.turn = i * TAU / skill.count
 				shot.homing = 2.4
+			Skill.Trick.WOLVES:
+				shot.homing = 3.2
+	if skill.trick == Skill.Trick.WOLVES:
+		f.quick = 1.3
+		f.quick_left = 2.0
 
 
 func _shot(f: Fighter, skill: Skill, at: Vector2, way: Vector2) -> Shot:
@@ -876,7 +909,7 @@ func _step_shot(shot: Shot) -> void:
 		shot.tick = shot.age  # a wave wets the ground on its way
 		_pool(by, skill, shot.at)
 	for rock: Rock in rocks.duplicate():
-		if rock.at.distance_to(shot.at) < rock.radius + shot.radius * 0.6 and not shot.back and skill.trick != Skill.Trick.TWISTER:
+		if rock.at.distance_to(shot.at) < rock.radius + shot.radius * 0.6 and not shot.back and skill.trick not in [Skill.Trick.TWISTER, Skill.Trick.WOLVES]:
 			_hurt_rock(rock, skill.damage * shot.power)
 			if skill.ultimate:
 				continue  # nothing stops it
@@ -996,7 +1029,7 @@ func _step_zone(zone: Zone) -> void:
 		return
 	zone.wait -= STEP
 	if zone.wait > 0.0:
-		if skill.trick == Skill.Trick.SUCTION:
+		if skill.trick in [Skill.Trick.SUCTION, Skill.Trick.LURE]:
 			_pull(zone.at, zone.radius + 2.0, skill, by)
 		return
 	zones.erase(zone)
@@ -1004,8 +1037,63 @@ func _step_zone(zone: Zone) -> void:
 	_burst(zone, by)
 	if zone.rock:
 		_grow_rock(zone)
+	if skill.trick == Skill.Trick.CROWN:
+		_help(by, skill, zone.at)
 	if skill.pool > 0.0 and skill.trick != Skill.Trick.STICK and not (skill.kind == Skill.Kind.BLAST and skill.element == Elements.Kind.WATER):
 		_pool(by, skill, zone.at)
+
+
+## One at a time: a new one takes the place of the old one.
+func _help(f: Fighter, skill: Skill, at: Vector2) -> void:
+	helpers = helpers.filter(func(old: Helper) -> bool: return old.by != f.id or old.skill.trick != skill.trick)
+	var helper := Helper.new()
+	helper.id = _id()
+	helper.by = f.id
+	helper.skill = skill
+	helper.at = at.clamp(-HALF, HALF)
+	helper.before = helper.at
+	helper.left = skill.lasts
+	helper.tick = 0.6
+	helpers.append(helper)
+
+
+func _step_helper(helper: Helper) -> void:
+	var by := fighters[helper.by]
+	helper.before = helper.at
+	helper.left -= STEP
+	if not by.alive() or (helper.left <= 0.0 and helper.jump <= 0.0):
+		helpers.erase(helper)
+		_tell("helper_end", {"at": helper.at, "skill": helper.skill})
+		return
+	if helper.jump > 0.0:
+		helper.jump -= STEP
+		helper.at = helper.from.lerp(helper.to, clampf(1.0 - helper.jump / PAL_JUMP, 0.0, 1.0))
+		return
+	helper.tick -= STEP
+	var foe := nearest_seen(by)
+	var far := foe.at.distance_to(helper.at) if foe else INF
+	if helper.skill.trick == Skill.Trick.CROWN:
+		if helper.tick <= 0.0 and far < SPARKS_FAR:
+			helper.tick = SPARKS
+			_bit(by, helper.skill, helper.at, (foe.at + (foe.at - foe.before) / STEP * 0.2 - helper.at).normalized(), 0.34, 14.0)
+			_tell("spark", {"at": helper.at})
+		return
+	if helper.tick <= 0.0 and far < PAL_FAR:
+		helper.tick = PAL_REST
+		helper.jump = PAL_JUMP
+		helper.from = helper.at
+		helper.to = (foe.at + (foe.at - foe.before) / STEP * 0.25).clamp(-HALF, HALF)
+		var zone := _zone(by, helper.skill, helper.to, PAL_JUMP, [])
+		zone.radius = 1.5
+		zone.power = skill_part(helper.skill)
+		return
+	var home := by.at - by.facing * 1.5
+	if helper.at.distance_to(home) > 0.4:
+		helper.at = helper.at.move_toward(home, by.hero.speed * 1.35 * STEP)
+
+
+func has_pal(f: Fighter) -> bool:
+	return helpers.any(func(helper: Helper) -> bool: return helper.by == f.id and helper.skill.trick == Skill.Trick.PAL)
 
 
 func _burst(zone: Zone, by: Fighter) -> void:
@@ -1134,6 +1222,8 @@ func _hurt(o: Fighter, by: Fighter, skill: Skill, way: Vector2, power := 1.0, pl
 			_stun(o, skill.stun)
 		o.slow = maxf(o.slow, skill.slow)
 	_tell("hurt", {"who": o.id, "by": by.id, "amount": amount, "factor": factor, "skill": skill, "way": way, "shield": taken >= amount})
+	if skill.trick == Skill.Trick.PINCH and not plain and by.alive():
+		_heal(by, skill.extra)
 	if skill.drain > 0.0 and by.alive():
 		_heal(by, (amount - taken) * skill.drain)
 	_lose(o, amount - taken)
@@ -1192,7 +1282,7 @@ func _passive_power(by: Fighter, o: Fighter, skill: Skill) -> float:
 
 
 func near_rock(f: Fighter) -> bool:
-	return rocks.any(func(rock: Rock) -> bool: return rock.at.distance_to(f.at) < rock.radius + BODY + Passives.ROCK_NEAR)
+	return has_pal(f) or rocks.any(func(rock: Rock) -> bool: return rock.at.distance_to(f.at) < rock.radius + BODY + Passives.ROCK_NEAR)
 
 
 ## A skill of `by` landed.

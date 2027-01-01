@@ -35,7 +35,7 @@ func step() -> bool:
 		_old.clear()
 		if _target == null:
 			return false
-	_old.append({"at": _target.at, "mood": _target.mood, "alert": _target.alert})
+	_old.append({"at": _target.at, "mood": _target.mood, "alert": _target.alert, "far": _target.at.distance_to(_sim.at)})
 	if _old.size() > roundi(LATE / LandSim.STEP):
 		_old.pop_front()
 	var seen := _old[0]
@@ -74,6 +74,25 @@ func step() -> bool:
 		&"switka":
 			stop = 9.0
 			shine = far < 13.0
+		&"velmo":
+			stop = 99.0  # waits for him in the dark
+			shine = seen["far"] < 4.2 or (_sim.light_on and far < 7.0)
+			if far > 18.0:
+				stop = 12.0
+		&"fulmi":
+			shine = far < 7.5 and not _target.running
+			stop = 99.0
+			if not _sim.parcels.is_empty():
+				var near := _sim.parcels[0]
+				for spot: Vector2 in _sim.parcels:
+					near = spot if spot.distance_to(_sim.at) < near.distance_to(_sim.at) else near
+				_walk(near - _sim.at)
+				_sim.light(false)
+				return true
+		&"kettlo":
+			stop = 3.5
+			if _target.asked and not _target.willing:
+				_sim.duel_result(true, &"kettlo")
 		&"zgliszcz":
 			stop = 3.5
 			if _target.asked and not _target.willing:

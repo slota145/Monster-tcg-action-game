@@ -48,13 +48,13 @@ func radius(button: int) -> float:
 
 
 var _said := ""
-var _said_at := 0
+var _said_until := 0
 
 
 ## A short message in the middle of the top.
-func say(words: String) -> void:
+func say(words: String, seconds := 2.6) -> void:
 	_said = words
-	_said_at = Time.get_ticks_msec()
+	_said_until = Time.get_ticks_msec() + int(seconds * 1000.0)
 
 
 func release_all() -> void:
@@ -122,8 +122,11 @@ func _draw() -> void:
 		return
 	_draw_hint()
 	_draw_said()
+	_draw_clock()
 	for parcel: Vector2 in sim.parcels:
-		_draw_parcel(parcel)
+		_draw_lost(parcel, false)
+	if sim.track.is_finite():
+		_draw_lost(sim.track, true)
 	for c: LandSim.Creature in sim.creatures:
 		if c.here():
 			_draw_creature(c)
@@ -162,7 +165,9 @@ func _draw_creature(c: LandSim.Creature) -> void:
 		_:
 			if c.card == &"glazomir":
 				words = "z" + "z".repeat(1 + int(sim.time * 1.5) % 3)
-			elif c.card == &"zgliszcz":
+			elif c.card == &"velmo":
+				words = Lang.t("przyłapany") if c.dazzled > 0.0 else ""
+			elif c.card in [&"zgliszcz", &"kettlo"]:
 				words = "" if c.willing else "?"
 	if words in ["!", Lang.t("zamknięte")]:
 		tint = UiTheme.RED
@@ -178,23 +183,40 @@ func _edge(box: Rect2, way: Vector2) -> Vector2:
 	return box.get_center() + way * minf((box.size.x * 0.5) / maxf(absf(way.x), 0.01), (box.size.y * 0.5) / maxf(absf(way.y), 0.01))
 
 
-## Behind the edge of the screen: a small parcel on that side.
-func _draw_parcel(parcel: Vector2) -> void:
-	var at := _screen(parcel, 0.8)
+## Behind the edge of the screen: a small parcel, or a puff of steam, on that side.
+func _draw_lost(spot_of: Vector2, steam: bool) -> void:
+	var at := _screen(spot_of, 0.8)
 	if Rect2(Vector2.ZERO, size).grow(-20.0).has_point(at):
 		return
 	var box := Rect2(46.0, 110.0, size.x - 92.0, size.y - 156.0)
 	var edge := _edge(box, (at - box.get_center()).normalized())
 	draw_circle(edge, 17.0, Color(UiTheme.NIGHT, 0.7))
+	if steam:
+		for puff: Vector3 in [Vector3(-5, 4, 6), Vector3(5, 4, 6), Vector3(0, -4, 7)]:
+			draw_circle(edge + Vector2(puff.x, puff.y), puff.z, Color("#d8f0ea"))
+		return
 	draw_rect(Rect2(edge - Vector2(9, 7), Vector2(18, 15)), Color("#e0b070"))
 	draw_line(edge + Vector2(0, -7), edge + Vector2(0, 8), Color("#6a4020"), 3.0)
 	draw_line(edge + Vector2(-9, 0), edge + Vector2(9, 0), Color("#6a4020"), 3.0)
 
 
 func _draw_said() -> void:
-	var ago := Time.get_ticks_msec() - _said_at
-	if _said and ago < 2600:
-		_words(UiTheme.TITLE_FONT, Vector2(0, _free.y + 128.0), _said, 34, Color(UiTheme.GOLD, minf(1.0, (2600 - ago) / 400.0)), size.x)
+	var left := _said_until - Time.get_ticks_msec()
+	if _said and left > 0:
+		_words(UiTheme.TITLE_FONT, Vector2(0, _free.y + 128.0), _said, 34, Color(UiTheme.GOLD, minf(1.0, left / 400.0)), size.x)
+
+
+## Fulmi does not like to wait.
+func _draw_clock() -> void:
+	if sim.clock <= 0.0 or sim.carried >= LandSim.PARCELS:
+		return
+	var at := Vector2(size.x - _free.z - 64.0, _free.y + 62.0)
+	var part := sim.clock / LandSim.DELIVERY
+	var color := UiTheme.RED if part < 0.3 else UiTheme.GOLD
+	draw_circle(at, 46.0, Color(UiTheme.NIGHT, 0.8))
+	draw_arc(at, 40.0, -PI * 0.5, -PI * 0.5 + TAU * part, 40, color, 8.0, true)
+	_words(UiTheme.TITLE_FONT, at + Vector2(-46, 11), str(ceili(sim.clock)), 32, color, 92.0)
+	_words(UiTheme.TEXT_FONT, at + Vector2(-46, 72), "%d / %d" % [sim.carried, LandSim.PARCELS], 22, UiTheme.TEXT, 92.0)
 
 
 ## The name of the nearest creature and what is known about it.
@@ -204,7 +226,7 @@ func _draw_hint() -> void:
 		return
 	var card := Cards.get_card(near.card)
 	var words := Lang.t(LandSim.HINTS[near.card]) if not near.wisp else Lang.t("Echo umiejętności. Ucieka przed światłem, więc idź za nim.")
-	if near.willing and near.card == &"zgliszcz":
+	if near.willing and near.card in [&"zgliszcz", &"kettlo"]:
 		words = Lang.t("Pokonany i pogodzony z losem. Świeć!")
 	var wide := minf(size.x - 420.0, 860.0)
 	var at := Vector2((size.x - wide) * 0.5, _free.y)

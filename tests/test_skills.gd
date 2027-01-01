@@ -14,6 +14,7 @@ func run() -> void:
 	_light()
 	_dark()
 	_neutral()
+	_unique()
 	_different()
 
 
@@ -46,6 +47,56 @@ func _stone(at: Vector2, radius := 1.0) -> BattleSim.Rock:
 
 func _heard(what: String) -> bool:
 	return sim.events.any(func(event: Dictionary) -> bool: return event["what"] == what)
+
+
+## Cards of one hero that do something by themselves (the rest of them: test_passives.gd).
+func _unique() -> void:
+	_duel(&"goraca_glowa", 5.0, &"iskrak")
+	_use(Vector2(2, 0))
+	_go(1.0)
+	check(sim.helpers.size() == 1 and b.part() == 1.0, "Gorąca głowa: the fire stays where it was put")
+	_go(2.5)
+	check(b.part() < 1.0, "and shoots sparks by itself")
+	_go(3.5)
+	check(sim.helpers.is_empty() and sim.pools.is_empty(), "until it burns out")
+	_duel(&"kamienny_kumpel", 5.0, &"glazomir")
+	check(not sim.near_rock(a), "Kamienny kumpel: no rock here")
+	_use()
+	_go(0.4)
+	check(sim.near_rock(a) and b.part() == 1.0, "a friend is as good as a rock")
+	_go(2.3)
+	check(b.part() < 1.0, "and jumps at the enemy")
+	a.at = Vector2(-10, 5)
+	b.at = Vector2(10, -5)
+	_go(2.5)
+	check(sim.helpers[0].at.distance_to(a.at) < 2.5, "then comes back to his hero")
+	sim.call("_lose", a, 9999.0)
+	_go(0.1)
+	check(sim.helpers.is_empty() or sim.over, "and does not fight without him")
+	_duel(&"wietrzna_sfora", 7.0, &"szkwalia")
+	_stone(Vector2(0, 0), 1.4)
+	_use()
+	_go(0.3)
+	b.at = Vector2(2.5, 4.5)
+	check(a.quick > 1.0 and a.quick_left > 0.0, "Wietrzna sfora: the hero runs with the pack")
+	_go(1.3)
+	check(b.part() < 1.0, "it jumps over a rock and turns after the enemy")
+	_duel(&"wielkie_szczypce", 5.0, &"perlosz")
+	a.health = 1000.0
+	_use()
+	_go(0.7)
+	check(b.stun > 0.4 and a.health > 1060.0, "Wielkie szczypce: hold the enemy and heal")
+	_duel(&"wielkie_szczypce", 5.0, &"perlosz")
+	a.health = 1000.0
+	_use(Vector2(0, 5))
+	_go(0.9)
+	check(a.health == 1000.0, "but only when they catch somebody")
+	_duel(&"do_swiatla", 4.0, &"switka")
+	_use(Vector2(7, 0))
+	_go(1.8)
+	check(b.at.x > 3.6 and b.part() == 1.0, "Do światła!: the enemy is drawn to the lantern")
+	_go(0.8)
+	check(b.part() < 1.0 and b.slow > 0.0, "and blinded at the end")
 
 
 func _fire() -> void:

@@ -20,8 +20,6 @@ static var level := BattleAi.Level.NORMAL
 static var places := Vector2i(-1, -1)
 ## A duel met on an expedition: the result goes to Expedition.current.
 static var for_trip := false
-## A duel with somebody from the market (guests.gd); the echo is given after a victory.
-static var for_guest: StringName = &""
 
 var sim := BattleSim.new(arena)
 var me: BattleSim.Fighter
@@ -50,6 +48,8 @@ func _ready() -> void:
 	theme = UiTheme.theme()
 	me = sim.add(mine if mine else Heroes.get_hero(&"iskrak"), 0, Vector2(-7.5, 0))
 	foe = sim.add(theirs if theirs else Heroes.get_hero(&"glazomir"), 1, Vector2(7.5, 0))
+	if in_trip() and Expedition.current.boss:
+		foe.health = Expedition.current.boss.health
 	_ai = BattleAi.new(sim, foe, level)
 	view = BattleView.new(sim, me)
 	add_child(view)
@@ -351,8 +351,6 @@ func pause() -> void:
 		_add(window, Lang.t("Poddaję rundę"), func() -> void: _to_match(1))
 	elif in_trip():
 		_add(window, Lang.t("Poddaję się"), func() -> void: _to_trip(1))
-	elif for_guest:
-		_add(window, Lang.t("Poddaję się"), func() -> void: _to_guest(1))
 	else:
 		_add(window, Lang.t("Od nowa"), again)
 		_add(window, Lang.t("Poddaję się"), leave)
@@ -362,14 +360,16 @@ func pause() -> void:
 func _finish() -> void:
 	_finished = true
 	var won := sim.winner == me.team
-	if not in_match() and not in_trip() and not for_guest and not Session.game.is_empty():
+	if not in_match() and not in_trip() and not Session.game.is_empty():
 		var key := "wins" if won else ("losses" if sim.winner >= 0 else "draws")
 		Session.game[key] = int(Session.game.get(key, 0)) + 1
 		Session.save()
 	var window := WindowPanel.new(Lang.t("Remis") if sim.winner < 0 else (Lang.t("Zwycięstwo!") if won else Lang.t("Porażka")), 560.0)
 	var words := Lang.t("Walka trwała %d s. Zostało Ci %d%% zdrowia.") % [roundi(sim.time), ceili(me.part() * 100.0)]
 	window.body.add_child(UiTheme.label(words, 22, UiTheme.SOFT))
-	if in_match() or in_trip() or for_guest:
+	if in_trip() and Expedition.current.boss and not won and not Expedition.current.boss.last():
+		window.body.add_child(UiTheme.label(Lang.t("Jego rany zostają. Teraz %s!") % Heroes.get_hero(Expedition.current.boss.team[Expedition.current.boss.turn + 1]).title, 24, UiTheme.GOLD))
+	if in_match() or in_trip():
 		_add(window, Lang.t("Dalej"), leave).theme_type_variation = "Gold"
 	else:
 		_add(window, Lang.t("Jeszcze raz"), again).theme_type_variation = "Gold"
@@ -406,17 +406,20 @@ static func in_trip() -> bool:
 
 
 func _to_trip(winner: int) -> void:
+	var boss := Expedition.current.boss
+	if boss and winner != 0 and not boss.last() and sim.over:  # the next one of the team goes in
+		boss.turn += 1
+		boss.health = foe.health
+		mine = Collection.hero(Session.game, boss.team[boss.turn])
+		get_tree().change_scene_to_file(Session.BATTLE)
+		return
 	for_trip = false
-	Expedition.current.sim.duel_result(winner == 0)
+	Expedition.current.boss = null
+	Expedition.current.sim.duel_result(winner == 0, theirs.id)
+	if boss:
+		Strangers.fought(Session.game, winner == 0)
+		Session.save()
 	get_tree().change_scene_to_file(Session.LAND)
-
-
-func _to_guest(winner: int) -> void:
-	Guests.won = Guests.take(Session.game, for_guest) if winner == 0 else {}
-	Guests.back = true
-	for_guest = &""
-	Session.save()
-	get_tree().change_scene_to_file(Session.MARKET)
 
 
 func _to_match(winner: int) -> void:
@@ -435,9 +438,6 @@ func leave() -> void:
 		return
 	if in_trip():
 		_to_trip(sim.winner)
-		return
-	if for_guest:
-		_to_guest(sim.winner)
 		return
 	get_tree().change_scene_to_file(Session.MARKET)
 

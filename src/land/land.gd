@@ -57,6 +57,8 @@ func _ready() -> void:
 		trip.begun = true
 		if int(Session.game.get("trips", 0)) == 0:
 			_welcome()
+		elif trip.stranger:
+			hud.say(Lang.t({&"velmo": "Ktoś się tu skrada…", &"fulmi": "Ktoś tu pędzi jak burza!", &"kettlo": "Z głębi doliny słychać gwizd czajnika…"}[trip.stranger]), 5.0)
 
 
 func _fit() -> void:
@@ -115,15 +117,32 @@ func _news() -> void:
 			"giggle": UiSound.play("alarm")
 			"stomp": UiSound.play("burst")
 			"parcel":
-				Guests.found(Session.game)
-				Session.save()
 				UiSound.play("coins")
-				hud.say(Lang.t("Paczka Fulmiego! Masz już: %d") % Guests.parcels(Session.game))
+				hud.say(Lang.t("Paczka Fulmiego! Masz już: %d") % event["count"] if event["count"] < LandSim.PARCELS else Lang.t("Wszystkie paczki! Fulmi już biegnie."))
+			"late":
+				UiSound.play("tap")
+				hud.say(Lang.t("Za późno, paczki rozbiegły się po dolinie."))
+			"track":
+				Strangers.found_track(Session.game)
+				Session.save()
+				UiSound.play("steam")
+				hud.say(Lang.t("Gorący ślad! Masz już %d z %d.") % [Strangers.tracks(Session.game), Strangers.tracks_needed(Session.game)], 4.0)
+			"red_handed":
+				UiSound.play("caught")
+				Settings.buzz(40)
+				hud.say(Lang.t("Mam Cię! Świeć dalej!"))
+			"robbed":
+				UiSound.play("stolen")
+				hud.say(Lang.t("Velmo zwędził Ci przynętę!") if event["what_of"] == "bait" else Lang.t("Velmo zwędził Ci trochę światła!"))
 			"lamp": UiSound.play("shield")
 			"dark": UiSound.play("tap")
 			"bait": UiSound.play("throw")
 			"eats": UiSound.play("tap")
-			"challenge": _challenge()
+			"challenge":
+				if sim.creatures[event["who"]].card == &"kettlo":
+					_boss()
+				else:
+					_challenge()
 
 
 func _bait() -> void:
@@ -181,6 +200,39 @@ func _challenge() -> void:
 	window.add_back(Lang.t("Może później"))
 
 
+func _boss() -> void:
+	var window := _open(Lang.t("Kettlo kipi"), 760.0)
+	var words := UiTheme.label(Lang.t("„Echo? Pfff! Dawaj całą trójkę, bo jeden mi na herbatę nie starczy.”"), 23, UiTheme.SOFT)
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	window.body.add_child(words)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	window.body.add_child(row)
+	for id: StringName in Collection.team(Session.game):
+		var one := CardView.new(Cards.get_card(id), 220.0)
+		one.level = Collection.level(Session.game, id)
+		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(one)
+	var rules := UiTheme.label(Lang.t("Walczą po kolei, od lewej. Kto padnie, ten odpoczywa, ale rany Kettlo zostają. Jeśli wygra z całą drużyną, ucieknie i trzeba będzie znaleźć jeszcze %d ślady.") % Strangers.TRACKS_LOST, 20, UiTheme.SOFT)
+	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	window.body.add_child(rules)
+	var go := UiTheme.button(Lang.t("Do walki!"), true)
+	go.pressed.connect(fight_boss)
+	window.body.add_child(go)
+	window.add_back(Lang.t("Może później"))
+
+
+func fight_boss() -> void:
+	trip.boss = Strangers.Boss.new()
+	trip.boss.team = Collection.team(Session.game)
+	duel(trip.boss.team[0])
+	Battle.theirs = Strangers.boss(Collection.level(Session.game, &"kettlo"))
+	Battle.arena = &"plac"
+	Battle.level = BattleAi.Level.HARD
+	trip.boss.health = Battle.theirs.health
+
+
 func duel(hero: StringName) -> void:
 	DuelMatch.current = null
 	Battle.places = Vector2i(-1, -1)
@@ -222,6 +274,7 @@ func go_home() -> void:
 	Expedition.current = null
 	if not trip.caught.is_empty():
 		Trade.restock(Session.game)
+	Strangers.trip_over(Session.game, trip.stranger, not trip.caught.is_empty())
 	Session.game["trips"] = int(Session.game.get("trips", 0)) + 1
 	Session.save()
 	get_tree().change_scene_to_file(Session.MARKET)

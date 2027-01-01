@@ -8,7 +8,6 @@ func run() -> void:
 	_errands()
 	_rivals()
 	_saves()
-	_guests()
 	_economy()
 
 
@@ -23,7 +22,7 @@ func _prepare(game: Dictionary) -> void:
 	Rivals.prepare(game)
 	Trade.prepare(game)
 	Errands.prepare(game)
-	Guests.prepare(game)
+	Strangers.prepare(game)
 
 
 func _sparks() -> void:
@@ -171,38 +170,3 @@ func _evenings() -> Vector3:
 				all = i + 1
 				break
 	return Vector3(first, cards, all)
-
-
-## Velmo sells his echo, Fulmi takes parcels, Kettlo fights.
-func _guests() -> void:
-	var game := _game()
-	_prepare(game)
-	game["sparks"] = Guests.PRICE - 1
-	check(Guests.take(game, &"velmo").is_empty() and not Collection.owns(game, &"velmo"), "Velmo gives nothing on credit")
-	game["sparks"] = Guests.PRICE + Guests.PRICE_NEXT
-	check(Guests.take(game, &"velmo")["news"].size() > 1 and Collection.owns(game, &"to_chyba_twoje") and Trade.sparks(game) == Guests.PRICE_NEXT, "his echo comes with his own card")
-	check(Guests.take(game, &"velmo")["news"].is_empty() and Trade.sparks(game) == 0, "the next ones are cheaper")
-	check(Guests.take(game, &"fulmi").is_empty(), "Fulmi waits for parcels")
-	var trips := 0
-	while Guests.parcels(game) < Guests.PARCELS and trips < 9:
-		trips += 1
-		var trip := Expedition.new(game, trips)
-		for spot: Vector2 in trip.sim.parcels.duplicate():
-			trip.sim.at = spot
-			trip.sim.step()
-		for event: Dictionary in trip.sim.take_events():
-			if event["what"] == "parcel":
-				Guests.found(game)
-	check(trips == 2, "parcels for an echo are found in %d trips" % trips)
-	check(Collection.owns(game, &"fulmi") == false and not Guests.take(game, &"fulmi").is_empty() and Guests.parcels(game) == 1, "an echo for three parcels")
-	check(Guests.level(game) == BattleAi.Level.NORMAL and not Guests.take(game, &"kettlo").is_empty() and Guests.level(game) == BattleAi.Level.HARD, "Kettlo fights harder the second time")
-	for id: StringName in Guests.IDS:
-		while not Guests.finished(game, id):
-			game["sparks"] = 999
-			game["parcels"] = 9
-			Guests.take(game, id)
-		check(Guests.take(game, id).is_empty() and Guests.says(game, id) != "", "%s has nothing more" % id)
-	check(Expedition.new(game, 3).sim.parcels.is_empty(), "no more parcels are lost then")
-	var bad := {"cards": ["iskrak"], "parcels": "x"}
-	_prepare(bad)
-	check(Guests.parcels(bad) == 0, "a damaged count is repaired")

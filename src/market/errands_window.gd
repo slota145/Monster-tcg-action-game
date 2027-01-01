@@ -9,6 +9,9 @@ var _list := VBoxContainer.new()
 func _init() -> void:
 	super(Lang.t("Zlecenia ciotki Plotki"), 900.0)
 	body.add_child(UiTheme.label(Lang.t("„Nikomu nie mów, ale podobno potrzebna jest pomoc. Nikomu się nie spieszy.”"), 21, UiTheme.SOFT))
+	var rumour := UiTheme.label(Strangers.rumour(Session.game), 21, UiTheme.TEXT)  # where the strangers of the valley are
+	rumour.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(rumour)
 	body.add_child(_purse)
 	_list.add_theme_constant_override("separation", 12)
 	body.add_child(_list)

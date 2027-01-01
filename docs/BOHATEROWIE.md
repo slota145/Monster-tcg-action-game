@@ -52,22 +52,20 @@ Zasady (propozycja):
 W grze (`owner` w `cards.gd`):
 
 - Przychodzi razem z bohaterem. Nie ma jej na straganie, w dolinie ani w nagrodach. Na karcie widać, czyja jest.
+- Obrazki: wspólny arkusz `art/arkusze/arkusz_unikalne.jpg` (prompt w `docs/NOWI_PROMPTY.md`).
 - Zakładanie nie jest obowiązkowe. Nie jest silniejsza od innych kart, tylko lepiej pasuje do pasywki.
 - Docelowo każdy bohater ma jedną unikalną umiejętność, a epicki i legendarny także unikalną supermoc.
 
-Pomysły na brakujące (propozycje, autor jeszcze ich nie zatwierdził; obrazki na wspólnym arkuszu w `docs/NOWI_PROMPTY.md`):
+Karty pierwszej szóstki (piątka jest w grze):
 
 | Bohater | Karta | Działanie |
 |---|---|---|
-| Ignik | Gorąca głowa | zostawia na ziemi koronę z ognia: pali wokół i strzela iskrami |
+| Ignik | Gorąca głowa | zostawia swoje ognisko: parzy wokół i samo strzela iskrami |
 | Boldrum | Kamienny kumpel | mały głaz chodzi za nim (więc zawsze stoi „przy skale”) i skacze na wroga |
-| Squalia | Wietrzna sfora | dwie bestie z wiatru biegną przodem |
+| Squalia | Wietrzna sfora | dwie bestie z wiatru gonią wroga i przeskakują skały, Squalia biegnie szybciej |
 | Perlok | Wielkie szczypce | wodne szczypce łapią wroga i leczą |
-| Lumoth | Do światła! | latarnia z ćmimi skrzydłami przyciąga wroga |
+| Lumoth | Do światła! | latarnia ze skrzydłami wabi wroga, a na koniec oślepia |
 | Ashorn | umiejętność i supermoc | do wymyślenia |
-
-- „To chyba Twoje?” (Velmo) ma na razie wycinek z jego własnej karty. Gdy przyjdzie arkusz, usuń `art/karty/to_chyba_twoje.jpg`
-  (ma pierwszeństwo przed arkuszem) i uruchom `tools/make_cards.py`.
 
 ## Kto jest kim
 
@@ -95,8 +93,15 @@ Liczby i opisy pasywek: `src/battle/passives.gd`, działanie w `battle_sim.gd`, 
 ## Nowa trójka
 
 Zaakceptowana przez autora. Już w grze. Obrazki: `docs/NOWI_PROMPTY.md`.
-Stoją na targu (`src/market/guests.gd`) i sami oddają echo, każdy za coś innego (propozycja, do oceny w graniu):
-Velmo sprzedaje je za iskierki, Fulmi chce trzech paczek zgubionych w dolinie, Kettlo trzeba pokonać w pojedynku.
+
+Spotyka się ich w dolinie, nie na targu (decyzja autora). Szczegóły to propozycja, do oceny w graniu (`src/land/strangers.gd`):
+
+- Pojawiają się od trzeciej wyprawy, najwyżej jeden naraz. Im dłużej nikogo nie było, tym większa szansa.
+- **Velmo** skrada się po ciemku i kradnie przynętę. Trzeba dać mu podejść i zaświecić z bliska, zwykle dwa, trzy razy.
+- **Fulmi** pogubił trzy paczki. Od pierwszej biegnie czas (40 s); gdy masz wszystkie, przybiega i daje się zeskanować.
+- **Kettlo** zostawia gorące ślady, najwyżej jeden na wyprawę. Pięć śladów prowadzi do niego (potem wystarczą trzy).
+  Ma ponad dwa razy więcej zdrowia i walczy z całą drużyną po kolei, a jego rany zostają. Gdy wygra, przepadają dwa ślady.
+- Ciotka Plotka podpowiada na targu, kogo szukać.
 
 **Velmo** (`velmo`): Umbrin, handlarz sekretów w porcelanowej masce. Krąży blisko wroga i psuje mu plany.
 

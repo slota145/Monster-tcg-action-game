@@ -29,6 +29,7 @@ var _cone_mark: MeshInstance3D
 var _noise_mark: MeshInstance3D
 var _baits: Dictionary[LandSim.Bait, Node3D] = {}
 var _parcels: Dictionary[Vector2, Node3D] = {}
+var _track: Node3D
 var _trees: Array[MeshInstance3D] = []
 var _lamps: Array[Array] = []
 var _look_at := Vector3.ZERO
@@ -94,6 +95,7 @@ func show_state(delta: float, part: float) -> void:
 			_vanish(c)
 	_show_baits(delta)
 	_show_parcels()
+	_show_track()
 	for tree: MeshInstance3D in _trees:  # a tree in front of the keeper bows
 		var off := Vector2(tree.position.x, tree.position.z) - spot
 		var low := absf(off.x) < 1.9 and off.y > 0.2 and off.y < 4.4
@@ -123,6 +125,9 @@ func _show_creature(c: LandSim.Creature, delta: float, part: float) -> void:
 			small = Vector3(1.0, 0.6, 1.0)
 		elif c.card == &"glazomir" and c.mood == LandSim.Mood.CALM:
 			small = Vector3(1.05, 0.78 + sin(_time * 1.6) * 0.03, 1.05)
+		elif c.card == &"velmo":  # hard to see until he is caught
+			(node as HeroBody).fade(0.5 if c.running else 0.0)
+			small = Vector3(1.0, 0.85, 1.0) if c.running else Vector3.ONE
 		elif c.mood == LandSim.Mood.EAT:
 			small = Vector3(1.0, 0.9 + sin(_time * 14.0) * 0.05, 1.0)
 		node.scale = node.scale.lerp(small, 1.0 - exp(-10.0 * delta))
@@ -175,6 +180,43 @@ func _show_parcels() -> void:
 			_parcels.erase(spot)
 
 
+## A hot puddle with rivets that fell off somebody made of copper.
+func _show_track() -> void:
+	if _track == null and sim.track.is_finite():
+		_track = Node3D.new()
+		_track.position = to_3d(sim.track, 0.02)
+		add_child(_track)
+		var puddle := MeshInstance3D.new()
+		puddle.mesh = HeroBody._cone(0.95, 0.95, 0.04, 11)
+		puddle.material_override = _glow(Color("#ff9a4a"), 0.9)
+		puddle.scale = Vector3(1.2, 1.0, 0.85)
+		_track.add_child(puddle)
+		for i: int in 4:
+			var rivet := MeshInstance3D.new()
+			rivet.mesh = HeroBody._ball(0.17, 7)
+			rivet.material_override = _glow(Color("#b8683c"), 1.0)
+			rivet.position = Vector3(cos(i * 1.7) * 0.7, 0.08, sin(i * 1.7) * 0.55)
+			_track.add_child(rivet)
+		var steam := _particles(Color("#d8f0ea"), 16, 0.5, Bits.Kind.SMOKE)
+		steam.one_shot = false
+		steam.lifetime = 1.6
+		steam.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		steam.emission_sphere_radius = 0.5
+		steam.gravity = Vector3(0, 1.6, 0)
+		_track.add_child(steam)
+		steam.emitting = true
+		var light := OmniLight3D.new()
+		light.light_color = Color("#ff9a4a")
+		light.light_energy = 2.0
+		light.omni_range = 4.0
+		light.position.y = 1.0
+		_track.add_child(light)
+	elif _track and not sim.track.is_finite():
+		_chunks(_track.position + Vector3.UP * 0.5, Color("#d8f0ea"), 24, 4.0, 0.9, 0.3)
+		_track.queue_free()
+		_track = null
+
+
 func _put_beam(node: Node3D) -> void:
 	var beam := MeshInstance3D.new()
 	beam.mesh = HeroBody._cone(0.28, 0.02, 3.4, 8)
@@ -200,6 +242,11 @@ func handle(event: Dictionary) -> void:
 		"stomp":
 			_ring(to_3d(event["at"], 0.15), Color("#d9a441"), 4.6, 0.45)
 			_chunks(to_3d(event["at"], 0.2), Color("#6d6690"), 30, 7.0, 0.8, 0.22)
+		"red_handed":
+			_ring(to_3d(event["at"], 0.2), Color("#ffe08a"), 2.4, 0.35)
+			_flash_at(to_3d(event["at"], 2.0), Color("#ffe08a"), 7.0)
+		"robbed":
+			_chunks(to_3d(event["at"], 1.0), Color("#9a48ff"), 20, 5.0, 0.6, 0.14)
 		"lamp":
 			_pillar(to_3d(event["at"]), Color("#ffb449"), 0.7, 5.0, 0.8)
 			_flash_at(to_3d(event["at"], 2.0), Color("#ffb449"), 6.0)

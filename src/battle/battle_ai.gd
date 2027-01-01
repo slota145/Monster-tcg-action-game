@@ -276,6 +276,8 @@ func _escape(slot: int, foe: BattleSim.Fighter) -> bool:
 func _worth(skill: Skill, foe: BattleSim.Fighter, far: float) -> bool:
 	match skill.kind:
 		Skill.Kind.SHOT:
+			if skill.trick == Skill.Trick.WOLVES:
+				return far < skill.reach * 0.7
 			return far < skill.reach * 0.9 and not _sim.blocked(me.at, foe.at, skill.radius)
 		Skill.Kind.SLASH:
 			if skill.trick == Skill.Trick.DEFLECT and _level != Level.EASY:
@@ -298,6 +300,8 @@ func _worth(skill: Skill, foe: BattleSim.Fighter, far: float) -> bool:
 		Skill.Kind.NOVA:
 			if skill.pool_heal > 0.0 and me.part() < 0.7 and far > 3.0:
 				return true
+			if skill.trick == Skill.Trick.PAL:
+				return far < 7.0
 			if skill.trick == Skill.Trick.SHATTER and far < 8.0 and _sim.near_rocks(me).size() == 2 and _dice.randf() < 0.04:
 				return true
 			return far < skill.radius * (0.7 if skill.delay > 0.0 else 1.0)
@@ -313,6 +317,8 @@ func _worth(skill: Skill, foe: BattleSim.Fighter, far: float) -> bool:
 ## Where to aim so the skill meets a moving target. Also used for the automatic aim of the player.
 static func lead(from: BattleSim.Fighter, foe: BattleSim.Fighter, skill: Skill, moving: Vector2) -> Vector2:
 	var to := foe.at - from.at
+	if skill.trick == Skill.Trick.LURE:  # behind them: it draws the enemy away from the hero
+		return to + to.normalized() * 1.2
 	var wait := skill.windup
 	match skill.kind:
 		Skill.Kind.SHOT:

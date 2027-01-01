@@ -48,6 +48,11 @@ enum Trick {
 	BILL,      ## one more bolt for each parcel
 	CLOUD,     ## steam that hides its hero
 	FISTS,     ## falls slower, but each one is big
+	CROWN,     ## a fire stays there and shoots sparks by itself
+	PAL,       ## a small boulder walks with the hero and jumps at the enemy
+	WOLVES,    ## beasts that run after the enemy, over rocks; the hero runs faster with them
+	PINCH,     ## holds the enemy; what it caught heals the hero
+	LURE,      ## a lantern that draws the enemy for a while, then flashes
 }
 
 ## The card it comes from; empty for a basic attack.

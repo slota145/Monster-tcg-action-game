@@ -37,6 +37,7 @@ const PLACES: Dictionary[StringName, Vector2] = {
 ## Seconds of light a scan takes.
 const NEEDS: Dictionary[StringName, float] = {
 	&"iskrak": 5.0, &"szkwalia": 5.6, &"glazomir": 6.5, &"perlosz": 5.5, &"switka": 5.0, &"zgliszcz": 3.0,
+	&"velmo": 5.5, &"fulmi": 3.5, &"kettlo": 4.0,
 }
 const HINTS: Dictionary[StringName, String] = {
 	&"iskrak": "Lubi się bawić w berka: goni tego, kto ucieka. Odejdź od niego, a potem stań i zaświeć.",
@@ -45,8 +46,17 @@ const HINTS: Dictionary[StringName, String] = {
 	&"perlosz": "Długie światło go płoszy. Świeć krótko, z daleka, i czekaj, aż wyjrzy.",
 	&"switka": "Leci do zapalonej latarni. Nie ruszaj się i prowadź za nią światło.",
 	&"zgliszcz": "Strażnik. Pozwoli się zeskanować tylko temu, kto go pokona.",
+	&"velmo": "Skrada się do Ciebie, gdy latarnia nie świeci. Daj mu podejść i zaświeć mu prosto w maskę!",
+	&"fulmi": "Pogubił trzy paczki. Po pierwszej zegar rusza: zbierz wszystkie, zanim wystygną, a sam przybiegnie.",
+	&"kettlo": "Legenda doliny. Ma dużo zdrowia, więc walczy z nim cała drużyna, bohater po bohaterze.",
 }
 const WISP_NEEDS := 2.6
+## Velmo: how close he has to be to be caught red-handed, and for how long he then stands.
+const RED_HANDED := 5.0
+const CAUGHT := 2.5
+## Fulmi: parcels to find, and the time for the rest of them after the first one.
+const PARCELS := 3
+const DELIVERY := 40.0
 
 
 class Creature:
@@ -73,6 +83,8 @@ class Creature:
 	var asked := false
 	## Ignik on the run: too fast for the light.
 	var running := false
+	## Velmo keeps away for a while after a theft or a fright.
+	var rest := 0.0
 	var turn := 0.0
 
 	func here() -> bool:
@@ -85,7 +97,12 @@ class Bait:
 	var left := 14.0
 
 
+## What Fulmi lost, how much of it the keeper already has, and the time that is left.
 var parcels: Array[Vector2] = []
+var carried := 0
+var clock := 0.0
+## A hot track of Kettlo; INF = none.
+var track := Vector2.INF
 
 var at := START
 var before := START
@@ -125,7 +142,9 @@ func _init(heroes: Array[StringName], wisps: Array[StringName], random_seed := 0
 	_dice.seed = random_seed if random_seed else randi()
 	_build()
 	for id: StringName in heroes:
-		_creature(id, PLACES[id])
+		_creature(id, PLACES[id] if PLACES.has(id) else _free_spot(15.0))
+		if id == &"fulmi":
+			_lose_parcels()
 	for id: StringName in wisps:
 		_creature(id, _free_spot(9.0)).wisp = true
 
@@ -167,10 +186,22 @@ func _creature(id: StringName, home: Vector2) -> Creature:
 	return c
 
 
-## Things Fulmi lost; whoever walks by takes them.
-func leave_parcels(count: int) -> void:
-	for i: int in count:
-		parcels.append(keep_in(_free_spot(8.0), 0.9, true))
+func _lose_parcels() -> void:
+	parcels.clear()
+	carried = 0
+	clock = 0.0
+	while parcels.size() < PARCELS:
+		var spot := keep_in(_free_spot(8.0), 0.9, true)
+		if parcels.all(func(other: Vector2) -> bool: return other.distance_to(spot) > 9.0) or _dice.randf() < 0.02:
+			parcels.append(spot)
+
+
+func leave_track() -> void:
+	track = keep_in(_free_spot(14.0), 0.9, true)
+
+
+func has(id: StringName) -> bool:
+	return creatures.any(func(c: Creature) -> bool: return c.card == id and c.here())
 
 
 func take_events() -> Array[Dictionary]:
@@ -215,7 +246,18 @@ func _step_keeper() -> void:
 	for spot: Vector2 in parcels.duplicate():
 		if at.distance_to(spot) < 1.5:
 			parcels.erase(spot)
-			_tell("parcel", {"at": spot})
+			carried += 1
+			if carried == 1:
+				clock = DELIVERY
+			_tell("parcel", {"at": spot, "count": carried})
+	if clock > 0.0 and carried < PARCELS:
+		clock -= STEP
+		if clock <= 0.0:
+			_lose_parcels()
+			_tell("late", {})
+	if at.distance_to(track) < 1.6:
+		_tell("track", {"at": track})
+		track = Vector2.INF
 	var wanted := aim
 	if wanted == Vector2.ZERO:
 		if not light_on or _target == null or not _target.here() or _target.at.distance_to(at) > REACH + 3.0:
@@ -303,7 +345,7 @@ func is_lit(c: Creature) -> bool:
 func open(c: Creature) -> bool:
 	if c.wisp:
 		return true
-	if c.card == &"zgliszcz":
+	if c.card in [&"zgliszcz", &"kettlo"]:
 		return c.willing
 	return not c.running and c.mood != Mood.HIDE and c.mood != Mood.AWAKE
 
@@ -343,7 +385,9 @@ func _step_creature(c: Creature) -> void:
 			&"glazomir": _glazomir(c)
 			&"perlosz": _perlosz(c)
 			&"switka": _switka(c)
-			&"zgliszcz": _zgliszcz(c)
+			&"zgliszcz", &"kettlo": _guardian(c)
+			&"velmo": _velmo(c)
+			&"fulmi": _fulmi(c)
 	var to := c.goal - c.at
 	if to.length() > 0.1 and c.pace > 0.0:
 		var flies := c.wisp or c.card == &"switka"
@@ -520,7 +564,7 @@ func _switka(c: Creature) -> void:
 
 
 ## Waits for a worthy one.
-func _zgliszcz(c: Creature) -> void:
+func _guardian(c: Creature) -> void:
 	c.pace = 0.0
 	var far := c.at.distance_to(at)
 	if not c.willing and far < 4.0 and not c.asked:
@@ -530,9 +574,72 @@ func _zgliszcz(c: Creature) -> void:
 		c.asked = false
 
 
-func duel_result(won: bool) -> void:
+## A thief: comes closer while it is dark and freezes in the light. Close enough he is caught red-handed.
+func _velmo(c: Creature) -> void:
+	var to := at - c.at
+	var far := to.length()
+	c.running = c.dazzled <= 0.0
+	c.pace = 0.0
+	c.rest = maxf(0.0, c.rest - STEP)
+	if c.dazzled > 0.0:
+		c.dazzled -= STEP
+		c.alert = 0.0
+		if c.dazzled <= 0.0:
+			_slip_away(c)
+		return
+	c.alert = clampf(1.0 - (far - 1.6) / 12.0, 0.0, 1.0) if far < 13.6 else 0.0
+	if c.lit:
+		if far < RED_HANDED:
+			c.dazzled = CAUGHT
+			c.running = false
+			_tell("red_handed", {"at": c.at})
+		else:
+			_slip_away(c)
+	elif light_on and far < 12.0:
+		c.goal = c.at  # dares not move
+	elif c.rest > 0.0:
+		c.goal = c.at
+	elif far < 1.7:
+		var what := "bait" if baits_left > 0 else "light"
+		if baits_left > 0:
+			baits_left -= 1
+		else:
+			energy = maxf(0.0, energy - ENERGY * 0.4)
+		_tell("robbed", {"at": c.at, "what_of": what})
+		_slip_away(c)
+		c.rest = 12.0
+	else:
+		c.goal = at - beam * 0.6
+		c.pace = 5.4 if far > 9.0 else 3.6
+
+
+## Without losing what was already caught of him.
+func _slip_away(c: Creature) -> void:
+	var had := c.progress
+	_run_away(c, 12.0)
+	c.progress = had
+	c.dazzled = 0.0
+	c.rest = 4.0
+
+
+## Runs around the whole valley until somebody has all his parcels; then he comes for them.
+func _fulmi(c: Creature) -> void:
+	c.running = carried < PARCELS
+	if c.running:
+		c.pace = 8.0
+		if c.at.distance_to(c.goal) < 1.0 or c.left <= 0.0:
+			c.left = 6.0
+			c.turn += _dice.randf_range(0.9, 1.9)
+			c.goal = keep_in(Vector2(cos(c.turn) * HALF.x, sin(c.turn) * HALF.y) * 0.72, 0.7, false)
+		return
+	var far := c.at.distance_to(at)
+	c.goal = at + (c.at - at).normalized() * 4.0 if far > 5.0 else c.at
+	c.pace = 9.0
+
+
+func duel_result(won: bool, who: StringName = &"zgliszcz") -> void:
 	for c: Creature in creatures:
-		if c.card == &"zgliszcz" and c.here():
+		if c.card == who and c.here():
 			c.willing = won
 			if not won:
 				c.mood = Mood.GONE

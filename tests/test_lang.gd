@@ -76,7 +76,7 @@ func _screens(code: String) -> void:
 		await wait_frames(4)
 		_look(scene, code)
 		if scene == "market":
-			for window: String in ["ui/arena_window", "ui/settings_window", "ui/saves_window", "ui/new_game_window", "market/stall_window", "market/tailor_window", "market/errands_window", "market/rivals_window", "market/guests_window"]:
+			for window: String in ["ui/arena_window", "ui/settings_window", "ui/saves_window", "ui/new_game_window", "market/stall_window", "market/tailor_window", "market/errands_window", "market/rivals_window"]:
 				current_scene.call("open", (load("res://src/%s.gd" % window) as GDScript).new())
 				await wait_frames(2)
 				_look(window, code)

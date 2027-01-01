@@ -29,6 +29,8 @@ Pilnuje tego `tests/test_skills.gd`.
 - **Neutralne:** Echo leci dwa razy. Zryw taranuje i pcha. Łyk z targu daje losowy prezent. Głos Kolosa to trzy kręgi.
 - **Unikalne** (tylko ich bohater): Ekspres skacze przez paczki. Burza za pobraniem dokłada piorun za każdą paczkę.
   Gwizdek to chmura, w której nie widać Kettlo. Wrzątek to pięści olbrzyma. „To chyba Twoje?” oddaje skradzione sekundy.
+  Gorąca głowa to ognisko, które strzela. Kamienny kumpel to chodząca skała. Wietrzna sfora skręca za wrogiem.
+  Wielkie szczypce leczą tym, co wycisną. Do światła! wabi, a potem oślepia.
 
 ## Zasady wspólne
 

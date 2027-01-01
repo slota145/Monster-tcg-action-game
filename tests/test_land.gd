@@ -3,6 +3,7 @@ extends "res://tests/test_base.gd"
 
 const S := LandSim.STEP
 const Casual := preload("res://tests/casual_keeper.gd")
+const Fighter := preload("res://tests/casual_player.gd")
 
 
 func run() -> void:
@@ -12,6 +13,8 @@ func run() -> void:
 	_growth()
 	_trips()
 	_people()
+	_strangers()
+	_boss()
 
 
 func _alone(id: StringName) -> LandSim:
@@ -209,7 +212,7 @@ func _growth() -> void:
 	Collection.prepare(game)
 	check(Collection.level(game, &"iskrak") == 1 and Collection.level(game, &"perlosz") == 0, "old saves start at level 1")
 	var first := Collection.scan(game, &"perlosz")
-	check(first["news"].size() == 5 and Collection.level(game, &"perlosz") == 1, "the first scan gives the hero and their cards")
+	check(first["news"].size() == 6 and Collection.level(game, &"perlosz") == 1, "the first scan gives the hero and their cards")
 	var levels: Array[int] = []
 	for i: int in 15:
 		Collection.scan(game, &"perlosz")
@@ -306,3 +309,101 @@ func _wait(sim: LandSim, done: Callable) -> float:
 	while not done.call() and sim.time - start < 60.0:
 		sim.step()
 	return sim.time - start
+
+
+## Those who only pass through: when they come, and how they are won.
+func _strangers() -> void:
+	var sim := _alone(&"velmo")
+	_place(sim, Vector2(-8, 0))
+	sim.light(true)
+	check(not _go(sim, 9.0), "velmo: from afar the light only scares him")
+	sim = _alone(&"velmo")
+	_place(sim, Vector2(-8, 0))
+	_go(sim, 9.0)
+	check(_heard(sim, "robbed") and sim.baits_left == LandSim.BAITS - 1, "velmo: steals from who does not watch")
+	sim = _alone(&"fulmi")
+	check(sim.parcels.size() == LandSim.PARCELS and not _go(sim, 5.0, func() -> void: sim.light(true)), "fulmi does not stop for the light")
+	sim.at = sim.parcels[0]
+	_go(sim, 1.0)
+	check(sim.carried == 1 and sim.clock > 0.0, "the first parcel starts the clock")
+	sim.at = LandSim.START
+	_go(sim, LandSim.DELIVERY)
+	check(_heard(sim, "late") and sim.carried == 0 and sim.parcels.size() == LandSim.PARCELS, "too late: they are all lost again")
+	for id: StringName in Strangers.IDS:
+		var got := 0
+		for i: int in 30:
+			sim = LandSim.new([id], [], i + 1)
+			var player := Casual.new(sim, i * 3 + 1)
+			while sim.time < 150.0 and player.step():
+				player._since = 0.0
+				sim.step()
+				sim.events.clear()
+			got += int(sim.creatures[0].mood == LandSim.Mood.SCANNED)
+		check(got >= 15, "%s: a new player catches %d%%" % [id, got * 100 / 30])
+	# how long it takes to meet them
+	var first := {&"velmo": 0.0, &"fulmi": 0.0, &"kettlo": 0.0}
+	var count := 30
+	for i: int in count:
+		seed(i + 1)
+		var game := {}
+		Collection.prepare(game)
+		Strangers.prepare(game)
+		var left := Strangers.IDS.duplicate()
+		for trips: int in range(1, 80):
+			var trip := Expedition.new(game, i * 100 + trips)
+			if trip.sim.track.is_finite():
+				Strangers.found_track(game)
+			if trip.stranger:
+				if trip.stranger in left:
+					left.erase(trip.stranger)
+					first[trip.stranger] += trips / float(count)
+				trip.catch_card(game, trip.stranger)
+			Strangers.trip_over(game, trip.stranger, true)
+			game["trips"] = trips
+			if left.is_empty():
+				break
+		check(left.is_empty(), "all three were met") if not left.is_empty() else null
+	check(first[&"kettlo"] >= 7.5 and first[&"velmo"] > 3.0 and first[&"fulmi"] > 3.0 and first[&"fulmi"] < 16.0, "on average Velmo comes on trip %.1f, Fulmi %.1f, Kettlo %.1f" % [first[&"velmo"], first[&"fulmi"], first[&"kettlo"]])
+	var game := {"trips": 5, "parcels": 2, "strangers": {"tracks": "x", "waited": -3, "luck": INF}}
+	Collection.prepare(game)
+	Strangers.prepare(game)
+	check(Strangers.tracks(game) == 0 and not game.has("parcels") and game["strangers"]["luck"] > 0, "a damaged save is repaired")
+	var who := Strangers.who(game)
+	Strangers.trip_over(game, who, false)
+	check(Strangers.who(game) == who, "going in and out does not change who comes")
+	for i: int in 9:
+		Strangers.found_track(game)
+	check(Strangers.tracks(game) == Strangers.TRACKS and Strangers.who(game) == &"kettlo" and not Strangers.has_track(game), "the tracks lead to Kettlo")
+	Strangers.fought(game, false)
+	check(Strangers.tracks(game) == Strangers.TRACKS - Strangers.TRACKS_LOST and Strangers.has_track(game), "when he wins, some have to be found again")
+
+
+## Kettlo against a whole team in the hands of a person: a hard fight, not a hopeless one.
+func _boss() -> void:
+	for level: int in [1, 3]:
+		var won := 0
+		var count := 40
+		for i: int in count:
+			won += int(boss_fight(Collection.STARTERS, level, i))
+		var share := won * 100 / count
+		check(share >= [15, 30][level / 2] and share <= [65, 90][level / 2], "the starters at level %d beat Kettlo in %d%%" % [level, share])
+
+
+static func boss_fight(team: Array[StringName], level: int, i: int) -> bool:
+	var health := Strangers.boss().health
+	for id: StringName in team:
+		var sim := BattleSim.new()
+		var me := sim.add(Heroes.with_cards(id, Heroes.get_hero(id).own, &"", level), 0, Vector2(-7.5, 0))
+		var player := Fighter.new(sim, me, i * 7 + 1)
+		var foe := sim.add(Strangers.boss(), 1, Vector2(7.5, 0))
+		foe.health = health
+		var ai := BattleAi.new(sim, foe, BattleAi.Level.HARD, i * 5 + 3)
+		while not sim.over:
+			player.step()
+			ai.step()
+			sim.step()
+			sim.events.clear()
+		if sim.winner == 0:
+			return true
+		health = foe.health
+	return false

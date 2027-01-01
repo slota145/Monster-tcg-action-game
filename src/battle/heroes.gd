@@ -42,7 +42,7 @@ const LEVEL_HEALTH := 0.02
 const LEVEL_POWER := 0.0125
 
 const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"velmo", &"fulmi", &"kettlo"]
-## Live in the valley and can be scanned; the others give their echo of their own will (src/market/guests.gd).
+## Live in the valley and can be scanned; the others only pass through (src/land/strangers.gd).
 const WILD: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz"]
 
 static var _made: Dictionary[StringName, Hero] = {}

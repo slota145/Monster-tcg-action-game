@@ -83,7 +83,45 @@ func run() -> void:
 	_press("Wracam na targ")
 	await wait_frames(4)
 	check(current_scene.name == "Market" and int(game["trips"]) == 1 and Trip.current == null, "and home")
+	await _kettlo(game)
 	remove_tree(DIR)
+
+
+## The legend: three go in one after another, his wounds stay.
+func _kettlo(game: Dictionary) -> void:
+	for win: bool in [false, true]:
+		game["trips"] = 5
+		game["strangers"]["tracks"] = Strangers.TRACKS
+		Trip.current = Trip.new(game, 3)
+		check(Trip.current.stranger == &"kettlo", "all tracks: he is here")
+		var land := await _enter()
+		var sim: Variant = land.get("sim")
+		sim.at = sim.creatures[-3].at + Vector2(3.4, 0) if sim.creatures[-3].card == &"kettlo" else Vector2.ZERO
+		_pass(land, 0.2)
+		await wait_frames(2)
+		_press("Do walki!")
+		var health := 0.0
+		for turn: int in 3:
+			await wait_frames(4)
+			var battle := current_scene
+			battle.set_process(false)
+			check(battle.name == "Battle" and battle.get("me").hero.id == Collection.STARTERS[turn] and (turn == 0 or is_equal_approx(battle.get("foe").health, health)), "hero %d against what is left of Kettlo" % (turn + 1))
+			_pass(battle, 2.2)
+			var last := win and turn == 2
+			battle.get("foe").health = 0.0 if last else 3000.0 - turn * 500.0
+			health = battle.get("foe").health
+			if not last:
+				battle.get("me").health = 0.0
+			battle.get("sim").call("_judge")
+			_pass(battle, 3.2)
+			_press("Dalej")
+		await wait_frames(4)
+		check(current_scene.name == "Land" and sim.has(&"kettlo") == win and Strangers.tracks(game) == (Strangers.TRACKS if win else Strangers.TRACKS - Strangers.TRACKS_LOST), "he %s" % ("gives up" if win else "runs away"))
+		if win:
+			land = current_scene
+			land.set_process(false)
+			Trip.current.catch_card(game, &"kettlo")
+			check(Collection.owns(game, &"wrzatek") and Strangers.tracks(game) == 0, "his echo comes with his cards, the search starts again")
 
 
 func _enter() -> Node:

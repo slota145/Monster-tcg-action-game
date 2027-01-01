@@ -10,6 +10,8 @@ const COPPER := Color("#b8683c")
 ## Small things that stay beside somebody: "what:fighter" -> node
 var _beside: Dictionary[String, Node3D] = {}
 var _parcels: Dictionary[int, Node3D] = {}
+var _helpers: Dictionary[int, Node3D] = {}
+var _hop := 0.0
 
 
 # --- pieces
@@ -97,6 +99,214 @@ func _fist(size: float) -> Node3D:
 	return node
 
 
+func _plain(color: Color, light := 0.3) -> StandardMaterial3D:
+	var look := StandardMaterial3D.new()
+	look.albedo_color = color
+	look.emission_enabled = true
+	look.emission = color
+	look.emission_energy_multiplier = light
+	return look
+
+
+## Ignik's fire left on the ground: logs, a ball of coal and tall flames.
+func _campfire(where: Node3D) -> void:
+	for i: int in 6:
+		var a := i * TAU / 6.0
+		var wood := _put(HeroBody._cone(0.15, 0.13, 1.0, 6), _plain(Color("#6a3a20"), 0.15), Vector3(cos(a) * 0.6, 0.14, sin(a) * 0.6), where)
+		wood.rotation = Vector3(0, -a, 1.35)
+	var coal := Props.cells(0.55, 2.4)
+	coal.position.y = 0.5
+	where.add_child(coal)
+	_flames(where, 0.6, 0.15, 9, 1.35, 0.4)
+	_rising(where, FIRE, 0.5, 10, 0.2)
+
+
+## A boulder with a face that is not in the mood; it looks along x.
+func _boulder(where: Node3D) -> void:
+	var node := Node3D.new()
+	where.add_child(node)
+	_put(HeroBody._ball(0.72, 7), _stone_look(Color("#a39a90")), Vector3(0, 0.7, 0), node)
+	for spot: Vector3 in [Vector3(-0.15, 1.3, 0.25), Vector3(-0.4, 1.15, -0.3), Vector3(0.1, 1.33, -0.15)]:
+		_put(HeroBody._ball(0.27, 6), _plain(Color("#6f9a34"), 0.15), spot, node).scale = Vector3(1.0, 0.5, 1.0)
+	for side: float in [-1.0, 1.0]:
+		_put(HeroBody._ball(0.15, 8), _glow(Color("#ffc23c"), 1.5), Vector3(0.58, 0.85, side * 0.27), node)
+		var brow := _put(HeroBody._box(0.14, 0.11, 0.38), _stone_look(Color("#6d645e")), Vector3(0.66, 1.03, side * 0.28), node)
+		brow.rotation.x = -side * 0.4
+	_put(HeroBody._box(0.06, 0.05, 0.28), _plain(Color("#3a322e"), 0.0), Vector3(0.7, 0.55, 0), node)
+
+
+## A beast made of wind, running along x. The first child carries it all.
+func _wolf(where: Node3D) -> void:
+	var node := Node3D.new()
+	where.add_child(node)
+	var skin := _veil(Color("#8ff0dc"), 1.0, 0.9)
+	var light := _glow(Color("#d8fff6"), 1.05)
+	_put(Shapes.spindle(0.26, 0.15), skin, Vector3(0, 0.05, 0), node).scale = Vector3(1.9, 1.5, 1.5)
+	_put(HeroBody._ball(0.27, 6), light, Vector3(0.68, 0.3, 0), node).scale = Vector3(1.1, 0.95, 0.95)
+	var nose := _put(HeroBody._cone(0.15, 0.05, 0.42, 5), light, Vector3(1.02, 0.24, 0), node)
+	nose.rotation.z = -PI * 0.5
+	for side: float in [-1.0, 1.0]:
+		_put(HeroBody._cone(0.1, 0.0, 0.34, 4), light, Vector3(0.56, 0.62, side * 0.15), node).rotation.z = 0.35
+		_put(HeroBody._ball(0.06, 5), _glow(Color("#00c8a8"), 1.6), Vector3(0.88, 0.38, side * 0.16), node)
+		for front: float in [-1.0, 1.0]:
+			var leg := Node3D.new()
+			leg.name = "leg_%s_%s" % ["f" if front > 0.0 else "b", "l" if side < 0.0 else "r"]
+			leg.position = Vector3(front * 0.48, 0.0, side * 0.18)
+			node.add_child(leg)
+			_put(HeroBody._cone(0.05, 0.11, 0.72, 5), skin, Vector3(0, -0.34, 0), leg)
+	var tail := _put(Shapes.spindle(0.2, 0.2), skin, Vector3(-0.95, 0.28, 0), node)
+	tail.scale = Vector3(1.1, 1.0, 1.0)
+	tail.rotation.z = -0.5
+	_ribbon(where, Color("#7df0d8"), 0.9, 0.28)
+	_trail(where, TINTS[AIR], 0.0, 0.6, Bits.Kind.SLIVER, 10)
+
+
+## A claw of water. Open it rises as a warning; shut it holds for a moment and sinks.
+func _claw(where: Node3D, seconds: float, shut: bool) -> void:
+	var node := Node3D.new()
+	node.rotation.y = 0.5
+	where.add_child(node)
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color("#3fb4e8")
+	skin.emission_enabled = true
+	skin.emission = Color("#0e5c94")
+	skin.emission_energy_multiplier = 0.7
+	skin.roughness = 0.15
+	skin.metallic_specular = 0.9
+	var foam := _glow(Color("#dff6ff"), 1.0)
+	_put(HeroBody._cone(0.75, 0.42, 1.0, 10), skin, Vector3(0, 0.4, 0), node)
+	_put(HeroBody._cone(1.0, 0.7, 0.22, 10), foam, Vector3(0, 0.08, 0), node)
+	for side: float in [-1.0, 1.0]:  # two hooked fingers that meet at the top
+		var finger := Node3D.new()
+		finger.position = Vector3(side * 0.3, 0.8, 0)
+		node.add_child(finger)
+		var spot := Vector2.ZERO
+		for i: int in 5:
+			var a := (0.75 - i * 0.42) * side
+			var next := spot + Vector2(sin(a), cos(a)) * 0.56
+			var wide := 0.5 - i * 0.09
+			var piece := _put(HeroBody._cone(wide, maxf(0.02, wide - 0.1), 0.68, 8), skin, Vector3(spot.x + next.x, spot.y + next.y, 0) * 0.5, finger)
+			piece.rotation.z = -a
+			if i in [1, 2, 3]:
+				_put(HeroBody._cone(0.1, 0.0, 0.26, 5), foam, Vector3(next.x - side * 0.3, next.y - 0.15, 0), finger).rotation.z = side * 1.3
+			spot = next
+		finger.rotation.z = -side * (0.05 if shut else 0.5)
+		if shut:
+			finger.rotation.z = -side * 0.5
+			finger.create_tween().tween_property(finger, "rotation:z", side * 0.12, 0.09).set_ease(Tween.EASE_IN)
+	var tween := node.create_tween()
+	if shut:
+		tween.tween_interval(seconds)
+		tween.tween_property(node, "scale", Vector3(1.3, 0.05, 1.3), 0.2).set_ease(Tween.EASE_IN)
+		tween.tween_callback(node.queue_free)
+	else:
+		node.scale = Vector3(1.2, 0.05, 1.2)
+		tween.tween_property(node, "scale", Vector3.ONE, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+
+
+## A paper lantern with the wings of a moth; dust flies to it.
+func _moth_lamp(where: Node3D, seconds: float) -> void:
+	var node := Node3D.new()
+	node.position.y = 1.9
+	where.add_child(node)
+	_put(HeroBody._ball(0.62, 12), _glow(Color("#ffdf9a"), 1.25), Vector3.ZERO, node)
+	for i: int in 3:
+		var hoop := _put(HeroBody._cone([0.5, 0.64, 0.5][i], [0.5, 0.64, 0.5][i], 0.04, 14), _glow(Color("#e09a48"), 1.0), Vector3(0, 0.32 * (1 - i), 0), node)
+		hoop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for up: float in [-1.0, 1.0]:
+		_put(HeroBody._cone(0.3, 0.3, 0.16, 10), _plain(COPPER), Vector3(0, up * 0.62, 0), node)
+	for side: float in [-1.0, 1.0]:
+		var wing := Node3D.new()
+		wing.position.x = side * 0.5
+		node.add_child(wing)
+		for low: int in 2:
+			var leaf := _put(HeroBody._ball(0.5, 9), _veil(Color("#fff0b0"), 1.1, 0.85), Vector3(side * (0.62 - low * 0.12), 0.35 - low * 0.62, 0), wing)
+			leaf.scale = Vector3(1.35 - low * 0.45, 0.72 - low * 0.17, 0.08)
+			leaf.rotation.z = side * (0.5 - low * 1.1)
+		var flap := wing.create_tween().set_loops()
+		flap.tween_property(wing, "rotation:y", side * 0.55, 0.13)
+		flap.tween_property(wing, "rotation:y", -side * 0.35, 0.13)
+	node.create_tween().set_loops().tween_property(node, "position:y", 2.15, 0.5)
+	for i: int in int(seconds / 0.22):  # everything is drawn to the light
+		var tween := where.create_tween()
+		tween.tween_interval(i * 0.22)
+		tween.tween_callback(func() -> void:
+			var far := Vector2.from_angle(i * 2.4) * 4.2
+			_streak(where.position + to_3d(far, 0.5), where.position + to_3d(far * 0.25, 1.5), GOLD, 0.1, 0.35))
+
+
+func _shot_body(shot: BattleSim.Shot) -> Node3D:
+	if shot.skill.trick != Skill.Trick.WOLVES:
+		return super(shot)
+	var node := Node3D.new()
+	add_child(node)
+	_wolf(node)
+	return node
+
+
+func _move_shot(node: Node3D, shot: BattleSim.Shot, delta: float) -> void:
+	if shot.skill.trick != Skill.Trick.WOLVES:
+		super(node, shot, delta)
+		return
+	node.rotation.y = -shot.way.angle()
+	node.position.y = 0.72 + absf(sin(shot.age * 11.0 + shot.id)) * 0.3
+	node.scale = Vector3.ONE * minf(1.25, 0.5 + shot.age * 5.0)
+	var thing := node.get_child(0)
+	for leg: Node in thing.get_children():
+		if leg.name.begins_with("leg_"):
+			(leg as Node3D).rotation.z = sin(shot.age * 22.0 + shot.id + (PI * 0.8 if leg.name.contains("_b_") else 0.0)) * 0.95
+
+
+func _show_helpers(helpers: Array[BattleSim.Helper], sim: BattleSim, part: float, delta: float) -> void:
+	var here: Dictionary[int, bool] = {}
+	for helper: BattleSim.Helper in helpers:
+		here[helper.id] = true
+		var pal := helper.skill.trick == Skill.Trick.PAL
+		if not _helpers.has(helper.id):
+			var made := Node3D.new()
+			made.position = to_3d(helper.at)
+			add_child(made)
+			if pal:
+				_boulder(made)
+			else:
+				_campfire(made)
+			_rubble(to_3d(helper.at, 0.2), 8, 4.0, 0.4, 0.2)
+			_helpers[helper.id] = made
+			made.scale = Vector3.ONE * 0.2
+		var node := _helpers[helper.id]
+		node.position = to_3d(helper.before.lerp(helper.at, part))
+		node.scale = node.scale.lerp(Vector3.ONE * clampf(helper.left * 3.0, 0.3, 1.0), 1.0 - exp(-12.0 * delta))
+		if not pal:
+			continue
+		var moving := helper.at - helper.before
+		var foe := sim.nearest_seen(sim.fighters[helper.by])
+		var look := moving if moving.length() > 0.01 else (foe.at - helper.at if foe else Vector2.RIGHT)
+		node.rotation.y = lerp_angle(node.rotation.y, -look.angle(), 1.0 - exp(-12.0 * delta))
+		var ball := node.get_child(0) as Node3D
+		if helper.jump > 0.0:  # one somersault on the way
+			var on := 1.0 - helper.jump / BattleSim.PAL_JUMP
+			node.position.y = 10.0 * on * (1.0 - on)
+			ball.rotation.z = -TAU * on
+			ball.position = Vector3(0, 0.7, 0) - Vector3(0, 0.7, 0).rotated(Vector3.BACK, ball.rotation.z)
+		else:
+			ball.rotation.z = 0.0
+			ball.position = Vector3.ZERO
+			node.position.y = absf(sin(_hop * 11.0)) * 0.28 if moving.length() > 0.01 else 0.0
+	_hop += delta
+	for id: int in _helpers.keys():
+		if not here.has(id):
+			_helpers[id].queue_free()
+			_helpers.erase(id)
+
+
+func _helper_gone(at: Vector2, skill: Skill) -> void:
+	if skill.trick == Skill.Trick.PAL:
+		_rubble(to_3d(at, 0.5), 16, 5.0, 0.6, 0.24)
+		_puff(to_3d(at, 0.4), DUST, 0.9)
+	else:
+		_chunks(to_3d(at, 0.5), Color("#4a3a44"), 14, 2.5, 0.9, 0.4, Vector3.UP, Bits.Kind.SMOKE)
+
+
 # --- unique cards
 
 func _blast(skill: Skill, at: Vector2, radius: float, inner := 0.0) -> float:
@@ -116,6 +326,31 @@ func _blast(skill: Skill, at: Vector2, radius: float, inner := 0.0) -> float:
 					wheel.scale = Vector3.ONE * minf(1.0, 3.0 * (1.0 - part) + 0.02), 0.0, 1.0, 0.6)
 				tween.tween_callback(wheel.queue_free)
 			_bits(DARK, spot + Vector3.UP * 0.4, 16, 6.0, 0.5, 0.25)
+			return 0.3
+		Skill.Trick.PINCH:
+			var hold := Node3D.new()
+			hold.position = to_3d(at)
+			add_child(hold)
+			_claw(hold, 0.6, true)
+			var gone := hold.create_tween()
+			gone.tween_interval(1.0)
+			gone.tween_callback(hold.queue_free)
+			_ring(spot + Vector3.UP * 0.2, Elements.COLORS[WATER], radius * 1.1, 0.3)
+			_wall(spot, Elements.COLORS[WATER], 0.5, radius, 0.9, 0.35, 0.5)
+			_bits(WATER, spot + Vector3.UP * 1.6, 30, 6.0, 0.7, 0.14)
+			return 0.3
+		Skill.Trick.LURE:
+			_flare(spot + Vector3.UP * 1.9, GOLD, 2.8, 0.45, 8)
+			_wall(spot, GOLD, 0.4, radius, 1.6, 0.4, 0.5)
+			_ring(spot + Vector3.UP * 0.2, Color.WHITE, radius * 1.1, 0.3)
+			_bits(LIGHT, spot + Vector3.UP * 1.5, 34, 8.0, 0.8, 0.2)
+			_flash_at(spot + Vector3.UP * 2.0, GOLD, 8.0)
+			return 0.35
+		Skill.Trick.PAL:
+			_rubble(spot, 16, 6.0, 0.6, 0.24)
+			_puff(spot + Vector3.UP * 0.2, DUST, 1.1)
+			_ring(spot + Vector3.UP * 0.2, Elements.COLORS[EARTH], radius * 1.1, 0.28)
+			_crack(at, radius * 0.8, Elements.COLORS[EARTH])
 			return 0.3
 		Skill.Trick.BILL:
 			_bolt(spot + Vector3(_dice.randf_range(-2, 2), 12.0, -3.0), spot, 0.95, 0.32, 0.9)

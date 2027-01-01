@@ -1191,12 +1191,6 @@ msgstr "Flies to a lit lantern. Stand still and follow it with your light."
 msgid "Strażnik. Pozwoli się zeskanować tylko temu, kto go pokona."
 msgstr "A guardian. Only those who beat it may scan it."
 
-msgid "Goście"
-msgstr "Guests"
-
-msgid "oddają echa"
-msgstr "give their echoes"
-
 msgid "Za ukradzioną sekundę"
 msgstr "Per stolen second"
 
@@ -1329,47 +1323,116 @@ msgstr "Blows given and taken build up pressure. When it is full, a giant of ste
 msgid "Paczka Fulmiego! Masz już: %d"
 msgstr "Fulmi's parcel! You have: %d"
 
-msgid "Masz już wszystko, co mam. I wszystko uczciwie zapłacone. Czuję się nieswojo."
-msgstr "You have everything I had. And all of it honestly paid for. I feel uneasy."
-
-msgid "Wszystkie paczki doręczone! Tylko nie wiem, co teraz robić z rękami."
-msgstr "All parcels delivered! I just don't know what to do with my hands now."
-
-msgid "Dobra, dobra. Umiesz walczyć. Herbaty?"
-msgstr "Fine, fine. You can fight. Tea?"
-
-msgid "Jeszcze kawałek echa? Dla stałych klientów mam taniej. Zegarek gratis. To chyba Twój."
-msgstr "Another piece of echo? Regulars pay less. The watch is free. I think it's yours."
-
-msgid "Nie uwierzysz. Znowu się rozsypały. Ta torba ma dno, przysięgam!"
-msgstr "You won't believe it. They fell out again. This bag has a bottom, I swear!"
-
-msgid "Rewanż! Ostatnio miałem za mało wody."
-msgstr "Rematch! I was low on water last time."
-
-msgid "Sprzedam Ci swoje echo. Nie, nie jest kradzione. Wyjątkowo."
-msgstr "I'll sell you my echo. No, it isn't stolen. For once."
-
-msgid "Zgubiłem paczki w Dolinie Szeptów! Przynieś je, a dostaniesz moje echo. Tylko nimi nie potrząsaj."
-msgstr "I lost my parcels in the Valley of Whispers! Bring them and you'll get my echo. Just don't shake them."
-
-msgid "Echo? Pfff! Najpierw pokaż, że nie pękasz od odrobiny pary."
-msgstr "My echo? Pfff! First show me you won't crack from a little steam."
-
-msgid "Twoje iskierki: %d"
-msgstr "Your sparks: %d"
-
-msgid "Kupuję echo za %d"
-msgstr "Buy the echo for %d"
-
-msgid "Paczki znalezione w dolinie: %d / %d"
-msgstr "Parcels found in the valley: %d / %d"
-
-msgid "Oddaję paczki"
-msgstr "Hand over the parcels"
-
-msgid "Pojedynek jeden na jednego. Kto walczy?"
-msgstr "A one-on-one duel. Who fights?"
-
 msgid "Para"
 msgstr "Steam"
+
+msgid "Skok głazu"
+msgstr "Boulder jump"
+
+msgid "Leczy Cię o"
+msgstr "Heals you for"
+
+msgid "Gorąca głowa"
+msgstr "Hothead"
+
+msgid "Zostawiasz swoje ognisko. Parzy każdego, kto podejdzie, i samo strzela iskrami."
+msgstr "You leave a campfire of your own. It burns whoever comes near and shoots sparks by itself."
+
+msgid "Kamienny kumpel"
+msgstr "Rocky Buddy"
+
+msgid "Mały głaz chodzi za Tobą i skacze na wroga. Dopóki jest z Tobą, zawsze stoisz przy skale."
+msgstr "A small boulder follows you and jumps at the enemy. As long as it is with you, you always stand next to a rock."
+
+msgid "Wietrzna sfora"
+msgstr "Pack of Wind"
+
+msgid "Dwie bestie z wiatru gonią wroga i przeskakują skały. Biegniesz wtedy szybciej."
+msgstr "Two beasts of wind chase the enemy and leap over rocks. You run faster with them."
+
+msgid "Wielkie szczypce"
+msgstr "Great Pincers"
+
+msgid "Wodne szczypce łapią wroga i nie puszczają. To, co wycisną, leczy Ciebie."
+msgstr "Pincers of water grab the enemy and do not let go. What they squeeze out heals you."
+
+msgid "Do światła!"
+msgstr "Into the Light!"
+
+msgid "Latarnia ze skrzydłami wabi wroga, a na koniec oślepia. Nareszcie ktoś inny leci do lampy."
+msgstr "A winged lantern lures the enemy, then blinds them. At last somebody else flies to the lamp."
+
+msgid "Jego rany zostają. Teraz %s!"
+msgstr "His wounds remain. Now it's %s's turn!"
+
+msgid "Ktoś się tu skrada…"
+msgstr "Somebody is sneaking around…"
+
+msgid "Ktoś tu pędzi jak burza!"
+msgstr "Somebody is racing about like a storm!"
+
+msgid "Z głębi doliny słychać gwizd czajnika…"
+msgstr "A kettle whistles deep in the valley…"
+
+msgid "Wszystkie paczki! Fulmi już biegnie."
+msgstr "All the parcels! Fulmi is on his way."
+
+msgid "Za późno, paczki rozbiegły się po dolinie."
+msgstr "Too late, the parcels have scattered across the valley."
+
+msgid "Gorący ślad! Masz już %d z %d."
+msgstr "A hot track! You have %d of %d."
+
+msgid "Mam Cię! Świeć dalej!"
+msgstr "Got you! Keep shining!"
+
+msgid "Velmo zwędził Ci przynętę!"
+msgstr "Velmo has pinched your bait!"
+
+msgid "Velmo zwędził Ci trochę światła!"
+msgstr "Velmo has pinched some of your light!"
+
+msgid "Kettlo kipi"
+msgstr "Kettlo is boiling"
+
+msgid "„Echo? Pfff! Dawaj całą trójkę, bo jeden mi na herbatę nie starczy.”"
+msgstr "“My echo? Pfff! Send all three, one is not enough for a cup of tea.”"
+
+msgid "Walczą po kolei, od lewej. Kto padnie, ten odpoczywa, ale rany Kettlo zostają. Jeśli wygra z całą drużyną, ucieknie i trzeba będzie znaleźć jeszcze %d ślady."
+msgstr "They fight one after another, from the left. Whoever falls is out, but Kettlo's wounds remain. If he beats the whole team, he runs away and you have to find %d more tracks."
+
+msgid "Do walki!"
+msgstr "To battle!"
+
+msgid "przyłapany"
+msgstr "caught"
+
+msgid "Skrada się do Ciebie, gdy latarnia nie świeci. Daj mu podejść i zaświeć mu prosto w maskę!"
+msgstr "Sneaks up on you while the lantern is dark. Let him come close, then shine right at his mask!"
+
+msgid "Pogubił trzy paczki. Po pierwszej zegar rusza: zbierz wszystkie, zanim wystygną, a sam przybiegnie."
+msgstr "He lost three parcels. The first one starts the clock: gather them all before they go cold and he will come to you."
+
+msgid "Legenda doliny. Ma dużo zdrowia, więc walczy z nim cała drużyna, bohater po bohaterze."
+msgstr "The legend of the valley. He has a lot of health, so the whole team fights him, hero after hero."
+
+msgid "„Rozejrzyj się najpierw po dolinie. Obcy lubią zaglądać do tych, których już tam znają.”"
+msgstr "“Look around the valley first. Strangers like to visit those who are already known there.”"
+
+msgid "„W dolinie ktoś zostawia gorące, parujące ślady. I gwiżdże! Idź za nimi, tylko weź całą drużynę.”"
+msgstr "“Somebody leaves hot, steaming tracks in the valley. And whistles! Follow them, but take the whole team.”"
+
+msgid "„Znowu parujące ślady! Masz już %d z %d. Jeszcze trochę i go znajdziesz.”"
+msgstr "“Steaming tracks again! You have %d of %d. A few more and you will find him.”"
+
+msgid "„Ślady są już wszystkie. On tam siedzi i kipi ze złości. Idźcie we troje!”"
+msgstr "“You have all the tracks. He sits there, boiling with anger. Go, all three of you!”"
+
+msgid "„Goniec znowu pogubił paczki w dolinie. W torbie ma więcej dziur niż kieszeni.”"
+msgstr "“The courier has lost his parcels in the valley again. His bag has more holes than pockets.”"
+
+msgid "„Pilnuj kieszeni w dolinie. Ktoś w masce bardzo lubi cudze przynęty.”"
+msgstr "“Mind your pockets in the valley. Somebody in a mask is very fond of other people's bait.”"
+
+msgid "„Obcy? Wszyscy już są Twoi. Aż nie mam o czym plotkować.”"
+msgstr "“Strangers? They are all yours already. I have nothing left to gossip about.”"

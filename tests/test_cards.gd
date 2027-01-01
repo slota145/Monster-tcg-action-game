@@ -31,7 +31,7 @@ func _cards() -> void:
 func _collection() -> void:
 	var game := {"name": "Test", "wins": 3}  # a save from before the cards
 	Collection.prepare(game)
-	check(game["cards"].size() == 15 and Collection.team(game) == Collection.STARTERS, "old save gets three heroes with their cards")
+	check(game["cards"].size() == 18 and Collection.team(game) == Collection.STARTERS, "old save gets three heroes with their cards")
 	check(not Collection.equip(game, &"iskrak", 0, &"krag_ognia"), "a card that is not owned cannot be used")
 	Collection.add(game, &"krag_ognia")
 	check(Collection.equip(game, &"iskrak", 0, &"krag_ognia") and Collection.slots(game, &"iskrak")[0] == &"krag_ognia", "a new card goes into the set")
@@ -71,7 +71,7 @@ func _collection() -> void:
 			right = right and not Collection.owns(fresh, id)
 		Collection.add(fresh, gifts[0])
 		matches += 1
-	check(right and fresh["cards"].size() == Cards.all().keys().filter(func(id: StringName) -> bool: return Cards.get_card(id).owner == &"").size() - (Heroes.IDS.size() - 3), "rewards are always new and lead to every card but heroes and what is only theirs (%d matches)" % matches)
+	check(right and fresh["cards"].size() == Cards.all().keys().filter(func(id: StringName) -> bool: return Cards.get_card(id).owner == &"").size() - (Heroes.IDS.size() - 3) + 3, "rewards are always new and lead to every card but heroes and what is only theirs (%d matches)" % matches)
 
 
 func _matches() -> void:

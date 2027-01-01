@@ -134,6 +134,7 @@ func show_state(delta: float, part: float, real := delta) -> void:
 	_show_pools()
 	_show_marks()
 	_show_parcels(sim.parcels, _time)
+	_show_helpers(sim.helpers, sim, part, delta)
 	for f: BattleSim.Fighter in sim.fighters:
 		var oil := sim.fighters.any(func(o: BattleSim.Fighter) -> bool: return o.team != f.team and o.has(Passives.Kind.OIL))
 		_show_passives(f, bodies[f.id], oil, f.has(Passives.Kind.ROCK) and sim.near_rock(f))
@@ -353,6 +354,10 @@ func handle(event: Dictionary) -> void:
 			var node := _rocks[rock.id]
 			node.position.y = -2.6
 			create_tween().tween_property(node, "position:y", 0.0, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+		"spark":
+			_flare(to_3d(event["at"], 1.5), EMBER, 1.1, 0.2, 6)
+		"helper_end":
+			_helper_gone(event["at"], event["skill"])
 		"gift":
 			_number(sim.fighters[event["who"]], Lang.t(event["text"]), 50, Color("#ffe39a"), Lane.WORDS)
 			_gift(bodies[event["who"]], event["text"])
@@ -686,6 +691,10 @@ func _zone_body(zone: BattleSim.Zone, mine: bool) -> MeshInstance3D:
 		_falling(zone.at, zone.skill, zone.total)
 	elif zone.skill.trick == Skill.Trick.WATCH:
 		_watch(mark, 0.62, zone.total)
+	elif zone.skill.trick == Skill.Trick.LURE:
+		_moth_lamp(mark, zone.total)
+	elif zone.skill.trick == Skill.Trick.PINCH:
+		_claw(mark, zone.total, false)
 	elif zone.skill.trick == Skill.Trick.STICK:
 		var feather := Props.feather()
 		feather.position.y = 0.75

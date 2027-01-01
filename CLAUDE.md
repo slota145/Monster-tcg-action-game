@@ -49,11 +49,11 @@
 - `src/land/land_sim.gd` to zasady wyprawy (bez grafiki, jak w walce), `land_view.gd` obraz, `land_hud.gd` dotyk,
   `land.gd` łączy całość. `expedition.gd` trzyma wyprawę także podczas pojedynku w innej scenie.
 - Każda istota wymaga innego podejścia. Po zmianie liczb uruchom `tests/test_land.gd`: gra tam też gracz
-  ze spóźnionym refleksem (`casual_keeper.gd`). W dolinie żyją tylko `Heroes.WILD`, reszta stoi na targu. Rośliny i skały: `tools/blender/make_land.py`.
+  ze spóźnionym refleksem (`casual_keeper.gd`). W dolinie żyją tylko `Heroes.WILD`; reszta czasem tędy przechodzi (`strangers.gd`: Velmo kradnie, Fulmi gubi paczki, Kettlo to boss po tropach). Rośliny i skały: `tools/blender/make_land.py`.
 
 ## Targ
 
-- `src/market/`: zasady to `trade.gd` (iskierki, stragan, stroje), `errands.gd` (zlecenia) i `rivals.gd` (rywale, gwiazdki), `guests.gd` (bohaterowie, którzy sami oddają echo);
+- `src/market/`: zasady to `trade.gd` (iskierki, stragan, stroje), `errands.gd` (zlecenia) i `rivals.gd` (rywale, gwiazdki);
   reszta to okna i `folk.gd` (postacie z brył). Wynik meczu rozlicza tylko `DuelMatch.settle()`.
 - Nowy klucz w zapisie gry dodajemy w `prepare()` danej klasy, żeby stare zapisy działały (`Session._prepare()`).
   Po zmianie cen uruchom `tests/test_market.gd`.

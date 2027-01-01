@@ -15,13 +15,22 @@ var caught: Array[Dictionary] = []
 var earned := 0
 ## The words at the start were already said.
 var begun := false
+## Who passes through this time, or &"" (strangers.gd).
+var stranger: StringName = &""
+## The fight with Kettlo that is going on, or null.
+var boss: Strangers.Boss
 
 
 func _init(game: Dictionary, random_seed := 0) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = random_seed if random_seed else randi()
-	sim = LandSim.new(_heroes(game, dice), _wisps(game, dice), dice.randi())
-	sim.leave_parcels(Guests.lost_now(game))
+	stranger = Strangers.who(game)
+	var heroes := _heroes(game, dice)
+	if stranger:
+		heroes.append(stranger)
+	sim = LandSim.new(heroes, _wisps(game, dice), dice.randi())
+	if Strangers.has_track(game):
+		sim.leave_track()
 
 
 ## Two new heroes at most, then those worth another scan, then anybody.
@@ -53,6 +62,7 @@ static func _wisps(game: Dictionary, dice: RandomNumberGenerator) -> Array[Strin
 func catch_card(game: Dictionary, id: StringName) -> Dictionary:
 	var result := Collection.scan(game, id)
 	caught.append(result)
+	Strangers.caught(game, id)
 	earned += Trade.SCAN
 	Trade.earn(game, Trade.SCAN)
 	if Cards.get_card(id).type == Cards.Type.HERO:
