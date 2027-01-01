@@ -5,7 +5,7 @@ from planes_kit import Head, Piece, around, band, bones, boot, button, cloth, cr
 from sculpt import F, Shape, ball, loft, mix, rgb, smooth, tube, unit, vec
 
 HELD = {"shaft": ("arms",)}
-H = Head(0.335, (0.028, 0, 1.852))
+H = Head(0.335, (0.028, 0, 1.795))
 H.set_eyes((0.214, 0.126, 0.000), 0.096, 0.050, 0.038, 0.016)
 SKIN, PALE = rgb("#7468a8"), rgb("#c4b6ec")
 COAT, LIT, CREAM = rgb("#7c2c50"), rgb("#d87096"), rgb("#f6e8c6")
@@ -40,7 +40,7 @@ def head():
     # a calm smile, a little raised on the bright side
     s.cut(H.tube([(0.282, 0.096, -0.216, 0.004), (0.322, 0.035, -0.252, 0.008), (0.330, 0, -0.250, 0.008), (0.322, -0.035, -0.250, 0.008), (0.278, -0.104, -0.208, 0.004)]), 0.004)
     H.add_lids(s, 0.007, 0.011)
-    s.add(tube([(-0.014, 0, 1.52, 0.060), (-0.012, 0, 1.62, 0.046), (0.0, 0, 1.76, 0.045)], 4), 0.014)
+    s.add(tube([(-0.014, 0, 1.52, 0.060), (-0.012, 0, 1.62, 0.046), (0.0, 0, 1.703, 0.047)], 4), 0.014)
     return s
 
 
@@ -303,7 +303,7 @@ def colour(part, p, n):
 
 def skeleton():
     hang = {"cloth_fl": around(50, 0.10, 0.13, 1.13), "cloth_bl": around(130, 0.10, 0.13, 1.13), "cloth_br": around(230, 0.10, 0.13, 1.13), "cloth_fr": around(310, 0.10, 0.13, 1.13), "umbrella": ARMS["r"][0]}
-    return bones({"l": ARMS["l"]}, 1.02, (-0.004, 0, 1.66), (0, 0.084, 0.96), (0.016, 0.100, 0.525), hang)
+    return bones({"l": ARMS["l"]}, 1.02, (-0.004, 0, 1.62), (0, 0.084, 0.96), (0.016, 0.100, 0.525), hang)
 
 
 def weights(part, p):
@@ -312,7 +312,7 @@ def weights(part, p):
     if part in ("hair", "eyes"):
         return {"head": one}
     if part == "skin":
-        w = smooth(1.61, 1.70, z)
+        w = smooth(1.57, 1.66, z)
         return {"head": w, "body": 1 - w}
     if part in ("umbrella", "canopy", "shaft", "cuff_r"):
         return {"umbrella": one}

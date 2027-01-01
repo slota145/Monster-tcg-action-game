@@ -9,7 +9,7 @@ GOLD = rgb("#ffb52e")
 BELT = 0.0  # how much farther out the belts lie
 PLAIN = False  # only the big forms, for glimra_planes.py
 # the head is made in its own units: 1 = from chin to crown, 0 = between the eyes
-S, AT = 0.372, vec(0.034, 0, 1.812)
+S, AT = 0.372, vec(0.034, 0, 1.757)
 
 
 def h(x, y, z):
@@ -66,9 +66,9 @@ def head_shape():
         s.add(ht(rim, 5), 0.006)
         s.add(ht([(-0.10, y * 0.325, 0.10, 0.030), (-0.135, y * 0.372, 0.20, 0.006)], 1), 0.014)
     # the neck goes down under the coat
-    s.add(tube([(-0.030, 0, 1.47, 0.080), (-0.020, 0, 1.56, 0.051), (-0.006, 0, 1.70, 0.047)], 5), 0.025)
+    s.add(tube([(-0.030, 0, 1.47, 0.080), (-0.020, 0, 1.56, 0.051), (-0.006, 0, 1.645, 0.049)], 5), 0.025)
     for y in (1, -1):
-        s.add(tube([(0.050, y * 0.014, 1.525, 0.012), (0.018, y * 0.038, 1.60, 0.011), (-0.012, y * 0.060, 1.69, 0.010)], 5), 0.018)
+        s.add(tube([(0.050, y * 0.014, 1.525, 0.012), (0.018, y * 0.038, 1.575, 0.011), (-0.012, y * 0.060, 1.635, 0.010)], 5), 0.018)
         s.add(tube([(0.062, y * 0.018, 1.512, 0.012), (0.052, y * 0.060, 1.522, 0.011), (0.040, y * 0.10, 1.515, 0.010)], 5), 0.02)
     s.add(loft([(1.20, 0.088, 0.060, 0.004), (1.30, 0.108, 0.085, 0.010), (1.40, 0.104, 0.105, 0.006), (1.48, 0.078, 0.110, -0.005), (1.54, 0.050, 0.08, -0.012)]), 0.03)
     return s
@@ -741,7 +741,7 @@ def crystals(arms, hair):
 
 # --- what the game needs: joints, who follows which bone, and what can go
 def skeleton():
-    joints, parents = {"body": (0, 0, 1.00), "head": (-0.01, 0, 1.60), "fan": (-0.12, 0, 1.33)}, {"head": "body", "fan": "body"}
+    joints, parents = {"body": (0, 0, 1.00), "head": (-0.01, 0, 1.565), "fan": (-0.12, 0, 1.33)}, {"head": "body", "fan": "body"}
     for name in ("l", "r"):
         y = side_of(name)
         a, e, w = ARMS[name]
@@ -766,7 +766,7 @@ def weights(part, p):
     if part in ("hair", "eyes", "teeth", "feelers"):
         return {"head": one}
     if part == "skin":
-        h_ = smooth(1.57, 1.70, z)
+        h_ = smooth(1.53, 1.64, z)
         return {"head": h_, "body": 1 - h_}
     if part in ("arms", "claws"):
         return {"fore_l": one * left, "fore_r": one * ~left}

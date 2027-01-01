@@ -5,7 +5,7 @@ from planes_kit import Head, Piece, bones, boot, cloth, ear, frame, free, grip, 
 from sculpt import F, Shape, ball, loft, mix, rgb, smooth, spline, tube, unit, vec
 
 HELD = {"fan": ("arms",)}
-H = Head(0.325, (0.030, 0, 1.880))
+H = Head(0.325, (0.030, 0, 1.790))
 H.set_eyes((0.216, 0.126, 0.000), 0.096, 0.044, 0.032, 0.022)
 SKIN, PALE = rgb("#857b9e"), rgb("#d4cae4")
 BONE, IVORY, OLD = rgb("#c4ae8a"), rgb("#f4e8cc"), rgb("#8a7456")
@@ -45,7 +45,7 @@ def head():
         s.add(H.ball((0.350, y * 0.026, -0.130), (0.029, 0.018, 0.017)), 0.008)
     s.cut(H.tube([(0.284, 0.096, -0.222, 0.004), (0.322, 0.035, -0.256, 0.007), (0.330, 0, -0.254, 0.007), (0.322, -0.035, -0.254, 0.007), (0.280, -0.102, -0.212, 0.004)]), 0.004)
     H.add_lids(s, 0.007, 0.011)
-    s.add(tube([(-0.014, 0, 1.52, 0.056), (-0.012, 0, 1.62, 0.043), (0.0, 0, 1.79, 0.043)], 4), 0.014)
+    s.add(tube([(-0.014, 0, 1.52, 0.056), (-0.012, 0, 1.60, 0.049), (0.0, 0, 1.70, 0.049)], 4), 0.014)
     return s
 
 
@@ -347,7 +347,7 @@ def colour(part, p, n):
 
 def skeleton():
     hang = {"gown_f": (0.09, 0, 1.06), "gown_l": (0, 0.13, 1.06), "gown_b": (-0.10, 0, 1.06), "gown_r": (0, -0.13, 1.06), "spin": (0, 0, 1.050)}
-    return bones(ARMS, 1.02, (-0.004, 0, 1.69), (0, 0.084, 0.96), (0.014, 0.100, 0.500), hang)
+    return bones(ARMS, 1.02, (-0.004, 0, 1.64), (0, 0.084, 0.96), (0.014, 0.100, 0.500), hang)
 
 
 def weights(part, p):
@@ -356,7 +356,7 @@ def weights(part, p):
     if part in ("hair", "eyes"):
         return {"head": one}
     if part == "skin":
-        w = smooth(1.64, 1.74, z)
+        w = smooth(1.58, 1.66, z)
         return {"head": w, "body": 1 - w}
     if part == "ring":
         return {"spin": one}

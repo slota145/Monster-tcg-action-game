@@ -27,7 +27,7 @@
 - Styl bohaterów to „ładne low poly”: jedna skóra na kościach z wyraźnych płaszczyzn, bez tekstur. Ma go cała siedemnastka i olbrzym z czajnika (`kettlo_olbrzym`; podgląd: `HERO=kettlo LOOK=kettlo_olbrzym`).
   `ROUGH=1.8 blender -b --factory-startup -P tools/blender/make_planes.py -- <id>` robi model z `<id>_planes.py` (ok. 20 s). Wspólne klocki: `planes_kit.py`
   (głowa z oczami, `grin` = uśmiech z zębami, `boot`, `ear`, `pouch`, `bolt`, `lock` = kosmyk, `bones` = szkielet, `grip` = pięść na trzonku, `flame` = język ognia, `slab` = płat kory, `gash` = szczelina żaru, `strand` = kosmyk lub pazur, `coat_of` = futro przyklejone do skóry, `feather` = pióro lub paproć, `armour` = pasujące płyty pancerza, `orb` = perła, `Rock` + `fit` + `hew` = ciosane głazy docięte do sąsiadów, `moss` = mech na głazie, `fist_rocks` = pięść z bloków, tkanina, blachy, kryształy, pęknięcia światła). Miękkie formy (ciało, twarz) rzeźbimy w `sculpt.py`,
-  cienkie blachy i tkaniny od razu z płaskich ścian. Kości mają nazwy dawnych części. Przedmiot w dłoni nie może jej przebijać (`HELD`; skrypt wypisuje, w ilu miejscach tnie).
+  cienkie blachy i tkaniny od razu z płaskich ścian. Szyja ma być krótka: od brody do kołnierza najwyżej jedna trzecia wysokości głowy (sprawdzaj z boku). Kości mają nazwy dawnych części. Przedmiot w dłoni nie może jej przebijać (`HELD`; skrypt wypisuje, w ilu miejscach tnie).
 - Akcje sterowania dodajemy w kodzie, nie w `project.godot` (patrz niżej).
 
 ## Walka

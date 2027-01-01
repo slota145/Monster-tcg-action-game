@@ -235,6 +235,14 @@ Karty unikalne pierwszej fali (obrazki: `docs/FALA4_PROMPTY.md`):
 - Sirrok, „Lotne piaski” (`lotne_piaski`): nurkuje pod ziemię i wynurza się tam, gdzie celujesz. Zostaje lej, który ściąga do środka. Ślad na piachu zdradza, dokąd płynie.
 - Ossandra, „Ostatni taniec” (`ostatni_taniec`): łańcuch kręgów wiąże ją z wrogiem na kilka sekund. Żadne nie odejdzie dalej niż na długość łańcucha; unik wroga go zrywa.
 
+Karty unikalne drugiej fali (propozycja, obrazki: `docs/FALA5_PROMPTY.md`). Aurelin i Morvane są epiccy, więc mają też własną supermoc:
+
+- Benthra, „Wysokie C” (`wysokie_c`): trzyma nutę tak długo, jak trzymasz przycisk. Im dłużej, tym szerszy i mocniejszy krąg, ale w tym czasie ledwo się rusza, a mocny cios jej przerywa.
+- Aurelin, „Pociągnięcie pędzla” (`pociagniecie_pedzla`): maluje smugę w kolorze, który teraz ma. Zielona leczy, gdy po niej idziesz, niebieska spowalnia wroga, fioletowa go rani.
+- Aurelin, „Wernisaż” (`wernisaz`, supermoc): zorza opada na arenę trzema pasami, każdy w innym kolorze i z innym skutkiem, a na koniec wszystkie wybuchają.
+- Morvane, „Szpony snu” (`szpony_snu`): znika i wychodzi z dymu za plecami wroga. Gdy wróg patrzy w jego stronę, boli słabiej.
+- Morvane, „Najdłuższa noc” (`najdluzsza_noc`, supermoc): arena ciemnieje, a wróg widzi tylko kawałek wokół siebie. Morvane uderza z mroku trzy razy, a przed każdym ciosem błyskają jego oczy.
+
 Ryzyka: Morvane odbiera sterowanie najwyżej na sekundę i nie kilka razy z rzędu; kolory Aurelina muszą być widoczne na przyciskach; Sirrok potrzebuje animacji pełzania;
 Mirello musi działać z każdą kartą w grze, także unikalną. Spotkania w dolinie wymyślimy razem z modelami.
 

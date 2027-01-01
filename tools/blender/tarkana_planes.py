@@ -5,7 +5,7 @@ from planes_kit import Head, Piece, band, bones, button, cloth, crack, dome, fla
 from sculpt import F, Shape, ball, box, frame, loft, mix, rgb, smooth, tube, unit, vec
 
 HELD = {}
-H = Head(0.350, (0.040, 0, 1.915))
+H = Head(0.350, (0.040, 0, 1.845))
 H.set_eyes((0.216, 0.128, 0.000), 0.094, 0.044, 0.032, 0.014)
 SKIN, PALE = rgb("#5e3220"), rgb("#c07a4c")
 BRONZE, RIM = rgb("#7a5430"), rgb("#a87640")
@@ -40,7 +40,7 @@ def head():
         s.add(H.ball((0.352, y * 0.032, -0.128), (0.034, 0.022, 0.020)), 0.007)
     s.teeth, s.edges = grin(H, s, 0.134, -0.200, -0.326, 0.014, 8)
     H.add_lids(s, 0.007, 0.012)
-    s.add(tube([(-0.020, 0, 1.52, 0.088), (-0.014, 0, 1.64, 0.070), (0.002, 0, 1.78, 0.066)], 4), 0.014)
+    s.add(tube([(-0.020, 0, 1.52, 0.088), (-0.014, 0, 1.62, 0.074), (0.002, 0, 1.71, 0.071)], 4), 0.014)
     return s
 
 
@@ -322,7 +322,7 @@ def parts():
     marks = []
     for s in (1, -1):  # thin lines of light: on the cheeks, the forehead and the neck
         marks += crack(skin, 0.4, [H.h(0, s * 0.205, z)[1:] for z in (-0.070, -0.130)] + [H.h(0, s * 0.165, -0.205)[1:]], 3 + s, 0.002, 0.008)
-        marks += crack(skin, 0.4, [(s * 0.045, 1.735), (s * 0.055, 1.690), (s * 0.030, 1.655)], 6 + s, 0.002, 0.010)
+        marks += crack(skin, 0.4, [(s * 0.045, 1.675), (s * 0.055, 1.650), (s * 0.030, 1.632)], 6 + s, 0.002, 0.010)
     marks += crack(skin, 0.4, [H.h(0, *q)[1:] for q in ((0.060, 0.290), (0.045, 0.215), (0.060, 0.150))], 5, 0.001, 0.010)
     veins = []
     for i, name in enumerate(("l", "r")):
@@ -364,7 +364,7 @@ def colour(part, p, n):
 
 def skeleton():
     hang = {"cloth_f": (0.14, 0, 1.02), "cloth_b": (-0.15, 0, 1.02), "halo": tuple(map(float, RING)), "hair_0": H.h(-0.35, 0, 0.22), "hair_1": H.h(-0.35, 0, 0.0), "hair_2": H.h(-0.35, 0, -0.20)}
-    joints, parents = bones(ARMS, 1.04, (-0.01, 0, 1.70), (0.0, 0.100, 1.00), (0.012, 0.142, 0.550), hang)
+    joints, parents = bones(ARMS, 1.04, (-0.01, 0, 1.65), (0.0, 0.100, 1.00), (0.012, 0.142, 0.550), hang)
     for g in range(3):
         parents[f"hair_{g}"] = "head"
     return joints, parents
@@ -380,7 +380,7 @@ def weights(part, p):
         w = smooth(0.0, 0.16, at[2] - z + 0.3 * np.maximum(0, -0.12 - x))
         return {"hair_" + part[4]: w, "head": 1 - w}
     if part == "skin":
-        w = smooth(1.66, 1.78, z)
+        w = smooth(1.61, 1.71, z)
         return {"head": w, "body": 1 - w}
     if part[:5] == "fist_":
         return {"fore_" + part[5]: one}

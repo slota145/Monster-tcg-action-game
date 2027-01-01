@@ -6,7 +6,7 @@ from sculpt import F, Shape, ball, loft, mix, rgb, smooth, tube, unit, vec
 
 HELD = {"ember": ("arms",)}
 SIZE = 1.13
-H = Head(0.345, (0.034, 0, 1.462))
+H = Head(0.345, (0.034, 0, 1.428))
 H.set_eyes((0.218, 0.128, 0.000), 0.106, 0.072, 0.050, 0.062, (0.108, 0.116))
 COAL, PALE = rgb("#211e26"), rgb("#77717f")
 COAT, BRIGHT, DARK, RIM = rgb("#a42a24"), rgb("#e8573a"), rgb("#4a1420"), rgb("#ff8a50")
@@ -37,7 +37,7 @@ def head():
         s.cut(H.ball((0.255, y * 0.245, -0.250), (0.110, 0.060, 0.100)), 0.030)
     s.add(H.tube([(0.330, 0, 0.070, 0.030), (0.365, 0, -0.060, 0.034), (0.350, 0, -0.190, 0.036), (0.290, 0, -0.400, 0.040)]), 0.030)
     H.add_lids(s, 0.005, 0.012)
-    s.add(tube([(-0.020, 0, 1.14, 0.075), (-0.012, 0, 1.22, 0.056), (0.0, 0, 1.34, 0.054)], 4), 0.012)
+    s.add(tube([(-0.020, 0, 1.14, 0.075), (-0.012, 0, 1.22, 0.056), (0.0, 0, 1.306, 0.056)], 4), 0.012)
     return s
 
 
@@ -290,7 +290,7 @@ def colour(part, p, n):
 
 def skeleton():
     hang = {"cloth_fl": around(75, 0.13, 0.16, 0.775), "cloth_bl": around(135, 0.14, 0.16, 0.775), "cloth_br": around(225, 0.14, 0.16, 0.775), "cloth_fr": around(285, 0.13, 0.16, 0.775)}
-    joints, parents = bones(ARMS, 0.74, (-0.006, 0, 1.25), (0, 0.078, 0.70), (0.014, 0.104, 0.415), hang)
+    joints, parents = bones(ARMS, 0.74, (-0.006, 0, 1.225), (0, 0.078, 0.70), (0.014, 0.104, 0.415), hang)
     for i in range(5):
         joints[f"hair_{i}"], parents[f"hair_{i}"] = H.h(-0.14, 0, 0.30), "head"
     joints["float_ember"], parents["float_ember"] = tuple(map(float, COALBALL)), "fore_r"
@@ -305,7 +305,7 @@ def weights(part, p):
     if part[:4] == "hair":
         return {"hair_" + part[4]: one}
     if part == "skin":
-        w = smooth(1.21, 1.31, z)
+        w = smooth(1.19, 1.28, z)
         return {"head": w, "body": 1 - w}
     if part == "ember":
         return {"float_ember": one}

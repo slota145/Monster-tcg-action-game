@@ -5,7 +5,7 @@ from planes_kit import Head, Piece, band, bolt, bones, boot, buckle, button, clo
 from sculpt import F, Shape, ball, box, loft, mix, rgb, smooth, tube, unit, vec
 
 HELD = {"parcel": ("arms",)}
-H = Head(0.350, (0.044, 0, 1.782))
+H = Head(0.350, (0.044, 0, 1.718))
 H.set_eyes((0.222, 0.128, 0.006), 0.092, 0.036, 0.022, 0.034)
 SKIN, PALE = rgb("#4c4a58"), rgb("#a3a1b2")
 ORANGE, BRIGHT, RUST = rgb("#a8481c"), rgb("#ee8a40"), rgb("#5c2a18")
@@ -39,7 +39,7 @@ def head():
         s.add(H.ball((0.360, y * 0.034, -0.130), (0.036, 0.021, 0.021)), 0.006)
     s.teeth, s.edges = grin(H, s, 0.138, -0.205, -0.325, 0.022, 8)
     H.add_lids(s, 0.007, 0.012)
-    s.add(tube([(-0.020, 0, 1.40, 0.075), (-0.014, 0, 1.50, 0.066), (0.002, 0, 1.66, 0.064)], 4), 0.014)
+    s.add(tube([(-0.020, 0, 1.40, 0.075), (-0.014, 0, 1.50, 0.066), (0.002, 0, 1.596, 0.066)], 4), 0.014)
     return s
 
 
@@ -384,7 +384,7 @@ def _plain():
 
 
 def skeleton():
-    joints, parents = bones(ARMS, 0.97, (-0.006, 0, 1.53), (0, 0.090, 0.90), (0.016, 0.114, 0.525), {"cloth_bs": (-0.10, 0.05, 1.53)})
+    joints, parents = bones(ARMS, 0.97, (-0.006, 0, 1.49), (0, 0.090, 0.90), (0.016, 0.114, 0.525), {"cloth_bs": (-0.10, 0.05, 1.53)})
     for i in range(5):
         joints[f"hair_{i}"], parents[f"hair_{i}"] = H.h(-0.14, 0, 0.30), "head"
     joints["float_parcel"], parents["float_parcel"] = tuple(map(float, BOX)), "fore_r"
@@ -399,7 +399,7 @@ def weights(part, p):
     if part[:4] == "hair":
         return {"hair_" + part[4]: one}
     if part == "skin":
-        w = smooth(1.50, 1.60, z)
+        w = smooth(1.45, 1.55, z)
         return {"head": w, "body": 1 - w}
     if part == "parcel":
         return {"float_parcel": one}
