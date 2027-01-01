@@ -102,6 +102,15 @@ def crest():
             long = tall * (1 + 0.14 * j[2]) * (0.80 if x > 0.55 and lift < 0.5 else 1.0)
             out.append(feather(f"hair{k % 5}", H.h(*root), way, long * H.S, wide * H.S, (x + 0.35, y, z * 0.6) if lift > 0 else (x, y, 0.5), k % 3 == 0 or (k % 7 == 2), 0.94 + 0.07 * j[3]))
             k += 1
+    for row, (lift, count, low, high) in enumerate(((-0.52, 6, 122, 238), (-0.28, 8, 106, 254), (-0.02, 10, 84, 276), (0.24, 11, 66, 294), (0.48, 10, 56, 304), (0.70, 9, 50, 310), (0.87, 7, 45, 315), (0.97, 5, 0, 300))):
+        for i in range(count):  # these lie on the back of the head like tiles: without them the skull shows from behind
+            a = math.radians(low + (high - low) * (i + 0.5 * (row % 2)) / (count - 1 + 0.5))
+            j = rng.uniform(-1, 1, 3)
+            flat = math.sqrt(1 - lift ** 2)
+            out_ = vec(math.cos(a) * flat, math.sin(a) * flat, lift)
+            rise = unit(vec(0, 0, 1) - out_ * lift + vec(0, 0.10 * j[0], 0))
+            out.append(feather(f"hair{k % 5}", H.h(*(c + out_ * big * 1.00)), rise + out_ * (0.12 + 0.14 * max(0, lift) + 0.06 * j[1]) + vec(-0.30, 0, 0) * max(0, lift), (0.42 + 0.10 * max(0, lift) + 0.05 * j[2]) * H.S, 0.125 * H.S, tuple(out_), k % 4 == 1, 0.74 + 0.085 * ((i * 5 + row * 3) % 4)))
+            k += 1
     for i, (p, q) in enumerate((((0.02, 0.16, 0.95), (0.16, 0.66, 1.34)), ((-0.20, -0.30, 0.85), (-0.28, -0.86, 1.16)), ((0.14, -0.06, 0.98), (0.44, -0.34, 1.50)), ((-0.40, 0.12, 0.95), (-0.92, 0.26, 1.40)), ((0.20, 0.10, 0.70), (0.64, 0.34, 0.98)))):
         out.append(bolt(f"hair{i}", H.h(*p), H.h(*q), 0.0095, 30 + i, 5, 0.030))
         m = (np.array(p) * 0.45 + np.array(q) * 0.55)
