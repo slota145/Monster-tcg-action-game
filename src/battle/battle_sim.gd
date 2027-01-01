@@ -9,7 +9,7 @@ const HALF := Vector2(13.0, 9.0)
 const BODY := 0.6
 const DODGE := 5
 const DODGE_COOLDOWN := 2.4
-const DODGE_SPEED := 19.0
+const DODGE_SPEED := 17.0
 ## Nobody is stunned again and again.
 const STEADY := 0.9
 const MOST_STUN := 1.2

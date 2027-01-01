@@ -120,7 +120,7 @@ static func keeper(coat: Color, flame: Color) -> HeroBody:
 func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 	_pace = lerpf(_pace, clampf(moving.length() / _hero.speed, 0.0, 1.3), 1.0 - exp(-12.0 * delta))
 	_fire += delta
-	_walk += delta * (3.0 + _pace * 9.0)
+	_walk += delta * (3.0 + _pace * _hero.speed * 1.4)
 	_hit = maxf(0.0, _hit - delta * 6.0)
 	_swing = maxf(0.0, _swing - delta / _swing_time)
 	rotation.y = lerp_angle(rotation.y, -fighter.facing.angle(), 1.0 - exp(-18.0 * delta))
