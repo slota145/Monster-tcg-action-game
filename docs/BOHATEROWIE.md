@@ -249,6 +249,12 @@ Karty unikalne drugiej fali (obrazki: `docs/FALA5_PROMPTY.md`). Aurelin i Morvan
 - Morvane, „Szpony snu” (`szpony_snu`): znika i wychodzi z dymu za plecami wroga. Gdy wróg patrzy w jego stronę, boli słabiej.
 - Morvane, „Najdłuższa noc” (`najdluzsza_noc`, supermoc): arena ciemnieje, a wróg widzi tylko kawałek wokół siebie. Morvane uderza z mroku trzy razy, a przed każdym ciosem błyskają jego oczy.
 
+Trzecia fala, Mirello (propozycja, obrazki: `docs/FALA6_PROMPTY.md`):
+
+- Kradziona rola (pasywka): przycisk pojawia się dopiero, gdy jest co zagrać. Rola działa raz, a nowa umiejętność wroga ją podmienia. Supermocy nie kradnie, bo sama rola wygrywałaby walki.
+- „Dubler” (`dubler`): zostawia lustrzanego sobowtóra, który wygląda i atakuje jak on, tylko słabiej. Kto go rozbije, oberwie odłamkami.
+- „Bis!” (`bis`, supermoc): trzy lustra wokół wroga grają naraz ostatnią skradzioną rolę. Gdy Mirello nic nie ukradł, lustra strzelają zwykłym światłem, słabiej.
+
 Ryzyka: Morvane odbiera sterowanie najwyżej na sekundę i nie kilka razy z rzędu; kolory Aurelina muszą być widoczne na przyciskach; Sirrok potrzebuje animacji pełzania;
 Mirello musi działać z każdą kartą w grze, także unikalną, a jego spotkanie w dolinie wymyślimy razem z modelem.
 
