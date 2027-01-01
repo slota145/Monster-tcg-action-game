@@ -64,7 +64,25 @@ Podział na rzadkości jest ustalony, pasywki to propozycje.
 - Później przydadzą się też zwykli bohaterowie dwukolorowi, żeby karty dwużywiołowe nie były tylko dla rzadkich.
 - Kolejność (propozycja): najpierw trójka nowych i pasywki obecnej szóstki, w drugiej fali Lawa, Lód i Kryształ.
 
-## Rasy (pomysł autora, w trakcie rozmowy)
+## Rasy
 
-Sześć cywilizowanych ras powiązanych z podstawowymi żywiołami. Nie każdy bohater z nich pochodzi.
-Mają dać „ludzi” w różnych odmianach i uspójnić świat. Nazwy, wygląd i zasady: jeszcze nieustalone.
+Ustalone:
+
+- Sześć cywilizowanych ras, po jednej na podstawowy żywioł. Nie każdy bohater z nich pochodzi.
+- Rasy same dają graczowi swoje echo (przysługa, pojedynek, przyjaźń). Skanuje się tylko dzikie istoty.
+- Rasa to wygląd, kultura i fabuła, bez bonusów w walce. Zwykle pasuje do żywiołu, ale są wyjątki.
+- Rasę widać po sylwetce z góry (głowa i barki). Rasy wchodzą po kolei, razem z bohaterami.
+- **Nazwy ras i bohaterów mają być międzynarodowe**: bez polskich liter, łatwe do wymówienia, takie same w każdym języku.
+  Obecni bohaterowie też mogą dostać nowe nazwy. `id` w kodzie zostają, inaczej zepsułyby się zapisy.
+
+| Żywioł | Wygląd | Charakter |
+|---|---|---|
+| Ogień | grafitowa skóra z żarzącymi się pęknięciami, włosy jak żar | kowale i pirotechnicy, wybuchowi |
+| Ziemia | krępi, mech i kamyki na barkach | budowniczowie, pamiętają każdą urazę |
+| Powietrze | pióra zamiast włosów, smukli | posłańcy i plotkarze |
+| Woda | płetwy zamiast uszu, muszle, perły | żeglarze i poławiacze |
+| Światło | czułki i świecące znaki na skórze | uczeni, trochę przemądrzali |
+| Ciemność | wielkie oczy, maski, długie płaszcze | handlarze sekretów, mili, tylko nikt im nie wierzy |
+
+Nowa trójka: Grom to dziecko ras ognia i powietrza (goniec, który rozwozi pioruny), Natura to dzika istota,
+Zmierzch to dziecko ras światła i ciemności, niechciane przez żadną stronę.
