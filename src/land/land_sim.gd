@@ -66,12 +66,12 @@ class Creature:
 	var alert := 0.0
 	var progress := 0.0
 	var lit := false
-	## Seconds in the light without a rest (Perłosz, Iskrak).
+	## Seconds in the light without a rest (Perlok, Ignik).
 	var dazzled := 0.0
-	## Zgliszcz: beaten / already asked for a duel.
+	## Ashorn: beaten / already asked for a duel.
 	var willing := false
 	var asked := false
-	## Iskrak on the run: too fast for the light.
+	## Ignik on the run: too fast for the light.
 	var running := false
 	var turn := 0.0
 

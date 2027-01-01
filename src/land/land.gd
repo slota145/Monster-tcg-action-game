@@ -44,7 +44,7 @@ func _ready() -> void:
 	_pause_button.custom_minimum_size = Vector2(60, 60)
 	_pause_button.pressed.connect(pause)
 	add_child(_pause_button)
-	_home_button = UiTheme.button("Wejdź po drabinie", true)
+	_home_button = UiTheme.button(Lang.t("Wejdź po drabinie"), true)
 	_home_button.focus_mode = Control.FOCUS_NONE
 	_home_button.custom_minimum_size.x = 320.0
 	_home_button.visible = false
@@ -167,35 +167,35 @@ func _show_prize() -> void:
 static func prize_words(result: Dictionary) -> String:
 	var news: Array = result["news"]
 	if not news.is_empty():
-		return "Nowy bohater i %d %s!" % [news.size() - 1, "karty" if news.size() < 6 else "kart"] if Cards.get_card(result["id"]).type == Cards.Type.HERO and news.size() > 1 else "Nowa karta!"
+		return Lang.t("Nowy bohater i %d %s!") % [news.size() - 1, Lang.t("karty") if news.size() < 6 else Lang.t("kart")] if Cards.get_card(result["id"]).type == Cards.Type.HERO and news.size() > 1 else Lang.t("Nowa karta!")
 	if result["risen"]:
-		return "Poziom %d!" % result["level"]
-	return "Najwyższy poziom" if result["level"] >= Collection.TOP_LEVEL else "Echo mocniejsze"
+		return Lang.t("Poziom %d!") % result["level"]
+	return Lang.t("Najwyższy poziom") if result["level"] >= Collection.TOP_LEVEL else Lang.t("Echo mocniejsze")
 
 
 func _welcome() -> void:
-	var window := _open("Dolina Szeptów", 860.0)
-	for words: String in ["Świeć latarnią na istotę, aż złoty pierścień się zapełni. Wtedy jej karta jest Twoja.",
-			"Każda istota wymaga innego podejścia. Podpowiedź zobaczysz u góry, gdy podejdziesz bliżej.",
-			"Jasny krąg wokół Ciebie to hałas. Przycisk „Cicho” go zmniejsza.",
-			"Latarnia jest magiczna: gdy odpoczywa, jej światło wraca, im dłużej, tym szybciej. Stare latarnie w dolinie ładują ją od razu.",
-			"Strzałki przy krawędzi ekranu wskazują echa. Na targ wraca się po drabinie przy stopie olbrzyma."]:
+	var window := _open(Lang.t("Dolina Szeptów"), 860.0)
+	for words: String in [Lang.t("Świeć latarnią na istotę, aż złoty pierścień się zapełni. Wtedy jej karta jest Twoja."),
+			Lang.t("Każda istota wymaga innego podejścia. Podpowiedź zobaczysz u góry, gdy podejdziesz bliżej."),
+			Lang.t("Jasny krąg wokół Ciebie to hałas. Przycisk „Cicho” go zmniejsza."),
+			Lang.t("Latarnia jest magiczna: gdy odpoczywa, jej światło wraca, im dłużej, tym szybciej. Stare latarnie w dolinie ładują ją od razu."),
+			Lang.t("Strzałki przy krawędzi ekranu wskazują echa. Na targ wraca się po drabinie przy stopie olbrzyma.")]:
 		var line := UiTheme.label(words, 23)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		window.body.add_child(line)
-	window.add_back("Ruszam!").theme_type_variation = "Gold"
+	window.add_back(Lang.t("Ruszam!")).theme_type_variation = "Gold"
 
 
 func _challenge() -> void:
-	var window := _open("Zgliszcz zagradza drogę", 760.0)
-	window.body.add_child(UiTheme.label("„Światło to za mało. Pokaż, kim potrafisz się stać.”", 23, UiTheme.SOFT))
+	var window := _open(Lang.t("Ashorn zagradza drogę"), 760.0)
+	window.body.add_child(UiTheme.label(Lang.t("„Światło to za mało. Pokaż, kim potrafisz się stać.”"), 23, UiTheme.SOFT))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	window.body.add_child(row)
 	var picked: Array[StringName] = []
 	var views: Array[CardView] = []
-	var go := UiTheme.button("Wybierz bohatera", true)
+	var go := UiTheme.button(Lang.t("Wybierz bohatera"), true)
 	go.disabled = true
 	for id: StringName in Collection.team(Session.game):
 		var one := CardView.new(Cards.get_card(id), 220.0)
@@ -207,11 +207,11 @@ func _challenge() -> void:
 			for other: CardView in views:
 				other.chosen = other == one
 			go.disabled = false
-			go.text = "Walczy %s!" % Heroes.get_hero(id).title)
+			go.text = Lang.t("Walczy %s!") % Heroes.get_hero(id).title)
 	go.pressed.connect(func() -> void: duel(picked[0]))
 	window.body.add_child(go)
-	window.body.add_child(UiTheme.label("Jeśli przegrasz, Zgliszcz odejdzie do następnej wyprawy.", 20, UiTheme.SOFT))
-	window.add_back("Może później")
+	window.body.add_child(UiTheme.label(Lang.t("Jeśli przegrasz, Ashorn odejdzie do następnej wyprawy."), 20, UiTheme.SOFT))
+	window.add_back(Lang.t("Może później"))
 
 
 func duel(hero: StringName) -> void:
@@ -228,9 +228,9 @@ func duel(hero: StringName) -> void:
 func pause() -> void:
 	if _window:
 		return
-	var window := _open("Pauza", 520.0)
-	window.add_back("Szukam dalej").theme_type_variation = "Gold"
-	var b := UiTheme.button("Wracam na targ")
+	var window := _open(Lang.t("Pauza"), 520.0)
+	window.add_back(Lang.t("Szukam dalej")).theme_type_variation = "Gold"
+	var b := UiTheme.button(Lang.t("Wracam na targ"))
 	b.pressed.connect(go_home)
 	window.body.add_child(b)
 
@@ -238,17 +238,17 @@ func pause() -> void:
 func ask_home() -> void:
 	if _window:
 		return
-	var window := _open("Koniec wyprawy?", 640.0)
+	var window := _open(Lang.t("Koniec wyprawy?"), 640.0)
 	if trip.caught.is_empty():
-		window.body.add_child(UiTheme.label("Tym razem nic. Echa jeszcze się z Ciebie śmieją.", 23, UiTheme.SOFT))
+		window.body.add_child(UiTheme.label(Lang.t("Tym razem nic. Echa jeszcze się z Ciebie śmieją."), 23, UiTheme.SOFT))
 	for result: Dictionary in trip.caught:
 		window.body.add_child(UiTheme.label("%s: %s" % [Cards.get_card(result["id"]).title, prize_words(result)], 24))
 	if trip.earned:
-		window.body.add_child(UiTheme.label("Zarobione iskierki: %d" % trip.earned, 24, UiTheme.GOLD))
-	var b := UiTheme.button("Wracam na targ", true)
+		window.body.add_child(UiTheme.label(Lang.t("Zarobione iskierki: %d") % trip.earned, 24, UiTheme.GOLD))
+	var b := UiTheme.button(Lang.t("Wracam na targ"), true)
 	b.pressed.connect(go_home)
 	window.body.add_child(b)
-	window.add_back("Jeszcze zostaję")
+	window.add_back(Lang.t("Jeszcze zostaję"))
 
 
 func go_home() -> void:

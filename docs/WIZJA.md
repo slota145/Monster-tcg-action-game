@@ -76,8 +76,8 @@ Targ -> wyprawa do krainy -> skan -> nowa lub mocniejsza karta -> pojedynek
 - Latarnia jest magiczna: pełna daje 12 s światła, a zgaszona ładuje się sama, coraz szybciej (od zera do pełna ok. 5 s).
   Wyczerpana do zera zapala się znów od 1/4. Dwie stare latarnie ładują ją od razu i po 40 s palą się ponownie.
   Oleju nie ma (decyzja autorska: frustrował). Wyprawę kończy gracz albo brak istot do złapania.
-- Sposoby: Iskrak bawi się w berka, Szkwalia słucha i lubi przynętę, Głazomir śpi, Perłosz boi się długiego
-  światła, Świtka leci do latarni, Zgliszcz żąda pojedynku.
+- Sposoby: Ignik bawi się w berka, Squalia słucha i lubi przynętę, Boldrum śpi, Perlok boi się długiego
+  światła, Lumoth leci do latarni, Ashorn żąda pojedynku.
 - Na wyprawie są 4 istoty, najwyżej 2 nowe.
 - Rozumne istoty mogą zażądać przysługi lub pojedynku, zanim zgodzą się na skan.
 

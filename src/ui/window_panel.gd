@@ -28,7 +28,7 @@ func _init(title_text: String, width := 720.0) -> void:
 	column.add_child(body)
 
 
-func add_back(text := "Wróć") -> Button:
+func add_back(text := Lang.t("Wróć")) -> Button:
 	var b := UiTheme.button(text)
 	b.pressed.connect(close)
 	body.add_child(b)

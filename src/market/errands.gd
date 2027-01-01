@@ -37,12 +37,12 @@ static func _makes_sense(one: Dictionary) -> bool:
 static func words(one: Dictionary) -> String:
 	var what := str(one["what"])
 	match str(one["kind"]):
-		"scan": return "Zeskanuj %d istoty" % one["need"]
-		"hero": return "Zeskanuj konkretną istotę: %s" % Heroes.get_hero(StringName(what)).title
-		"wisp": return "Złap w dolinie echo umiejętności"
-		"match": return "Wygraj mecz z kimkolwiek"
-		"round": return "Wygraj %d rundy meczu bohaterem żywiołu: %s" % [one["need"], Elements.NAMES[int(what)].to_lower()]
-		_: return "Zagraj cały mecz, nieważne z jakim wynikiem. Czeka: %s" % Rivals.get_rival(StringName(what)).title
+		"scan": return Lang.t("Zeskanuj %d istoty") % one["need"]
+		"hero": return Lang.t("Zeskanuj konkretną istotę: %s") % Heroes.get_hero(StringName(what)).title
+		"wisp": return Lang.t("Złap w dolinie echo umiejętności")
+		"match": return Lang.t("Wygraj mecz z kimkolwiek")
+		"round": return Lang.t("Wygraj %d rundy meczu bohaterem żywiołu: %s") % [one["need"], Elements.title(int(what) as Elements.Kind).to_lower()]
+		_: return Lang.t("Zagraj cały mecz, nieważne z jakim wynikiem. Czeka: %s") % Rivals.get_rival(StringName(what)).title
 
 
 static func done(one: Dictionary) -> bool:

@@ -53,16 +53,16 @@ func _build() -> void:
 	column.custom_minimum_size.x = 400.0
 	column.add_theme_constant_override("separation", 12)
 	_front.add_child(column)
-	column.add_child(UiTheme.title("Echa Kolosa", 88))
-	column.add_child(UiTheme.label("Złap echo. Stań się legendą.", 26, UiTheme.SOFT))
+	column.add_child(UiTheme.title(Lang.t("Echa Kolosa"), 88))
+	column.add_child(UiTheme.label(Lang.t("Złap echo. Stań się legendą."), 26, UiTheme.SOFT))
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 16.0
 	column.add_child(gap)
-	_continue = _button(column, "Kontynuuj", _on_continue, true)
-	_new_game = _button(column, "Nowa gra", func() -> void: open(NewGameWindow.new()))
-	_load = _button(column, "Wczytaj grę", func() -> void: open(SavesWindow.new()))
-	_button(column, "Ustawienia", func() -> void: open(SettingsWindow.new()))
-	_button(column, "Wyjdź", func() -> void: get_tree().quit())
+	_continue = _button(column, Lang.t("Kontynuuj"), _on_continue, true)
+	_new_game = _button(column, Lang.t("Nowa gra"), func() -> void: open(NewGameWindow.new()))
+	_load = _button(column, Lang.t("Wczytaj grę"), func() -> void: open(SavesWindow.new()))
+	_button(column, Lang.t("Ustawienia"), func() -> void: open(SettingsWindow.new()))
+	_button(column, Lang.t("Wyjdź"), func() -> void: get_tree().quit())
 	_corner.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_corner.size_flags_vertical = Control.SIZE_SHRINK_END
 	_corner.add_theme_stylebox_override("panel", UiTheme.box(Color(UiTheme.NIGHT, 0.82), UiTheme.LINE, 1, 16, Vector2(20, 14)))
@@ -111,7 +111,7 @@ func _refresh() -> void:
 	_load.visible = not SaveFiles.list().is_empty()
 	_new_game.theme_type_variation = "" if _continue.visible else "Gold"
 	if _continue.visible:
-		_continue.text = "Kontynuuj: %s" % newest["player"]
+		_continue.text = Lang.t("Kontynuuj: %s") % newest["player"]
 	if not Settings.is_phone():
 		(_continue if _continue.visible else _new_game).grab_focus.call_deferred()
 
@@ -139,12 +139,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
 	if Updater.state == "downloading":
-		_note.text = "Pobieranie: %d%%" % roundi(Updater.progress() * 100.0)
+		_note.text = Lang.t("Pobieranie: %d%%") % roundi(Updater.progress() * 100.0)
 
 
 static func version_label() -> String:
-	var version := "Wersja %s" % ProjectSettings.get_setting("application/config/version")
-	return version + (", kompilacja %d" % Updater.build if Updater.build > 0 else "")
+	var version := Lang.t("Wersja %s") % ProjectSettings.get_setting("application/config/version")
+	return version + (Lang.t(", kompilacja %d") % Updater.build if Updater.build > 0 else "")
 
 
 func _on_update_pressed() -> void:
@@ -167,21 +167,21 @@ func _on_update_state(state: String) -> void:
 	_update.theme_type_variation = "Gold" if state in ["available", "ready", "need_full"] else ""
 	match state:
 		"checking":
-			_note.text = "Szukam aktualizacji…"
+			_note.text = Lang.t("Szukam aktualizacji…")
 		"up_to_date":
-			_note.text = "Masz najnowszą wersję"
-			_update.text = "Sprawdź ponownie"
+			_note.text = Lang.t("Masz najnowszą wersję")
+			_update.text = Lang.t("Sprawdź ponownie")
 		"available":
-			_note.text = "Nowa kompilacja %d (%.1f MB)" % [int(Updater.remote.get("build", 0)), Updater.megabytes()]
+			_note.text = Lang.t("Nowa kompilacja %d (%.1f MB)") % [int(Updater.remote.get("build", 0)), Updater.megabytes()]
 			if Updater.rolled_back:
-				_note.text = "Poprzednia aktualizacja nie ruszyła, więc ją wycofałem.\n" + _note.text
-			_update.text = "Aktualizuj"
+				_note.text = Lang.t("Poprzednia aktualizacja nie ruszyła, więc ją wycofałem.\n") + _note.text
+			_update.text = Lang.t("Aktualizuj")
 		"ready":
-			_note.text = "Aktualizacja pobrana!" if not Settings.is_phone() else "Pobrana! Zamknij grę i włącz ją jeszcze raz."
-			_update.text = "Uruchom ponownie" if not Settings.is_phone() else "Zamknij grę"
+			_note.text = Lang.t("Aktualizacja pobrana!") if not Settings.is_phone() else Lang.t("Pobrana! Zamknij grę i włącz ją jeszcze raz.")
+			_update.text = Lang.t("Uruchom ponownie") if not Settings.is_phone() else Lang.t("Zamknij grę")
 		"need_full":
-			_note.text = "Ta wersja wymaga pobrania całej gry"
-			_update.text = "Pobierz pełną wersję"
+			_note.text = Lang.t("Ta wersja wymaga pobrania całej gry")
+			_update.text = Lang.t("Pobierz pełną wersję")
 		"error":
-			_note.text = "Aktualizacja się nie udała"
-			_update.text = "Spróbuj ponownie"
+			_note.text = Lang.t("Aktualizacja się nie udała")
+			_update.text = Lang.t("Spróbuj ponownie")

@@ -13,6 +13,10 @@ const COLORS: Dictionary[Kind, Color] = {Kind.NONE: Color("#d8d4e8"), Kind.FIRE:
 	Kind.EARTH: Color("#d9a441"), Kind.AIR: Color("#6ff0d0"), Kind.LIGHT: Color("#fff0a0"), Kind.DARK: Color("#a050ff")}
 
 
+static func title(kind: Kind) -> String:
+	return Lang.t(NAMES[kind])
+
+
 ## How much more or less an attack hurts someone of these elements.
 static func multiplier(attack: Kind, target: Array[Kind]) -> float:
 	var out := 1.0

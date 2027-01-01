@@ -8,7 +8,8 @@ const BOOST := 1.1
 class Arena:
 	extends RefCounted
 	var id: StringName
-	var title: String
+	var title: String:
+		get: return Lang.t(title)
 	var element: Elements.Kind
 	var ground: Color
 	var walls: Color

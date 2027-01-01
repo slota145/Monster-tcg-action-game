@@ -12,37 +12,37 @@ Każdy prompt jest pełny: wklej go w całości, bez dopisywania czegokolwiek. J
 
 ## Bohaterowie
 
-### Iskrak: `iskrak.jpg`
+### Ignik: `iskrak.jpg`
 
 ```text
 Square 1:1 illustration of one original fantasy character for a video game: a slim humanoid fire spirit in a long dark red coat with a high collar. His head is a smooth black coal shape with two small glowing eyes, and a crown of tall sharp yellow-orange flames grows from it. One hand holds a floating glowing ember. Playful, cocky pose, body turned three quarters to the right. Full character visible from head to feet, centred, filling about 80% of the height, clear readable silhouette, camera slightly below eye level. Simple blurred background that fits the character. Art style: stylized faceted low-poly shapes with large clean planes, finished with soft hand-painted texture and thick, simple forms; not photorealistic, not flat vector. Lighting: night scene, one strong warm lantern-like light from the upper left and a cool violet rim light from behind, glowing parts really emit light. Colours: deep plum night with burning orange, ember red and a little gold, high contrast between the subject and the background. Mood: mysterious, warm and epic, like a legend told at a night market. Entirely original design, not resembling any existing game, film, series or brand. No text, no letters, no numbers, no logo, no watermark, no border, no card frame, no interface.
 ```
 
-### Głazomir: `glazomir.jpg`
+### Boldrum: `glazomir.jpg`
 
 ```text
 Square 1:1 illustration of one original fantasy character for a video game: a massive, broad golem made of weathered grey-violet boulders, wider than he is tall. Huge heavy stone fists with a glowing gold band on each knuckle, a small square head set low between the shoulders with two glowing gold eyes, patches of moss on the back, one hollow glowing gold diamond carved in the chest. Calm, immovable stance, fists resting on the ground. Full character visible from head to feet, centred, filling about 80% of the height, clear readable silhouette, camera slightly below eye level. Simple blurred background that fits the character. Art style: stylized faceted low-poly shapes with large clean planes, finished with soft hand-painted texture and thick, simple forms; not photorealistic, not flat vector. Lighting: night scene, one strong warm lantern-like light from the upper left and a cool violet rim light from behind, glowing parts really emit light. Colours: deep plum night with ochre, warm grey stone and moss green, high contrast between the subject and the background. Mood: mysterious, warm and epic, like a legend told at a night market. Entirely original design, not resembling any existing game, film, series or brand. No text, no letters, no numbers, no logo, no watermark, no border, no card frame, no interface.
 ```
 
-### Szkwalia: `szkwalia.jpg`
+### Squalia: `szkwalia.jpg`
 
 ```text
 Square 1:1 illustration of one original fantasy character for a video game: a four-legged wind beast the size of a wolf, with a white body, a long dark beak-like muzzle, a row of tall pale crystalline feathers along the spine and long teal tail feathers streaming behind. Glowing mint eyes. Caught in the middle of a leap, ribbons of wind curling around the legs. Full character visible from head to feet, centred, filling about 80% of the height, clear readable silhouette, camera slightly below eye level. Simple blurred background that fits the character. Art style: stylized faceted low-poly shapes with large clean planes, finished with soft hand-painted texture and thick, simple forms; not photorealistic, not flat vector. Lighting: night scene, one strong warm lantern-like light from the upper left and a cool violet rim light from behind, glowing parts really emit light. Colours: deep plum night with mint green, pale teal and silver, high contrast between the subject and the background. Mood: mysterious, warm and epic, like a legend told at a night market. Entirely original design, not resembling any existing game, film, series or brand. No text, no letters, no numbers, no logo, no watermark, no border, no card frame, no interface.
 ```
 
-### Perłosz: `perlosz.jpg`
+### Perlok: `perlosz.jpg`
 
 ```text
 Square 1:1 illustration of one original fantasy character for a video game: a big friendly armoured crab. A domed cobalt-blue shell with a row of round pearls growing on top, soft coral-pink legs and face, two glowing aqua eyes on short stalks, two large blue claws with white pointed tips. He stands in shallow water guarding, one claw raised, looking kind but stubborn. Full character visible from head to feet, centred, filling about 80% of the height, clear readable silhouette, camera slightly below eye level. Simple blurred background that fits the character. Art style: stylized faceted low-poly shapes with large clean planes, finished with soft hand-painted texture and thick, simple forms; not photorealistic, not flat vector. Lighting: night scene, one strong warm lantern-like light from the upper left and a cool violet rim light from behind, glowing parts really emit light. Colours: deep plum night with cobalt blue, aqua and pearl white, high contrast between the subject and the background. Mood: mysterious, warm and epic, like a legend told at a night market. Entirely original design, not resembling any existing game, film, series or brand. No text, no letters, no numbers, no logo, no watermark, no border, no card frame, no interface.
 ```
 
-### Świtka: `switka.jpg`
+### Lumoth: `switka.jpg`
 
 ```text
 Square 1:1 illustration of one original fantasy character for a video game: a slender upright moth creature with cream-coloured fur, a fluffy collar, two feathery antennae, large dusty-pink eyes and four wide pale yellow wings with one pink round spot on each upper wing. Her lower belly glows like a lit lantern and lights everything around. She hovers gently with wings spread wide. Full character visible from head to feet, centred, filling about 80% of the height, clear readable silhouette, camera slightly below eye level. Simple blurred background that fits the character. Art style: stylized faceted low-poly shapes with large clean planes, finished with soft hand-painted texture and thick, simple forms; not photorealistic, not flat vector. Lighting: night scene, one strong warm lantern-like light from the upper left and a cool violet rim light from behind, glowing parts really emit light. Colours: deep plum night with warm cream, soft yellow and dusty pink, high contrast between the subject and the background. Mood: mysterious, warm and epic, like a legend told at a night market. Entirely original design, not resembling any existing game, film, series or brand. No text, no letters, no numbers, no logo, no watermark, no border, no card frame, no interface.
 ```
 
-### Zgliszcz: `zgliszcz.jpg`
+### Ashorn: `zgliszcz.jpg`
 
 ```text
 Square 1:1 illustration of one original fantasy character for a video game: a tall guardian made of charred black wood, with a long pale bone-like animal mask, two branching burnt horns whose tips still glow orange, glowing violet eyes, three glowing ember cracks across the chest, a mane of ash-grey splinters on the back and long violet glowing claws. He steps out of a burnt forest full of drifting ash. Full character visible from head to feet, centred, filling about 80% of the height, clear readable silhouette, camera slightly below eye level. Simple blurred background that fits the character. Art style: stylized faceted low-poly shapes with large clean planes, finished with soft hand-painted texture and thick, simple forms; not photorealistic, not flat vector. Lighting: night scene, one strong warm lantern-like light from the upper left and a cool violet rim light from behind, glowing parts really emit light. Colours: near-black plum night with violet glow against ember orange, high contrast between the subject and the background. Mood: mysterious, warm and epic, like a legend told at a night market. Entirely original design, not resembling any existing game, film, series or brand. No text, no letters, no numbers, no logo, no watermark, no border, no card frame, no interface.

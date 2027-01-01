@@ -6,8 +6,13 @@ extends RefCounted
 class Hero:
 	extends RefCounted
 	var id: StringName
-	var title: String
-	var about: String
+	## As written in _make_all(); `title` and `about` are in the language of the player.
+	var title_key: String
+	var about_key: String
+	var title: String:
+		get: return Lang.t(title_key)
+	var about: String:
+		get: return Lang.t(about_key)
 	var elements: Array[Elements.Kind]
 	var health: float
 	var speed: float
@@ -25,7 +30,7 @@ class Hero:
 		return Elements.COLORS[elements[0]]
 
 	func elements_text() -> String:
-		return " + ".join(elements.map(func(e: Elements.Kind) -> String: return Elements.NAMES[e]))
+		return " + ".join(elements.map(func(e: Elements.Kind) -> String: return Elements.title(e)))
 
 
 ## Each level above the first adds this part of health and of the power of skills.
@@ -53,7 +58,7 @@ static func get_hero(id: StringName) -> Hero:
 static func with_cards(id: StringName, cards: Array[StringName], weapon: StringName, level := 1) -> Hero:
 	var from := get_hero(id)
 	var hero := Hero.new()
-	for value: String in ["id", "title", "about", "elements", "health", "speed", "likes", "basic", "own"]:
+	for value: String in ["id", "title_key", "about_key", "elements", "health", "speed", "likes", "basic", "own"]:
 		hero.set(value, from.get(value))
 	hero.skills = [Cards.arm(from.basic, Cards.get_card(weapon))]
 	for card: StringName in cards:
@@ -72,8 +77,8 @@ static func _add(id: StringName, title: String, about: String, elements: Array[E
 		own: Array[StringName], basic: Dictionary) -> void:
 	var hero := Hero.new()
 	hero.id = id
-	hero.title = title
-	hero.about = about
+	hero.title_key = title
+	hero.about_key = about
 	hero.elements = elements
 	hero.health = health
 	hero.speed = speed
@@ -87,21 +92,21 @@ static func _add(id: StringName, title: String, about: String, elements: Array[E
 static func _make_all() -> void:
 	var e := Elements.Kind
 	var k := Skill.Kind
-	_add(&"iskrak", "Iskrak", "Strzelec. Pali z daleka, ale nie lubi tłoku.", [e.FIRE], 2420.0, 6.2, 6.5,
+	_add(&"iskrak", "Ignik", "Strzelec. Pali z daleka, ale nie lubi tłoku.", [e.FIRE], 2420.0, 6.2, 6.5,
 		[&"ogniste_piora", &"slup_zaru", &"skok_plomienia", &"upadek_slonca"],
 		{"title": "Iskra", "about": "Szybki pocisk", "kind": k.SHOT, "damage": 48.0, "cooldown": 0.5, "windup": 0.08, "reach": 9.0, "speed": 17.0})
-	_add(&"glazomir", "Głazomir", "Mur z charakterem. Wolny, twardy, z bliska straszny.", [e.EARTH], 2740.0, 5.5, 1.8,
+	_add(&"glazomir", "Boldrum", "Mur z charakterem. Wolny, twardy, z bliska straszny.", [e.EARTH], 2740.0, 5.5, 1.8,
 		[&"toczacy_glaz", &"skorupa", &"wstrzas", &"gniew_gory"],
 		{"title": "Kamienna pięść", "about": "Szeroki zamach", "kind": k.SLASH, "damage": 66.0, "cooldown": 0.7, "windup": 0.12, "reach": 2.9, "spread": 120.0, "knock": 2.0})
-	_add(&"szkwalia", "Szkwalia", "Wichrowa bestia. Wpada, tnie i już jej nie ma.", [e.AIR], 2400.0, 7.1, 4.5,
+	_add(&"szkwalia", "Squalia", "Wichrowa bestia. Wpada, tnie i już jej nie ma.", [e.AIR], 2400.0, 7.1, 4.5,
 		[&"podmuch", &"szarza_wichru", &"wir", &"oko_cyklonu"],
 		{"title": "Sierp wiatru", "about": "Bardzo szybki, krótki pocisk", "kind": k.SHOT, "damage": 38.0, "cooldown": 0.4, "windup": 0.05, "reach": 6.5, "speed": 20.0, "radius": 0.45})
-	_add(&"perlosz", "Perłosz", "Pancerny krab o miękkim sercu. Przyciąga, topi i sam się łata.", [e.WATER], 2450.0, 5.8, 4.8,
+	_add(&"perlosz", "Perlok", "Pancerny krab o miękkim sercu. Przyciąga, topi i sam się łata.", [e.WATER], 2450.0, 5.8, 4.8,
 		[&"harpun_fali", &"gejzer", &"perlowa_luska", &"wielka_fala"],
 		{"title": "Bąbel", "about": "Duży, niezbyt szybki pocisk", "kind": k.SHOT, "damage": 50.0, "cooldown": 0.62, "windup": 0.1, "reach": 7.0, "speed": 16.0, "radius": 0.6})
-	_add(&"switka", "Świtka", "Ćma, która zjadła latarnię. Krucha, ale razi z bardzo daleka.", [e.LIGHT], 2080.0, 6.6, 7.0,
+	_add(&"switka", "Lumoth", "Ćma, która zjadła latarnię. Krucha, ale razi z bardzo daleka.", [e.LIGHT], 2080.0, 6.6, 7.0,
 		[&"promien_switu", &"odlamki_blasku", &"cieply_blask", &"tysiac_switow"],
 		{"title": "Pyłek światła", "about": "Bardzo daleki pocisk", "kind": k.SHOT, "damage": 40.0, "cooldown": 0.46, "windup": 0.07, "reach": 10.5, "speed": 19.0, "radius": 0.35})
-	_add(&"zgliszcz", "Zgliszcz", "Rogaty strażnik spalonego lasu. Włada ogniem i ciemnością.", [e.DARK, e.FIRE], 2480.0, 6.9, 2.2,
+	_add(&"zgliszcz", "Ashorn", "Rogaty strażnik spalonego lasu. Włada ogniem i ciemnością.", [e.DARK, e.FIRE], 2480.0, 6.9, 2.2,
 		[&"szpon_cienia", &"kolec_nocy", &"slup_zaru", &"zacmienie"],
 		{"title": "Rogi", "about": "Szybkie cięcie", "kind": k.SLASH, "damage": 76.0, "cooldown": 0.55, "windup": 0.08, "reach": 3.0, "spread": 100.0})

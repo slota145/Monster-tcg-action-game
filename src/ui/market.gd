@@ -42,7 +42,7 @@ func _ready() -> void:
 	var words := VBoxContainer.new()
 	words.add_theme_constant_override("separation", 0)
 	card.add_child(words)
-	words.add_child(UiTheme.title("Witaj, %s!" % Session.game.get("player", "wędrowcze"), 34))
+	words.add_child(UiTheme.title(Lang.t("Witaj, %s!") % Session.game.get("player", Lang.t("wędrowcze")), 34))
 	words.add_child(_purse)
 	words.add_child(_time)
 	var ways := HBoxContainer.new()
@@ -50,11 +50,11 @@ func _ready() -> void:
 	ways.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ways.size_flags_vertical = Control.SIZE_SHRINK_END
 	_front.add_child(ways)
-	var arena := UiTheme.button("Wejdź na arenę")
+	var arena := UiTheme.button(Lang.t("Wejdź na arenę"))
 	arena.custom_minimum_size = Vector2(280, 72)
 	arena.pressed.connect(func() -> void: open(ArenaWindow.new()))
 	ways.add_child(arena)
-	var trip := UiTheme.button("Wyrusz z latarnią", true)
+	var trip := UiTheme.button(Lang.t("Wyrusz z latarnią"), true)
 	trip.custom_minimum_size = Vector2(370, 80)
 	trip.add_theme_font_size_override("font_size", 32)
 	trip.pressed.connect(func() -> void:
@@ -72,7 +72,7 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	buttons.add_child(row)
-	for entry: Array in [["Zapisz", _on_save], ["Ustawienia", _on_settings], ["Do menu", _on_leave]]:
+	for entry: Array in [[Lang.t("Zapisz"), _on_save], [Lang.t("Ustawienia"), _on_settings], [Lang.t("Do menu"), _on_leave]]:
 		var b := UiTheme.button(entry[0])
 		b.pressed.connect(entry[1])
 		row.add_child(b)
@@ -90,12 +90,12 @@ func _place_people() -> void:
 		&"plotka": func() -> WindowPanel: return ErrandsWindow.new(),
 	}
 	for one: Array in PEOPLE:
-		_person([one[0]], [one[1]], one[2], one[3], windows[one[0]])
+		_person([one[0]], [one[1]], Lang.t(one[2]), Lang.t(one[3]), windows[one[0]])
 	var here: Array[StringName] = []
 	for one: Rivals.Rival in Rivals.open_ones(Session.game):
 		here.append(one.id)
 	here.shuffle()
-	_person(here.slice(0, 3), RIVALS_AT, "Rywale", "gwiazdki: %d / %d" % [Rivals.all_stars(Session.game), Rivals.all().size() * Rivals.STAGES], func() -> WindowPanel: return RivalsWindow.new())
+	_person(here.slice(0, 3), RIVALS_AT, Lang.t("Rywale"), Lang.t("gwiazdki: %d / %d") % [Rivals.all_stars(Session.game), Rivals.all().size() * Rivals.STAGES], func() -> WindowPanel: return RivalsWindow.new())
 
 
 ## People with one sign above them. The sign and the figures can both be tapped.
@@ -147,11 +147,11 @@ func _process(_delta: float) -> void:
 
 
 func _refresh() -> void:
-	_purse.text = "Iskierki: %d" % Trade.sparks(Session.game)
-	_cards.text = "Moje karty  (%d / %d)" % [Session.game.get("cards", []).size(), Cards.all().size()]
+	_purse.text = Lang.t("Iskierki: %d") % Trade.sparks(Session.game)
+	_cards.text = Lang.t("Moje karty  (%d / %d)") % [Session.game.get("cards", []).size(), Cards.all().size()]
 	var done := Errands.done_count(Session.game)
 	var plate := _signs.get_node("plotka") as Button
-	plate.text = "Ciotka Plotka\n%s" % ("nagroda czeka!" if done else "zlecenia")
+	plate.text = Lang.t("Ciotka Plotka\n%s") % (Lang.t("nagroda czeka!") if done else Lang.t("zlecenia"))
 	plate.add_theme_color_override("font_color", UiTheme.GOLD if done else UiTheme.TEXT)
 
 
@@ -163,7 +163,7 @@ func _fit() -> void:
 
 
 func _on_save() -> void:
-	_note.text = "Zapisane!" if Session.save() else "Zapis się nie udał"
+	_note.text = Lang.t("Zapisane!") if Session.save() else Lang.t("Zapis się nie udał")
 
 
 func _on_settings() -> void:
@@ -184,7 +184,7 @@ func open(window: WindowPanel) -> void:
 
 func _on_leave() -> void:
 	if not Session.leave():
-		_note.text = "Zapis się nie udał"
+		_note.text = Lang.t("Zapis się nie udał")
 
 
 func _notification(what: int) -> void:

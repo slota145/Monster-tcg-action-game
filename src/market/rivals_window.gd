@@ -11,7 +11,7 @@ var _stage := 0
 
 
 func _init() -> void:
-	super("Rywale", 1080.0)
+	super(Lang.t("Rywale"), 1080.0)
 	var sides := HBoxContainer.new()
 	sides.add_theme_constant_override("separation", 26)
 	body.add_child(sides)
@@ -31,7 +31,7 @@ func _init() -> void:
 		b.pressed.connect(choose.bind(one.id))
 		b.draw.connect(_draw_stars.bind(b, one.id))
 		_names.add_child(b)
-	var back := UiTheme.button("Wróć")
+	var back := UiTheme.button(Lang.t("Wróć"))
 	back.pressed.connect(close)
 	_names.add_child(back)
 	choose(_last)
@@ -78,7 +78,7 @@ func _fill() -> void:
 	top.add_child(words)
 	words.add_child(UiTheme.title(_who.title, 36))
 	var open := Rivals.is_open(Session.game, _who.id)
-	var says := UiTheme.label("„%s”" % (_who.says if open else "Najpierw pokonaj całą resztę choć raz. Ja poczekam. Mam herbatę."), 21, UiTheme.SOFT)
+	var says := UiTheme.label(Lang.t("„%s”") % (_who.says if open else Lang.t("Najpierw pokonaj całą resztę choć raz. Ja poczekam. Mam herbatę.")), 21, UiTheme.SOFT)
 	says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.add_child(says)
 	var row := HBoxContainer.new()
@@ -95,7 +95,7 @@ func _fill() -> void:
 	_right.add_child(stages)
 	var group := ButtonGroup.new()
 	for i: int in Rivals.STAGES:
-		var b := UiTheme.button(Rivals.STAGE_NAMES[i])
+		var b := UiTheme.button(Lang.t(Rivals.STAGE_NAMES[i]))
 		b.toggle_mode = true
 		b.button_group = group
 		b.button_pressed = i == _stage
@@ -108,10 +108,10 @@ func _fill() -> void:
 		stages.add_child(b)
 	var fresh := _stage == Rivals.stars(Session.game, _who.id)
 	var pay := Trade.WIN[Rivals.ai_level(_who.id, _stage)] + (Rivals.STAR_PAY[_stage] if fresh else 0)
-	var prize := UiTheme.label("Za wygraną: karta do wyboru i %d iskierek%s" % [pay, ", w tym za nową gwiazdkę" if fresh else ""], 20, UiTheme.GOLD)
+	var prize := UiTheme.label(Lang.t("Za wygraną: karta do wyboru i %d iskierek%s") % [pay, Lang.t(", w tym za nową gwiazdkę") if fresh else ""], 20, UiTheme.GOLD)
 	prize.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_right.add_child(prize)
-	var go := UiTheme.button("Wyzywam!", true)
+	var go := UiTheme.button(Lang.t("Wyzywam!"), true)
 	go.disabled = not open
 	go.pressed.connect(fight)
 	_right.add_child(go)

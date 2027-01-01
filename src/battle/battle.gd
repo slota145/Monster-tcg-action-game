@@ -69,7 +69,7 @@ func _ready() -> void:
 	view.appear(me)
 	view.appear(foe)
 	UiSound.play("shield")
-	_banner.text = "%s  kontra  %s" % [me.hero.title, foe.hero.title]
+	_banner.text = Lang.t("%s  kontra  %s") % [me.hero.title, foe.hero.title]
 
 
 func _fit() -> void:
@@ -84,7 +84,7 @@ func _process(delta: float) -> void:
 	if _lead_in > 0.0:
 		_lead_in -= delta
 		if _lead_in <= 0.0:
-			_say("WALCZ!", 0.8)
+			_say(Lang.t("WALCZ!"), 0.8)
 			UiSound.play("ultimate")
 			hud.active = true
 	var pace := _feel.pace(delta) if view.picture <= 0.0 else 1.0
@@ -190,7 +190,7 @@ func _news() -> void:
 func _tell_result() -> void:
 	_told = true
 	view.end_finale()
-	_say("REMIS" if sim.winner < 0 else ("ZWYCIĘSTWO!" if sim.winner == me.team else "PORAŻKA"), 1.7)
+	_say(Lang.t("REMIS") if sim.winner < 0 else (Lang.t("ZWYCIĘSTWO!") if sim.winner == me.team else Lang.t("PORAŻKA")), 1.7)
 	UiSound.play("win" if sim.winner == me.team else "lose")
 
 
@@ -315,15 +315,15 @@ func pause() -> void:
 		return
 	hud.release_all()
 	_mouse_fire = false
-	var window := WindowPanel.new("Pauza", 520.0)
-	window.add_back("Walczę dalej").theme_type_variation = "Gold"
+	var window := WindowPanel.new(Lang.t("Pauza"), 520.0)
+	window.add_back(Lang.t("Walczę dalej")).theme_type_variation = "Gold"
 	if in_match():
-		_add(window, "Poddaję rundę", func() -> void: _to_match(1))
+		_add(window, Lang.t("Poddaję rundę"), func() -> void: _to_match(1))
 	elif in_trip():
-		_add(window, "Poddaję się", func() -> void: _to_trip(1))
+		_add(window, Lang.t("Poddaję się"), func() -> void: _to_trip(1))
 	else:
-		_add(window, "Od nowa", again)
-		_add(window, "Poddaję się", leave)
+		_add(window, Lang.t("Od nowa"), again)
+		_add(window, Lang.t("Poddaję się"), leave)
 	_open(window)
 
 
@@ -334,14 +334,14 @@ func _finish() -> void:
 		var key := "wins" if won else ("losses" if sim.winner >= 0 else "draws")
 		Session.game[key] = int(Session.game.get(key, 0)) + 1
 		Session.save()
-	var window := WindowPanel.new("Remis" if sim.winner < 0 else ("Zwycięstwo!" if won else "Porażka"), 560.0)
-	var words := "Walka trwała %d s. Zostało Ci %d%% zdrowia." % [roundi(sim.time), ceili(me.part() * 100.0)]
+	var window := WindowPanel.new(Lang.t("Remis") if sim.winner < 0 else (Lang.t("Zwycięstwo!") if won else Lang.t("Porażka")), 560.0)
+	var words := Lang.t("Walka trwała %d s. Zostało Ci %d%% zdrowia.") % [roundi(sim.time), ceili(me.part() * 100.0)]
 	window.body.add_child(UiTheme.label(words, 22, UiTheme.SOFT))
 	if in_match() or in_trip():
-		_add(window, "Dalej", leave).theme_type_variation = "Gold"
+		_add(window, Lang.t("Dalej"), leave).theme_type_variation = "Gold"
 	else:
-		_add(window, "Jeszcze raz", again).theme_type_variation = "Gold"
-		_add(window, "Wróć na targ", leave)
+		_add(window, Lang.t("Jeszcze raz"), again).theme_type_variation = "Gold"
+		_add(window, Lang.t("Wróć na targ"), leave)
 	_open(window)
 
 

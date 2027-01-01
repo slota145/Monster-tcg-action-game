@@ -314,11 +314,11 @@ func handle(event: Dictionary) -> void:
 			node.position.y = -2.6
 			create_tween().tween_property(node, "position:y", 0.0, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 		"gift":
-			_number(sim.fighters[event["who"]], event["text"], 50, Color("#ffe39a"), Lane.WORDS)
+			_number(sim.fighters[event["who"]], Lang.t(event["text"]), 50, Color("#ffe39a"), Lane.WORDS)
 			_gift(bodies[event["who"]], event["text"])
 		"again":
 			if event["who"] == me.id:
-				_number(me, "Jeszcze raz!", 50, Elements.COLORS[AIR], Lane.WORDS)
+				_number(me, Lang.t("Jeszcze raz!"), 50, Elements.COLORS[AIR], Lane.WORDS)
 		"seep":
 			_gather(event, "-", Elements.COLORS[(event["skill"] as Skill).element].lightened(0.2))
 		"warm":
@@ -511,7 +511,7 @@ func _hurt(event: Dictionary) -> void:
 				_trail(body, DUST, 0.3, 1.1, Bits.Kind.DUST, 16)
 	var factor: float = event["factor"]
 	if event["shield"]:
-		_number(o, "BLOK", 50, Color.WHITE, Lane.WORDS)
+		_number(o, Lang.t("BLOK"), 50, Color.WHITE, Lane.WORDS)
 		return
 	# quick hits add up in one number, instead of a pile of them
 	var last: Dictionary = _hits.get(o.id, {})

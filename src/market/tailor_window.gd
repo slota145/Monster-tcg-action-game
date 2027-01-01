@@ -3,16 +3,16 @@ extends WindowPanel
 ## Master Igiełka: coats and flames of the lantern. Only looks, no power.
 
 var _purse := UiTheme.label("", 24, UiTheme.GOLD)
-var _about := UiTheme.label("„Światło światłem, ale ten płaszcz... No, zobaczmy.”", 20, UiTheme.SOFT)
+var _about := UiTheme.label(Lang.t("„Światło światłem, ale ten płaszcz... No, zobaczmy.”"), 20, UiTheme.SOFT)
 var _picture := TextureRect.new()
-var _buy := UiTheme.button("Tak wyglądasz teraz", true)
+var _buy := UiTheme.button(Lang.t("Tak wyglądasz teraz"), true)
 var _swatches: Array[Button] = []
 var _coat: StringName
 var _flame: StringName
 
 
 func _init() -> void:
-	super("Pracownia Mistrza Igiełki", 900.0)
+	super(Lang.t("Pracownia Mistrza Igiełki"), 900.0)
 	_coat = StringName(str(Session.game["coat"]))
 	_flame = StringName(str(Session.game["flame"]))
 	body.add_child(_purse)
@@ -27,7 +27,7 @@ func _init() -> void:
 	lists.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sides.add_child(lists)
 	for coats: bool in [true, false]:
-		lists.add_child(UiTheme.label("Płaszcz" if coats else "Płomień latarni", 22, UiTheme.SOFT))
+		lists.add_child(UiTheme.label(Lang.t("Płaszcz") if coats else Lang.t("Płomień latarni"), 22, UiTheme.SOFT))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		lists.add_child(row)
@@ -83,12 +83,12 @@ func cost() -> int:
 
 
 func _show() -> void:
-	_purse.text = "Masz iskierek: %d" % Trade.sparks(Session.game)
+	_purse.text = Lang.t("Masz iskierek: %d") % Trade.sparks(Session.game)
 	_picture.texture = HeroPortrait.get_keeper(Trade.look(_coat).color, Trade.look(_flame).color)
 	var same := String(_coat) == str(Session.game["coat"]) and String(_flame) == str(Session.game["flame"])
 	var short := cost() - Trade.sparks(Session.game)
 	_buy.disabled = same or short > 0
-	_buy.text = "Tak wyglądasz teraz" if same else ("Brakuje iskierek: %d" % short if short > 0 else ("Biorę za %d" % cost() if cost() else "Zakładam"))
+	_buy.text = Lang.t("Tak wyglądasz teraz") if same else (Lang.t("Brakuje iskierek: %d") % short if short > 0 else (Lang.t("Biorę za %d") % cost() if cost() else Lang.t("Zakładam")))
 	for b: Button in _swatches:
 		b.queue_redraw()
 
@@ -101,5 +101,5 @@ func buy() -> void:
 	Trade.wear(Session.game, _flame)
 	Session.save()
 	UiSound.play("coins" if paid else "swing")
-	_about.text = "„Leży jak ulał. Wiem, bo sam lałem.”"
+	_about.text = Lang.t("„Leży jak ulał. Wiem, bo sam lałem.”")
 	_show()

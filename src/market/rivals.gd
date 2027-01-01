@@ -13,11 +13,15 @@ const CHAMPION: StringName = &"oktawia"
 class Rival:
 	extends RefCounted
 	var id: StringName
-	var title: String
-	var says: String
+	var title: String:
+		get: return Lang.t(title)
+	var says: String:
+		get: return Lang.t(says)
 	## After the match: when they won, and when they lost.
-	var wins: String
-	var loses: String
+	var wins: String:
+		get: return Lang.t(wins)
+	var loses: String:
+		get: return Lang.t(loses)
 	var team: Array[StringName] = []
 	func _init(name_id: StringName, name_text: String, heroes: Array[StringName], before: String, won: String, lost: String) -> void:
 		id = name_id

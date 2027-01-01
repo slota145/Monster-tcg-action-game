@@ -5,12 +5,12 @@ extends WindowPanel
 var _purse := UiTheme.label("", 24, UiTheme.GOLD)
 var _row := HBoxContainer.new()
 var _about := UiTheme.label("", 20, UiTheme.SOFT)
-var _buy := UiTheme.button("Wybierz kartę", true)
+var _buy := UiTheme.button(Lang.t("Wybierz kartę"), true)
 var _picked: StringName
 
 
 func _init() -> void:
-	super("Stragan Feli", 860.0)
+	super(Lang.t("Stragan Feli"), 860.0)
 	body.add_child(_purse)
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_row.add_theme_constant_override("separation", 30)
@@ -21,12 +21,12 @@ func _init() -> void:
 	_buy.pressed.connect(buy)
 	body.add_child(_buy)
 	add_back()
-	_fill("„Świeże, prosto z wora! Nowy towar mam po każdej wyprawie i po każdym meczu.”")
+	_fill(Lang.t("„Świeże, prosto z wora! Nowy towar mam po każdej wyprawie i po każdym meczu.”"))
 
 
 func _fill(words: String) -> void:
 	_picked = &""
-	_purse.text = "Masz iskierek: %d" % Trade.sparks(Session.game)
+	_purse.text = Lang.t("Masz iskierek: %d") % Trade.sparks(Session.game)
 	_about.text = words
 	for old: Node in _row.get_children():
 		_row.remove_child(old)
@@ -42,11 +42,11 @@ func _fill(words: String) -> void:
 		box.add_child(cost)
 		_row.add_child(box)
 	_buy.disabled = true
-	_buy.text = "Wybierz kartę"
+	_buy.text = Lang.t("Wybierz kartę")
 	_buy.visible = not goods.is_empty()
 	if goods.is_empty():
 		var left := Collection.missing(Session.game, [Cards.Type.SKILL, Cards.Type.ULTIMATE, Cards.Type.WEAPON])
-		_about.text = "„Wszystko wyprzedane! Zajrzyj po wyprawie albo po meczu.”" if not left.is_empty() else "„Masz już wszystko, co miałam. Powinnam Ci dać etat!”"
+		_about.text = Lang.t("„Wszystko wyprzedane! Zajrzyj po wyprawie albo po meczu.”") if not left.is_empty() else Lang.t("„Masz już wszystko, co miałam. Powinnam Ci dać etat!”")
 
 
 func pick(id: StringName) -> void:
@@ -56,7 +56,7 @@ func pick(id: StringName) -> void:
 	_about.text = Cards.details(Cards.get_card(id))
 	var short := Trade.price(id) - Trade.sparks(Session.game)
 	_buy.disabled = short > 0
-	_buy.text = "Kupuję za %d" % Trade.price(id) if short <= 0 else "Brakuje iskierek: %d" % short
+	_buy.text = Lang.t("Kupuję za %d") % Trade.price(id) if short <= 0 else Lang.t("Brakuje iskierek: %d") % short
 
 
 func buy() -> void:
@@ -64,4 +64,4 @@ func buy() -> void:
 		var title := Cards.get_card(_picked).title
 		Session.save()
 		UiSound.play("coins")
-		_fill("„%s! Dobry wybór. Załóż ją w „Moich kartach”.”" % title)
+		_fill(Lang.t("„%s! Dobry wybór. Załóż ją w „Moich kartach”.”") % title)

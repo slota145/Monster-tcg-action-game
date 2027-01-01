@@ -13,6 +13,10 @@
   Plan bohaterów (pasywki, kombinacje żywiołów, rzadkości): `docs/BOHATEROWIE.md`.
 - To oryginalna gra. Nie kopiujemy nazw, postaci, wyglądu kart ani muzyki z cudzych gier i seriali.
 - Statyczne typowanie wszędzie (`for x: int in ...`); teksty w grze po polsku, komentarze w kodzie po angielsku.
+- Każdy tekst dla gracza przechodzi przez `Lang.t("...")` i ma tłumaczenie w `lang/en.po` (pilnuje `tests/test_lang.gd`).
+  Tytuły i opisy kart, bohaterów, aren i rywali tłumaczą się same. Podgląd po angielsku: `GAME_LANG=en tools/screenshot.sh ...`.
+- Imiona bohaterów i nazwy ras są międzynarodowe (Ignik, Boldrum, Squalia, Perlok, Lumoth, Ashorn) i nie tłumaczymy ich.
+  Identyfikatory zostały stare (`iskrak`, `glazomir`, `szkwalia`, `perlosz`, `switka`, `zgliszcz`), bo są w zapisach gry.
 - Testy: `tests/run_tests.sh`. Zrzuty: `tools/screenshot.sh [folder] [WxH] [ekran]`. Budowanie: `tools/build.sh`.
 - Modele powstają ze skryptów `tools/blender/`, muzyka i dźwięki okien z `tools/make_sounds.py`,
   ciosy, czary i głosy z `tools/take_sounds.py` (nagrania z PixelLab w `art/dzwieki/`), ikona z `tools/make_icon.py`.

@@ -14,8 +14,10 @@ class Card:
 	var id: StringName
 	var type: Type
 	var rarity: Rarity
-	var title: String
-	var about: String
+	var title: String:
+		get: return Lang.t(title)
+	var about: String:
+		get: return Lang.t(about)
 	var elements: Array[Elements.Kind] = []
 	## Skills and ultimates.
 	var skill: Skill
@@ -55,44 +57,44 @@ static func fits(card: Card, hero: StringName) -> bool:
 static func details(card: Card, level := 1) -> String:
 	if card.type == Type.HERO:
 		var hero := Heroes.get_hero(card.id)
-		return "%s\nZdrowie %d   •   Szybkość %.1f   •   Atak: %s (%d)" % [card.about, roundi(hero.health * (1.0 + Heroes.LEVEL_HEALTH * (level - 1))), hero.speed,
+		return Lang.t("%s\nZdrowie %d   •   Szybkość %.1f   •   Atak: %s (%d)") % [card.about, roundi(hero.health * (1.0 + Heroes.LEVEL_HEALTH * (level - 1))), hero.speed,
 			hero.skills[0].title, roundi(hero.skills[0].damage * (1.0 + Heroes.LEVEL_POWER * (level - 1)))]
 	if card.type == Type.WEAPON:
 		return card.about
 	var s := card.skill
 	var facts: Array[String] = []
 	if s.kind == Skill.Kind.SHIELD:
-		facts.append("Tarcza %d" % roundi(s.damage))
+		facts.append(Lang.t("Tarcza %d") % roundi(s.damage))
 	elif s.damage > 0.0:
 		var times := s.count if s.kind in [Skill.Kind.SHOT, Skill.Kind.RAIN] and s.count > 1 else (2 if s.trick == Skill.Trick.REPEAT else 1)
 		if s.kind == Skill.Kind.STORM:
 			times = roundi(s.lasts / BattleSim.TICK)
-		facts.append("Obrażenia %s%d%s" % ["co chwilę " if s.trick == Skill.Trick.TWISTER else "", roundi(s.damage), " × %d" % times if times > 1 else ""])
+		facts.append(Lang.t("Obrażenia %s%d%s") % [Lang.t("co chwilę ") if s.trick == Skill.Trick.TWISTER else "", roundi(s.damage), " × %d" % times if times > 1 else ""])
 	if s.extra > 0.0:
-		facts.append("%s %d" % [EXTRA_NAMES.get(s.trick, "Potem"), roundi(s.extra)])
+		facts.append("%s %d" % [Lang.t(EXTRA_NAMES.get(s.trick, "Potem")), roundi(s.extra)])
 	if s.pool_damage > 0.0:
-		facts.append("%s pali %d/s przez %s s" % ["Ogień" if s.pool_hole > 0.0 or not s.ultimate else "Lawa", roundi(s.pool_damage), _seconds(s.pool)])
+		facts.append(Lang.t("%s pali %d/s przez %s s") % [Lang.t("Ogień") if s.pool_hole > 0.0 or not s.ultimate else Lang.t("Lawa"), roundi(s.pool_damage), _seconds(s.pool)])
 	if s.pool_heal > 0.0:
-		facts.append("Krąg leczy %d/s przez %s s" % [roundi(s.pool_heal), _seconds(s.pool)])
+		facts.append(Lang.t("Krąg leczy %d/s przez %s s") % [roundi(s.pool_heal), _seconds(s.pool)])
 	if s.element == Elements.Kind.WATER and s.pool > 0.0:
-		facts.append("Woda na ziemi %s s" % _seconds(s.pool))
+		facts.append(Lang.t("Woda na ziemi %s s") % _seconds(s.pool))
 	if s.rocks_for > 0.0:
-		facts.append("Skały stoją %s s" % _seconds(s.rocks_for))
+		facts.append(Lang.t("Skały stoją %s s") % _seconds(s.rocks_for))
 	if s.heal > 0.0:
-		facts.append("Leczy %d" % roundi(s.heal))
+		facts.append(Lang.t("Leczy %d") % roundi(s.heal))
 	if s.drain > 0.0:
-		facts.append("Oddaje Ci %d%% obrażeń" % roundi(s.drain * 100.0))
+		facts.append(Lang.t("Oddaje Ci %d%% obrażeń") % roundi(s.drain * 100.0))
 	if s.stun > 0.0:
-		facts.append("Ogłusza %s s" % _seconds(s.stun))
+		facts.append(Lang.t("Ogłusza %s s") % _seconds(s.stun))
 	if s.slow > 0.0:
-		facts.append("Spowalnia %s s" % _seconds(s.slow))
+		facts.append(Lang.t("Spowalnia %s s") % _seconds(s.slow))
 	if not s.ultimate:
-		facts.append("Odnowienie %d s" % roundi(s.cooldown))
+		facts.append(Lang.t("Odnowienie %d s") % roundi(s.cooldown))
 	return "%s\n%s" % [card.about, "   •   ".join(facts)]
 
 
 static func _seconds(seconds: float) -> String:
-	return ("%.1f" % seconds).trim_suffix(".0").replace(".", ",")
+	return Lang.number(seconds)
 
 
 static func _add(id: StringName, type: Type, rarity: Rarity, elements: Array[Elements.Kind], title: String, about: String) -> Card:
@@ -127,7 +129,7 @@ static func _fill() -> void:
 	for id: StringName in Heroes.IDS:
 		var hero := Heroes.get_hero(id)
 		var rarity := Rarity.EPIC if hero.elements.size() > 1 else Rarity.RARE
-		_add(id, Type.HERO, rarity, hero.elements, hero.title, hero.about)
+		_add(id, Type.HERO, rarity, hero.elements, hero.title_key, hero.about_key)
 	_skills()
 
 

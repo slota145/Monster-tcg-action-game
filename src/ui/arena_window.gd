@@ -10,10 +10,10 @@ static var _trainee := 0
 
 
 func _init() -> void:
-	super("Arena", 860.0)
-	_choice("Poziom", ["Łatwy", "Normalny", "Trudny"], _level, func(i: int) -> void: _level = i)
-	body.add_child(UiTheme.label("Szybki mecz z kimś przypadkowym: 3 bohaterów, do dwóch wygranych rund.", 22, UiTheme.SOFT))
-	var fight := UiTheme.button("Graj mecz", true)
+	super(Lang.t("Arena"), 860.0)
+	_choice(Lang.t("Poziom"), [Lang.t("Łatwy"), Lang.t("Normalny"), Lang.t("Trudny")], _level, func(i: int) -> void: _level = i)
+	body.add_child(UiTheme.label(Lang.t("Szybki mecz z kimś przypadkowym: 3 bohaterów, do dwóch wygranych rund."), 22, UiTheme.SOFT))
+	var fight := UiTheme.button(Lang.t("Graj mecz"), true)
 	fight.add_theme_font_size_override("font_size", 30)
 	fight.pressed.connect(start_match)
 	body.add_child(fight)
@@ -23,8 +23,8 @@ func _init() -> void:
 	var names: Array[String] = []
 	for id: StringName in Collection.team(Session.game):
 		names.append(Heroes.get_hero(id).title)
-	_choice("Trening", names, _trainee, func(i: int) -> void: _trainee = i)
-	var train := UiTheme.button("Jedna walka na próbę")
+	_choice(Lang.t("Trening"), names, _trainee, func(i: int) -> void: _trainee = i)
+	var train := UiTheme.button(Lang.t("Jedna walka na próbę"))
 	train.pressed.connect(start_training)
 	body.add_child(train)
 	add_back()

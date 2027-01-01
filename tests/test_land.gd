@@ -171,21 +171,21 @@ func _creatures() -> void:
 	sim = _alone(&"perlosz")
 	_place(sim, Vector2(-7, 0))
 	sim.light(true)
-	check(not _go(sim, 3.0) and sim.creatures[0].mood == LandSim.Mood.HIDE, "perłosz: long light shuts the shell")
+	check(not _go(sim, 3.0) and sim.creatures[0].mood == LandSim.Mood.HIDE, "perlok: long light shuts the shell")
 	sim = _alone(&"perlosz")
 	_place(sim, Vector2(-7, 0))
 	var blink := func() -> void:
 		var c := sim.creatures[0]
 		sim.light(c.alert < 0.75 if sim.light_on else c.alert < 0.1)
-	check(_go(sim, 16.0, blink), "perłosz: short flashes add up")
+	check(_go(sim, 16.0, blink), "perlok: short flashes add up")
 
 	sim = _alone(&"switka")
 	_place(sim, Vector2(0, -14))
 	sim.light(true)
-	check(_go(sim, 15.0), "świtka comes to the light and is caught by turning it")
+	check(_go(sim, 15.0), "lumoth comes to the light and is caught by turning it")
 	sim = _alone(&"switka")
 	_place(sim, Vector2(0, -14))
-	check(not _go(sim, 15.0) and sim.at.distance_to(sim.creatures[0].at) > 6.0, "świtka: no light, no visit")
+	check(not _go(sim, 15.0) and sim.at.distance_to(sim.creatures[0].at) > 6.0, "lumoth: no light, no visit")
 
 	sim = _alone(&"zgliszcz")
 	_place(sim, Vector2(3.5, 0))

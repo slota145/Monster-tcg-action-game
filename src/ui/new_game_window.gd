@@ -10,9 +10,9 @@ var _note := UiTheme.label("", 20, UiTheme.RED)
 
 
 func _init() -> void:
-	super("Nowa gra")
-	body.add_child(UiTheme.label("Jak mają Cię wołać na targu?", 24, UiTheme.SOFT))
-	_name.placeholder_text = "Twoje imię"
+	super(Lang.t("Nowa gra"))
+	body.add_child(UiTheme.label(Lang.t("Jak mają Cię wołać na targu?"), 24, UiTheme.SOFT))
+	_name.placeholder_text = Lang.t("Twoje imię")
 	_name.max_length = LONGEST
 	_name.custom_minimum_size.y = UiTheme.TOUCH
 	_name.add_theme_font_size_override("font_size", 28)
@@ -21,7 +21,7 @@ func _init() -> void:
 	body.add_child(_name)
 	_note.visible = false
 	body.add_child(_note)
-	_start = UiTheme.button("Wejdź na grzbiet olbrzyma", true)
+	_start = UiTheme.button(Lang.t("Wejdź na grzbiet olbrzyma"), true)
 	_start.pressed.connect(start)
 	body.add_child(_start)
 	add_back()
@@ -40,7 +40,7 @@ func start() -> void:
 	if Session.start_new(player):
 		Session.enter_market()
 	else:
-		_note.text = "Nie udało się zapisać gry. Sprawdź wolne miejsce na urządzeniu."
+		_note.text = Lang.t("Nie udało się zapisać gry. Sprawdź wolne miejsce na urządzeniu.")
 		_note.visible = true
 
 

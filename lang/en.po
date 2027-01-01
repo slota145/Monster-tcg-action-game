@@ -1,0 +1,1192 @@
+# English texts of the game. msgid = the Polish text in the code, msgstr = what the player sees.
+# Keep %d, %s and \n as they are. tests/test_lang.gd finds what is missing.
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# Menu
+msgid "Echa Kolosa"
+msgstr "Colossus Echoes"
+
+msgid "Złap echo. Stań się legendą."
+msgstr "Catch an echo. Become a legend."
+
+msgid "Kontynuuj"
+msgstr "Continue"
+
+msgid "Kontynuuj: %s"
+msgstr "Continue: %s"
+
+msgid "Nowa gra"
+msgstr "New game"
+
+msgid "Wczytaj grę"
+msgstr "Load game"
+
+msgid "Ustawienia"
+msgstr "Settings"
+
+msgid "Wyjdź"
+msgstr "Quit"
+
+msgid "Pobieranie: %d%%"
+msgstr "Downloading: %d%%"
+
+msgid "Wersja %s"
+msgstr "Version %s"
+
+msgid ", kompilacja %d"
+msgstr ", build %d"
+
+msgid "Szukam aktualizacji…"
+msgstr "Looking for updates…"
+
+msgid "Masz najnowszą wersję"
+msgstr "You have the latest version"
+
+msgid "Sprawdź ponownie"
+msgstr "Check again"
+
+msgid "Nowa kompilacja %d (%.1f MB)"
+msgstr "New build %d (%.1f MB)"
+
+msgid "Poprzednia aktualizacja nie ruszyła, więc ją wycofałem.\n"
+msgstr "The last update did not start, so it was rolled back.\n"
+
+msgid "Aktualizuj"
+msgstr "Update"
+
+msgid "Aktualizacja pobrana!"
+msgstr "Update downloaded!"
+
+msgid "Pobrana! Zamknij grę i włącz ją jeszcze raz."
+msgstr "Downloaded! Close the game and start it again."
+
+msgid "Uruchom ponownie"
+msgstr "Restart"
+
+msgid "Zamknij grę"
+msgstr "Close the game"
+
+msgid "Ta wersja wymaga pobrania całej gry"
+msgstr "This version needs a full download"
+
+msgid "Pobierz pełną wersję"
+msgstr "Get the full version"
+
+msgid "Aktualizacja się nie udała"
+msgstr "The update failed"
+
+msgid "Spróbuj ponownie"
+msgstr "Try again"
+
+msgid "Jak mają Cię wołać na targu?"
+msgstr "What should the market call you?"
+
+msgid "Twoje imię"
+msgstr "Your name"
+
+msgid "Wejdź na grzbiet olbrzyma"
+msgstr "Climb onto the giant's back"
+
+msgid "Nie udało się zapisać gry. Sprawdź wolne miejsce na urządzeniu."
+msgstr "The game could not be saved. Check the free space on your device."
+
+msgid "Pusto tu. Olbrzym czeka na pierwszego gościa!"
+msgstr "Nobody here yet. The giant is waiting for its first guest!"
+
+msgid "Uszkodzony zapis"
+msgstr "Damaged save"
+
+msgid "Nie da się go odczytać"
+msgstr "It cannot be read"
+
+msgid "Graj"
+msgstr "Play"
+
+msgid "Tego zapisu nie da się wczytać."
+msgstr "This save cannot be loaded."
+
+msgid "Usuń"
+msgstr "Delete"
+
+msgid "Na pewno?"
+msgstr "Are you sure?"
+
+msgid "%d min gry"
+msgstr "%d min played"
+
+msgid "%d godz. %d min gry"
+msgstr "%d h %d min played"
+
+msgid "Głośność ogólna"
+msgstr "Master volume"
+
+msgid "Muzyka"
+msgstr "Music"
+
+msgid "Efekty"
+msgstr "Effects"
+
+msgid "Jakość grafiki"
+msgstr "Graphics"
+
+msgid "Niska"
+msgstr "Low"
+
+msgid "Średnia"
+msgstr "Medium"
+
+msgid "Wysoka"
+msgstr "High"
+
+msgid "Pełny ekran"
+msgstr "Full screen"
+
+msgid "Włączony"
+msgstr "On"
+
+msgid "Wyłączony"
+msgstr "Off"
+
+msgid "Wibracje"
+msgstr "Vibration"
+
+msgid "Włączone"
+msgstr "On"
+
+msgid "Wyłączone"
+msgstr "Off"
+
+msgid "Gotowe"
+msgstr "Done"
+
+msgid "Wróć"
+msgstr "Back"
+
+# Arena
+msgid "Arena"
+msgstr "Arena"
+
+msgid "Poziom"
+msgstr "Level"
+
+msgid "Łatwy"
+msgstr "Easy"
+
+msgid "Normalny"
+msgstr "Normal"
+
+msgid "Trudny"
+msgstr "Hard"
+
+msgid "Szybki mecz z kimś przypadkowym: 3 bohaterów, do dwóch wygranych rund."
+msgstr "A quick match against someone random: 3 heroes, first to win two rounds."
+
+msgid "Graj mecz"
+msgstr "Play a match"
+
+msgid "Trening"
+msgstr "Training"
+
+msgid "Jedna walka na próbę"
+msgstr "One practice fight"
+
+# Market
+msgid "Witaj, %s!"
+msgstr "Welcome, %s!"
+
+msgid "wędrowcze"
+msgstr "traveler"
+
+msgid "Wejdź na arenę"
+msgstr "Enter the arena"
+
+msgid "Wyrusz z latarnią"
+msgstr "Take the lantern out"
+
+msgid "Zapisz"
+msgstr "Save"
+
+msgid "Do menu"
+msgstr "To menu"
+
+msgid "Zapisane!"
+msgstr "Saved!"
+
+msgid "Zapis się nie udał"
+msgstr "Saving failed"
+
+msgid "Moje karty  (%d / %d)"
+msgstr "My cards  (%d / %d)"
+
+msgid "Iskierki: %d"
+msgstr "Sparks: %d"
+
+msgid "Rywale"
+msgstr "Rivals"
+
+msgid "gwiazdki: %d / %d"
+msgstr "stars: %d / %d"
+
+msgid "Fela"
+msgstr "Fela"
+
+msgid "karty"
+msgstr "cards"
+
+msgid "kart"
+msgstr "cards"
+
+msgid "Mistrz Igiełka"
+msgstr "Master Needle"
+
+msgid "stroje i płomienie"
+msgstr "coats and flames"
+
+msgid "Ciotka Plotka"
+msgstr "Auntie Gossip"
+
+msgid "Ciotka Plotka\n%s"
+msgstr "Auntie Gossip\n%s"
+
+msgid "nagroda czeka!"
+msgstr "a reward awaits!"
+
+msgid "zlecenia"
+msgstr "errands"
+
+msgid "Masz iskierek: %d"
+msgstr "Your sparks: %d"
+
+msgid "Brakuje iskierek: %d"
+msgstr "Sparks missing: %d"
+
+msgid "Stragan Feli"
+msgstr "Fela's stall"
+
+msgid "Wybierz kartę"
+msgstr "Choose a card"
+
+msgid "Kupuję za %d"
+msgstr "Buy for %d"
+
+msgid "„Świeże, prosto z wora! Nowy towar mam po każdej wyprawie i po każdym meczu.”"
+msgstr "“Fresh, straight from the sack! I get new goods after every trip and every match.”"
+
+msgid "„Wszystko wyprzedane! Zajrzyj po wyprawie albo po meczu.”"
+msgstr "“All sold out! Come back after a trip or a match.”"
+
+msgid "„Masz już wszystko, co miałam. Powinnam Ci dać etat!”"
+msgstr "“You own everything I ever had. I should give you a job!”"
+
+msgid "„%s! Dobry wybór. Załóż ją w „Moich kartach”.”"
+msgstr "“%s! Good choice. Put it on in My cards.”"
+
+msgid "Pracownia Mistrza Igiełki"
+msgstr "Master Needle's workshop"
+
+msgid "„Światło światłem, ale ten płaszcz... No, zobaczmy.”"
+msgstr "“The light is fine, but that coat... Well, let's see.”"
+
+msgid "Tak wyglądasz teraz"
+msgstr "This is you now"
+
+msgid "Płaszcz"
+msgstr "Coat"
+
+msgid "Płomień latarni"
+msgstr "Lantern flame"
+
+msgid "Biorę za %d"
+msgstr "Take it for %d"
+
+msgid "Zakładam"
+msgstr "Put it on"
+
+msgid "„Leży jak ulał. Wiem, bo sam lałem.”"
+msgstr "“Fits like a glove. And I don't even make gloves.”"
+
+msgid "Śliwkowy"
+msgstr "Plum"
+
+msgid "Nocny granat"
+msgstr "Midnight blue"
+
+msgid "Leśny mech"
+msgstr "Forest moss"
+
+msgid "Rdzawy lis"
+msgstr "Rusty fox"
+
+msgid "Pierwszy śnieg"
+msgstr "First snow"
+
+msgid "Złoty sznyt"
+msgstr "Golden cut"
+
+msgid "Bursztyn"
+msgstr "Amber"
+
+msgid "Lodowy błękit"
+msgstr "Icy blue"
+
+msgid "Świetlik"
+msgstr "Firefly"
+
+msgid "Różany"
+msgstr "Rose"
+
+msgid "Wróżebny fiolet"
+msgstr "Fortune teller's violet"
+
+msgid "Światło gwiazd"
+msgstr "Starlight"
+
+msgid "Zlecenia ciotki Plotki"
+msgstr "Auntie Gossip's errands"
+
+msgid "„Nikomu nie mów, ale podobno potrzebna jest pomoc. Nikomu się nie spieszy.”"
+msgstr "“Don't tell anyone, but I hear some help is needed. Nobody is in a hurry.”"
+
+msgid "Odbierz %d"
+msgstr "Collect %d"
+
+msgid "Zamień"
+msgstr "Swap"
+
+msgid "za %d"
+msgstr "for %d"
+
+msgid "Zeskanuj %d istoty"
+msgstr "Scan %d creatures"
+
+msgid "Zeskanuj konkretną istotę: %s"
+msgstr "Scan this very creature: %s"
+
+msgid "Złap w dolinie echo umiejętności"
+msgstr "Catch the echo of a skill in the valley"
+
+msgid "Wygraj mecz z kimkolwiek"
+msgstr "Win a match against anyone"
+
+msgid "Wygraj %d rundy meczu bohaterem żywiołu: %s"
+msgstr "Win %d match rounds with a hero of this element: %s"
+
+msgid "Zagraj cały mecz, nieważne z jakim wynikiem. Czeka: %s"
+msgstr "Play a whole match, win or lose. Waiting for you: %s"
+
+# Rivals
+msgid "Rozgrzewka"
+msgstr "Warm-up"
+
+msgid "Pojedynek"
+msgstr "Duel"
+
+msgid "Na serio"
+msgstr "For real"
+
+msgid "Mistrzowsko"
+msgstr "Masterful"
+
+msgid "Wyzywam!"
+msgstr "I challenge you!"
+
+msgid "„%s”"
+msgstr "“%s”"
+
+msgid "Najpierw pokonaj całą resztę choć raz. Ja poczekam. Mam herbatę."
+msgstr "Beat all the others at least once first. I'll wait. I have tea."
+
+msgid "Za wygraną: karta do wyboru i %d iskierek%s"
+msgstr "For a win: a card of your choice and %d sparks%s"
+
+msgid ", w tym za nową gwiazdkę"
+msgstr ", new star included"
+
+msgid "Kapitan Szprot"
+msgstr "Captain Sprat"
+
+msgid "Mewy mówią, że przegrasz. A mewy wiedzą wszystko."
+msgstr "The gulls say you will lose. And gulls know everything."
+
+msgid "I co? Mewy miały rację. Jak zwykle."
+msgstr "See? The gulls were right. As usual."
+
+msgid "Zmieniam mewy. Te są zepsute."
+msgstr "I'm getting new gulls. These are broken."
+
+msgid "Cesia od Lamp"
+msgstr "Cece the Lamplighter"
+
+msgid "Tylko nie zgaś mi latarni, dobrze?"
+msgstr "Just don't put out my lamps, okay?"
+
+msgid "Ojej, wygrałam? Przepraszam! Znaczy: hura!"
+msgstr "Oh, I won? Sorry! I mean: hooray!"
+
+msgid "Ładnie świecisz. Pożyczysz mi trochę?"
+msgstr "You have a lovely glow. Can I borrow some?"
+
+msgid "Stary Mruk"
+msgstr "Old Grumble"
+
+msgid "Hm."
+msgstr "Hm."
+
+msgid "Hm!"
+msgstr "Hm!"
+
+msgid "Hm..."
+msgstr "Hm..."
+
+msgid "Profesor Pył"
+msgstr "Professor Dust"
+
+msgid "Według obliczeń wygram. Obliczenia robiłem wczoraj, po obiedzie."
+msgstr "My calculations say I will win. I did them yesterday, after lunch."
+
+msgid "Zgadza się co do przecinka."
+msgstr "Correct to the last decimal."
+
+msgid "Błąd pomiaru. To przez ten obiad."
+msgstr "A measurement error. I blame the lunch."
+
+msgid "Bliźniaki Trach"
+msgstr "The Crash Twins"
+
+msgid "Jesteśmy dwoje, ale walczymy na zmianę!"
+msgstr "There are two of us, but we take turns!"
+
+msgid "Wygrałam! Nie, to ja wygrałem!"
+msgstr "I won! No, I won!"
+
+msgid "To była jego kolej! Nie, jej!"
+msgstr "It was his turn! No, hers!"
+
+msgid "Jagna Podpałka"
+msgstr "Jagna Kindle"
+
+msgid "Nie martw się, brwi odrastają."
+msgstr "Don't worry, eyebrows grow back."
+
+msgid "Mówiłam, że będzie gorąco!"
+msgstr "I told you it would get hot!"
+
+msgid "Uff, aż mi grzywka zgasła."
+msgstr "Phew, even my fringe went out."
+
+msgid "Mistrzyni Oktawia"
+msgstr "Champion Octavia"
+
+msgid "Przegrałam raz w życiu. To był wtorek."
+msgstr "I have lost once in my life. It was a Tuesday."
+
+msgid "Wróć, gdy będziesz gotowy na więcej. Albo gotowa. Byle nie we wtorek."
+msgstr "Come back when you are ready for more. Just not on a Tuesday."
+
+msgid "Który dziś jest? ...Wiedziałam."
+msgstr "What day is it? ...I knew it."
+
+# Match
+msgid "%s  kontra  %s"
+msgstr "%s  vs  %s"
+
+msgid "Runda %d      %d : %d"
+msgstr "Round %d      %d : %d"
+
+msgid "nie sprzyja nikomu"
+msgstr "favors nobody"
+
+msgid "%s: ataki mocniejsze o 10%%"
+msgstr "%s: attacks are 10%% stronger"
+
+msgid "Ty"
+msgstr "You"
+
+msgid "Poddaj mecz"
+msgstr "Forfeit"
+
+msgid "Wybierz bohatera"
+msgstr "Choose a hero"
+
+msgid "Walczy %s!"
+msgstr "%s fights!"
+
+msgid "Remis!"
+msgstr "A draw!"
+
+msgid "Mecz wygrany!"
+msgstr "Match won!"
+
+msgid "Mecz przegrany"
+msgstr "Match lost"
+
+msgid "%d : %d   przeciwko: %s"
+msgstr "%d : %d   against: %s"
+
+msgid "Masz już wszystkie karty z targu. Zamiast karty dostajesz więcej iskierek!"
+msgstr "You already have every card of the market. You get more sparks instead!"
+
+msgid "Wybierz jedną kartę. Do tego iskierki: %d%s"
+msgstr "Choose one card. And some sparks: %d%s"
+
+msgid " i nowa gwiazdka!"
+msgstr " and a new star!"
+
+msgid "Dotknij karty, żeby ją obejrzeć.\n "
+msgstr "Tap a card to take a look.\n "
+
+msgid "Biorę!"
+msgstr "I'll take it!"
+
+msgid "Iskierki: +%d%s"
+msgstr "Sparks: +%d%s"
+
+msgid "      Nowa gwiazdka!"
+msgstr "      New star!"
+
+msgid "Wróć na targ"
+msgstr "Back to the market"
+
+msgid "Poddać mecz?"
+msgstr "Forfeit the match?"
+
+msgid "Będzie się liczył jako przegrany, bez iskierek."
+msgstr "It will count as lost, without any sparks."
+
+msgid "Tak, poddaję"
+msgstr "Yes, I give up"
+
+msgid "Gram dalej"
+msgstr "Keep playing"
+
+# Battle
+msgid "WALCZ!"
+msgstr "FIGHT!"
+
+msgid "REMIS"
+msgstr "DRAW"
+
+msgid "ZWYCIĘSTWO!"
+msgstr "VICTORY!"
+
+msgid "PORAŻKA"
+msgstr "DEFEAT"
+
+msgid "Pauza"
+msgstr "Pause"
+
+msgid "Walczę dalej"
+msgstr "Keep fighting"
+
+msgid "Poddaję rundę"
+msgstr "Give up the round"
+
+msgid "Poddaję się"
+msgstr "Give up"
+
+msgid "Od nowa"
+msgstr "Start over"
+
+msgid "Remis"
+msgstr "Draw"
+
+msgid "Zwycięstwo!"
+msgstr "Victory!"
+
+msgid "Porażka"
+msgstr "Defeat"
+
+msgid "Walka trwała %d s. Zostało Ci %d%% zdrowia."
+msgstr "The fight took %d s. You had %d%% health left."
+
+msgid "Dalej"
+msgstr "Next"
+
+msgid "Jeszcze raz"
+msgstr "Once more"
+
+msgid "Jeszcze raz!"
+msgstr "Again!"
+
+msgid "Ogłuszenie"
+msgstr "Stunned"
+
+msgid "Spowolnienie"
+msgstr "Slowed"
+
+msgid "BLOK"
+msgstr "BLOCK"
+
+msgid "LPM"
+msgstr "LMB"
+
+msgid "SPACJA"
+msgstr "SPACE"
+
+msgid "Szybciej!"
+msgstr "Faster!"
+
+msgid "Szybkie nogi!"
+msgstr "Quick feet!"
+
+msgid "Twarda skóra!"
+msgstr "Tough skin!"
+
+msgid "Drugi oddech!"
+msgstr "Second wind!"
+
+msgid "Plac Latarni"
+msgstr "Lantern Square"
+
+msgid "Stygnąca Kuźnia"
+msgstr "Cooling Forge"
+
+msgid "Sucha Rafa"
+msgstr "Dry Reef"
+
+msgid "Śpiewające Urwisko"
+msgstr "Singing Cliff"
+
+msgid "Kamienny Sad"
+msgstr "Stone Orchard"
+
+msgid "Słoneczny Zegar"
+msgstr "Sundial"
+
+msgid "Bezdenna Dziupla"
+msgstr "Bottomless Hollow"
+
+# Cards
+msgid "Moja drużyna"
+msgstr "My team"
+
+msgid "Karty: %d / %d    "
+msgstr "Cards: %d / %d    "
+
+msgid "Zestaw: %s (%s)"
+msgstr "Set: %s (%s)"
+
+msgid "Bez broni"
+msgstr "No weapon"
+
+msgid "Zwykły atak bohatera, bez dodatków."
+msgstr "The hero's plain attack, nothing added."
+
+msgid "\nPoziom %d%s"
+msgstr "\nLevel %d%s"
+
+msgid "   •   Skany do następnego: %d"
+msgstr "   •   Scans to the next one: %d"
+
+msgid " (najwyższy)"
+msgstr " (highest)"
+
+msgid "Kto ma tu walczyć?"
+msgstr "Who should fight here?"
+
+msgid "Umiejętność %d"
+msgstr "Skill %d"
+
+msgid "Bohater"
+msgstr "Hero"
+
+msgid "Umiejętność"
+msgstr "Skill"
+
+msgid "Supermoc"
+msgstr "Ultimate"
+
+msgid "Broń"
+msgstr "Weapon"
+
+msgid "Zwykła"
+msgstr "Common"
+
+msgid "Rzadka"
+msgstr "Rare"
+
+msgid "Epicka"
+msgstr "Epic"
+
+msgid "Legendarna"
+msgstr "Legendary"
+
+msgid "Neutralny"
+msgstr "Neutral"
+
+msgid "Ogień"
+msgstr "Fire"
+
+msgid "Woda"
+msgstr "Water"
+
+msgid "Ziemia"
+msgstr "Earth"
+
+msgid "Powietrze"
+msgstr "Air"
+
+msgid "Światło"
+msgstr "Light"
+
+msgid "Ciemność"
+msgstr "Darkness"
+
+msgid "Lawa"
+msgstr "Lava"
+
+msgid "%s\nZdrowie %d   •   Szybkość %.1f   •   Atak: %s (%d)"
+msgstr "%s\nHealth %d   •   Speed %.1f   •   Attack: %s (%d)"
+
+msgid "Tarcza %d"
+msgstr "Shield %d"
+
+msgid "Obrażenia %s%d%s"
+msgstr "Damage %s%d%s"
+
+msgid "co chwilę "
+msgstr "repeated "
+
+msgid "Potem"
+msgstr "Then"
+
+msgid "%s pali %d/s przez %s s"
+msgstr "%s burns %d/s for %s s"
+
+msgid "Krąg leczy %d/s przez %s s"
+msgstr "The circle heals %d/s for %s s"
+
+msgid "Woda na ziemi %s s"
+msgstr "Water stays %s s"
+
+msgid "Skały stoją %s s"
+msgstr "Rocks stand %s s"
+
+msgid "Leczy %d"
+msgstr "Heals %d"
+
+msgid "Oddaje Ci %d%% obrażeń"
+msgstr "Returns %d%% of the damage"
+
+msgid "Ogłusza %s s"
+msgstr "Stuns %s s"
+
+msgid "Spowalnia %s s"
+msgstr "Slows %s s"
+
+msgid "Odnowienie %d s"
+msgstr "Cooldown %d s"
+
+msgid "Wybuch"
+msgstr "Blast"
+
+msgid "Odłamki"
+msgstr "Shards"
+
+msgid "Kawałek skały"
+msgstr "Piece of rock"
+
+msgid "Powrót"
+msgstr "Return"
+
+msgid "Finał"
+msgstr "Finale"
+
+msgid "Perła"
+msgstr "Pearl"
+
+msgid "O ścianę"
+msgstr "Into a wall"
+
+msgid "Rozbłysk"
+msgstr "Flare"
+
+msgid "Oddaje Ci"
+msgstr "Gives you"
+
+msgid "Za przekroczenie"
+msgstr "For crossing"
+
+msgid "Drugi błysk"
+msgstr "Second flash"
+
+# Heroes
+msgid "Strzelec. Pali z daleka, ale nie lubi tłoku."
+msgstr "A shooter. Burns from afar, but hates a crowd."
+
+msgid "Iskra"
+msgstr "Spark"
+
+msgid "Szybki pocisk"
+msgstr "A quick shot"
+
+msgid "Mur z charakterem. Wolny, twardy, z bliska straszny."
+msgstr "A wall with character. Slow, tough and scary up close."
+
+msgid "Kamienna pięść"
+msgstr "Stone fist"
+
+msgid "Szeroki zamach"
+msgstr "A wide swing"
+
+msgid "Wichrowa bestia. Wpada, tnie i już jej nie ma."
+msgstr "A beast of the gale. Rushes in, slashes and is gone."
+
+msgid "Sierp wiatru"
+msgstr "Wind sickle"
+
+msgid "Bardzo szybki, krótki pocisk"
+msgstr "A very quick, short shot"
+
+msgid "Pancerny krab o miękkim sercu. Przyciąga, topi i sam się łata."
+msgstr "An armored crab with a soft heart. Pulls, drowns and patches itself up."
+
+msgid "Bąbel"
+msgstr "Bubble"
+
+msgid "Duży, niezbyt szybki pocisk"
+msgstr "A big, not very quick shot"
+
+msgid "Ćma, która zjadła latarnię. Krucha, ale razi z bardzo daleka."
+msgstr "A moth that ate a lantern. Fragile, but strikes from very far away."
+
+msgid "Pyłek światła"
+msgstr "Mote of light"
+
+msgid "Bardzo daleki pocisk"
+msgstr "A very long shot"
+
+msgid "Rogaty strażnik spalonego lasu. Włada ogniem i ciemnością."
+msgstr "The horned guardian of a burnt forest. Wields fire and darkness."
+
+msgid "Rogi"
+msgstr "Horns"
+
+msgid "Szybkie cięcie"
+msgstr "A quick slash"
+
+# Skills
+msgid "Ogniste pióra"
+msgstr "Fire Feathers"
+
+msgid "Trzy pióra wbijają się tam, gdzie celujesz, i po chwili wybuchają."
+msgstr "Three feathers stick where you aim and explode a moment later."
+
+msgid "Słup żaru"
+msgstr "Pillar of Embers"
+
+msgid "Wybuch, po którym ziemia dalej się pali."
+msgstr "A blast that leaves the ground burning."
+
+msgid "Skok płomienia"
+msgstr "Flame Leap"
+
+msgid "Przelatujesz przez wroga i zostawiasz za sobą ścieżkę ognia."
+msgstr "You fly through the enemy and leave a trail of fire behind."
+
+msgid "Krąg ognia"
+msgstr "Ring of Fire"
+
+msgid "Zamyka Was w płonącym pierścieniu. Każde przekroczenie parzy."
+msgstr "Locks you both in a burning ring. Crossing it always burns."
+
+msgid "Upadek Słońca"
+msgstr "Sunfall"
+
+msgid "Ogromna kula ognia spada na arenę i zostawia jezioro lawy."
+msgstr "A huge ball of fire falls on the arena and leaves a lake of lava."
+
+msgid "Toczący się głaz"
+msgstr "Rolling Boulder"
+
+msgid "Im dalej się toczy, tym jest większy i mocniejszy. Ogłusza."
+msgstr "The farther it rolls, the bigger and stronger it gets. Stuns."
+
+msgid "Skorupa"
+msgstr "Stone Shell"
+
+msgid "Tarcza na 4 sekundy. Gdy pęka, odłamki lecą na wszystkie strony."
+msgstr "A shield for 4 seconds. When it breaks, shards fly everywhere."
+
+msgid "Wstrząs"
+msgstr "Tremor"
+
+msgid "Uderzenie dookoła. Dwie najbliższe skały pękają i lecą we wroga."
+msgstr "A blow all around. The two nearest rocks crack and fly at the enemy."
+
+msgid "Skalny szpic"
+msgstr "Rock Spire"
+
+msgid "Ogłusza i stawia za plecami wroga ścianę skał. Nie ma dokąd uciec."
+msgstr "Stuns and raises a wall of rocks behind the enemy. Nowhere to run."
+
+msgid "Gniew Góry"
+msgstr "Mountain's Wrath"
+
+msgid "Z ziemi wyrasta grzbiet skał i przez chwilę dzieli arenę na pół."
+msgstr "A ridge of rocks bursts from the ground and splits the arena for a while."
+
+msgid "Podmuch"
+msgstr "Gust"
+
+msgid "Odrzuca wroga i zawraca jego pociski (ale nie supermoce)."
+msgstr "Throws the enemy back and turns their shots around (but not ultimates)."
+
+msgid "Szarża wichru"
+msgstr "Gale Charge"
+
+msgid "Skok z cięciem. Gdy trafisz, od razu możesz skoczyć drugi raz."
+msgstr "A leap with a slash. If you hit, you can leap again at once."
+
+msgid "Wir"
+msgstr "Whirlwind"
+
+msgid "Powolna trąba powietrzna sunie naprzód i wciąga wroga."
+msgstr "A slow tornado glides ahead and draws the enemy in."
+
+msgid "Stado ostrzy"
+msgstr "Flock of Blades"
+
+msgid "Pięć ostrzy leci przed siebie i wraca do Ciebie jak bumerang."
+msgstr "Five blades fly ahead and come back to you like a boomerang."
+
+msgid "Oko Cyklonu"
+msgstr "Eye of the Cyclone"
+
+msgid "Stajesz się burzą, która wciąga wroga, a na koniec ciska nim daleko."
+msgstr "You become a storm that draws the enemy in and hurls them far away at the end."
+
+msgid "Harpun fali"
+msgstr "Wave Harpoon"
+
+msgid "Przyciąga trafionego do Ciebie, a gdy trafi w skałę: Ciebie do niej."
+msgstr "Pulls whoever it hits to you. If it hits a rock, it pulls you there."
+
+msgid "Gejzer"
+msgstr "Geyser"
+
+msgid "Najpierw kałuża, w której grzęzną nogi, potem wybuch. W kałuży woda boli mocniej."
+msgstr "First a puddle that bogs feet down, then a blast. Water hurts more in the puddle."
+
+msgid "Perłowa łuska"
+msgstr "Pearl Scale"
+
+msgid "Leczy i osłania. Kto uderzy w łuskę, dostaje perłą."
+msgstr "Heals and shields. Whoever hits the scale gets a pearl in return."
+
+msgid "Przypływ"
+msgstr "High Tide"
+
+msgid "Fala porywa wroga ze sobą. Jeśli dowiezie go do ściany, ogłusza."
+msgstr "The wave carries the enemy away. If it reaches a wall with them, it stuns."
+
+msgid "Wielka Fala"
+msgstr "Great Wave"
+
+msgid "Ściana wody kruszy skały, a za nią cała droga stoi pod wodą."
+msgstr "A wall of water crushes rocks and leaves its whole path flooded."
+
+msgid "Promień świtu"
+msgstr "Ray of Dawn"
+
+msgid "Trafia od razu i odbija się od skał i ścian. Po odbiciu boli mocniej."
+msgstr "Hits at once and bounces off rocks and walls. Hurts more after a bounce."
+
+msgid "Odłamki blasku"
+msgstr "Shards of Light"
+
+msgid "Krążą wokół Ciebie i same ruszają na wroga. Trzy trafienia to rozbłysk."
+msgstr "They circle around you and go for the enemy by themselves. Three hits make a flare."
+
+msgid "Ciepły blask"
+msgstr "Warm Glow"
+
+msgid "Zostawia krąg światła, który leczy Cię, dopóki w nim stoisz."
+msgstr "Leaves a circle of light that heals you while you stand in it."
+
+msgid "Mgnienie"
+msgstr "Blink"
+
+msgid "Znikasz i pojawiasz się gdzie indziej. Błyska w obu miejscach. Dotknięcie ucieka, przeciągnięcie celuje."
+msgstr "You vanish and appear elsewhere, with a flash in both places. Tap to escape, drag to aim."
+
+msgid "Tysiąc Świtów"
+msgstr "A Thousand Dawns"
+
+msgid "Gwiazdy spadają jedna po drugiej i gonią wroga."
+msgstr "Stars fall one after another and chase the enemy."
+
+msgid "Szpon cienia"
+msgstr "Shadow Claw"
+
+msgid "Kradnie szybkość: wróg zwalnia, a Ty przyspieszasz."
+msgstr "Steals speed: the enemy slows down and you speed up."
+
+msgid "Kolec nocy"
+msgstr "Night Thorn"
+
+msgid "Wyrywa wrogowi życie, które wraca do Ciebie."
+msgstr "Tears life out of the enemy and brings it to you."
+
+msgid "Studnia mroku"
+msgstr "Well of Gloom"
+
+msgid "Pułapka. Czeka w ziemi, aż ktoś w nią wejdzie, i wtedy go wciąga. Połóż ją tam, dokąd idzie wróg."
+msgstr "A trap. It waits in the ground until someone steps in, then pulls them down. Put it where the enemy is going."
+
+msgid "Krok w cień"
+msgstr "Shadow Step"
+
+msgid "Znikasz i wychodzisz wrogowi za plecami."
+msgstr "You vanish and come out behind the enemy."
+
+msgid "Zaćmienie"
+msgstr "Eclipse"
+
+msgid "Czarne słońce ściąga wszystko do siebie, zanim uderzy. Oddaje Ci siły."
+msgstr "A black sun pulls everything in before it strikes. Gives you strength back."
+
+msgid "Echo"
+msgstr "Echo"
+
+msgid "Pocisk, który po chwili leci drugi raz. Pasuje każdemu."
+msgstr "A shot that flies a second time a moment later. Suits everyone."
+
+msgid "Zryw"
+msgstr "Surge"
+
+msgid "Taranujesz wroga i pchasz go przed sobą. O ścianę boli bardziej."
+msgstr "You ram the enemy and push them ahead of you. Walls hurt more."
+
+msgid "Łyk z targu"
+msgstr "Market Brew"
+
+msgid "Leczy, a do tego losowo: szybkie nogi, twarda skóra albo drugi oddech."
+msgstr "Heals, plus something at random: quick feet, tough skin or a second wind."
+
+msgid "Głos Kolosa"
+msgstr "Voice of the Colossus"
+
+msgid "Olbrzym ryczy razem z Tobą. Trzy kręgi, każdy dalej. Schronisz się tylko tam, gdzie już huknęło."
+msgstr "The giant roars with you. Three circles, each farther out. The only shelter is where it has already struck."
+
+msgid "Widły mgieł"
+msgstr "Fork of Mists"
+
+msgid "Strzelcy wypuszczają dwa słabsze pociski naraz. Walczący z bliska sięgają dalej."
+msgstr "Shooters fire two weaker shots at once. Close fighters reach farther."
+
+msgid "Młot dzwonnika"
+msgstr "Bell Ringer's Hammer"
+
+msgid "Atak podstawowy jest wolniejszy, ale mocny i odpycha."
+msgstr "The basic attack is slower, but strong and pushes back."
+
+msgid "Igły świerszcza"
+msgstr "Cricket Needles"
+
+msgid "Atak podstawowy jest dużo szybszy, ale słabszy."
+msgstr "The basic attack is much faster, but weaker."
+
+# Land
+msgid "Dolina Szeptów"
+msgstr "Valley of Whispers"
+
+msgid "Wejdź po drabinie"
+msgstr "Climb the ladder"
+
+msgid "Nowy bohater i %d %s!"
+msgstr "A new hero and %d %s!"
+
+msgid "Nowa karta!"
+msgstr "A new card!"
+
+msgid "Poziom %d!"
+msgstr "Level %d!"
+
+msgid "Najwyższy poziom"
+msgstr "Highest level"
+
+msgid "Echo mocniejsze"
+msgstr "The echo grows stronger"
+
+msgid "Świeć latarnią na istotę, aż złoty pierścień się zapełni. Wtedy jej karta jest Twoja."
+msgstr "Shine your lantern on a creature until the golden ring is full. Then its card is yours."
+
+msgid "Każda istota wymaga innego podejścia. Podpowiedź zobaczysz u góry, gdy podejdziesz bliżej."
+msgstr "Each creature needs a different approach. Come closer and you will see a hint at the top."
+
+msgid "Jasny krąg wokół Ciebie to hałas. Przycisk „Cicho” go zmniejsza."
+msgstr "The bright circle around you is your noise. The Quiet button makes it smaller."
+
+msgid "Latarnia jest magiczna: gdy odpoczywa, jej światło wraca, im dłużej, tym szybciej. Stare latarnie w dolinie ładują ją od razu."
+msgstr "The lantern is magical: its light returns while it rests, faster and faster. Old lamps in the valley fill it at once."
+
+msgid "Strzałki przy krawędzi ekranu wskazują echa. Na targ wraca się po drabinie przy stopie olbrzyma."
+msgstr "Arrows at the edge of the screen point to echoes. The ladder at the giant's foot leads back to the market."
+
+msgid "Ruszam!"
+msgstr "Let's go!"
+
+msgid "Ashorn zagradza drogę"
+msgstr "Ashorn blocks the way"
+
+msgid "„Światło to za mało. Pokaż, kim potrafisz się stać.”"
+msgstr "“Light is not enough. Show me who you can become.”"
+
+msgid "Jeśli przegrasz, Ashorn odejdzie do następnej wyprawy."
+msgstr "If you lose, Ashorn will leave until your next trip."
+
+msgid "Może później"
+msgstr "Maybe later"
+
+msgid "Szukam dalej"
+msgstr "Keep looking"
+
+msgid "Wracam na targ"
+msgstr "Back to the market"
+
+msgid "Koniec wyprawy?"
+msgstr "End the trip?"
+
+msgid "Tym razem nic. Echa jeszcze się z Ciebie śmieją."
+msgstr "Nothing this time. The echoes are still laughing at you."
+
+msgid "Zarobione iskierki: %d"
+msgstr "Sparks earned: %d"
+
+msgid "Jeszcze zostaję"
+msgstr "Stay a little longer"
+
+msgid "zamknięte"
+msgstr "closed"
+
+msgid "Echo umiejętności. Ucieka przed światłem, więc idź za nim."
+msgstr "The echo of a skill. It flees from light, so follow it."
+
+msgid "Pokonany i pogodzony z losem. Świeć!"
+msgstr "Beaten and at peace with it. Shine!"
+
+msgid "CICHO"
+msgstr "QUIET"
+
+msgid "Lubi się bawić w berka: goni tego, kto ucieka. Odejdź od niego, a potem stań i zaświeć."
+msgstr "Loves to play tag: it chases whoever runs away. Walk away from it, then stop and shine."
+
+msgid "Ma świetny słuch. Rzuć przynętę i podejdź po cichu, gdy je."
+msgstr "Has excellent hearing. Throw some bait and sneak up while it eats."
+
+msgid "Śpi. Podejdź po cichu; obudzony zamienia się w głaz i tupie."
+msgstr "Asleep. Sneak up; once awake, it turns into a boulder and stomps."
+
+msgid "Długie światło go płoszy. Świeć krótko, z daleka, i czekaj, aż wyjrzy."
+msgstr "Long light scares it. Shine in short flashes from afar and wait until it peeks out."
+
+msgid "Leci do zapalonej latarni. Nie ruszaj się i prowadź za nią światło."
+msgstr "Flies to a lit lantern. Stand still and follow it with your light."
+
+msgid "Strażnik. Pozwoli się zeskanować tylko temu, kto go pokona."
+msgstr "A guardian. Only those who beat it may scan it."

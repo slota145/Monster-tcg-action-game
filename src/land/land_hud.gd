@@ -147,13 +147,13 @@ func _draw_creature(c: LandSim.Creature) -> void:
 	match c.mood:
 		LandSim.Mood.FLEE: words = "!"
 		LandSim.Mood.EAT: words = "mniam"
-		LandSim.Mood.HIDE, LandSim.Mood.AWAKE: words = "zamknięte"
+		LandSim.Mood.HIDE, LandSim.Mood.AWAKE: words = Lang.t("zamknięte")
 		_:
 			if c.card == &"glazomir":
 				words = "z" + "z".repeat(1 + int(sim.time * 1.5) % 3)
 			elif c.card == &"zgliszcz":
 				words = "" if c.willing else "?"
-	if words in ["!", "zamknięte"]:
+	if words in ["!", Lang.t("zamknięte")]:
 		tint = UiTheme.RED
 	if words:
 		_words(UiTheme.TITLE_FONT, at + Vector2(-80, 9 if c.progress <= 0.0 else -34), words, 30, tint, 160.0)
@@ -169,9 +169,9 @@ func _draw_hint() -> void:
 	if near == null:
 		return
 	var card := Cards.get_card(near.card)
-	var words := LandSim.HINTS[near.card] if not near.wisp else "Echo umiejętności. Ucieka przed światłem, więc idź za nim."
+	var words := Lang.t(LandSim.HINTS[near.card]) if not near.wisp else Lang.t("Echo umiejętności. Ucieka przed światłem, więc idź za nim.")
 	if near.willing and near.card == &"zgliszcz":
-		words = "Pokonany i pogodzony z losem. Świeć!"
+		words = Lang.t("Pokonany i pogodzony z losem. Świeć!")
 	var wide := minf(size.x - 420.0, 860.0)
 	var at := Vector2((size.x - wide) * 0.5, _free.y)
 	draw_rect(Rect2(at, Vector2(wide, 74)), Color(UiTheme.NIGHT, 0.72))
@@ -207,9 +207,9 @@ func _draw_buttons() -> void:
 				_words(UiTheme.TITLE_FONT, at + Vector2(r * 0.25, r * 0.95), str(sim.baits_left), 30, UiTheme.TEXT, r)
 			QUIET:
 				draw_colored_polygon([at + Vector2(-k * 0.9, k * 0.5), at + Vector2(-k * 0.5, -k * 0.5), at + Vector2(0, -k * 0.1), at + Vector2(k, k * 0.2), at + Vector2(k, k * 0.5)], ink)
-				_words(UiTheme.TEXT_FONT, at + Vector2(-r, r * 0.72), "CICHO", 17, ink, r * 2.0)
+				_words(UiTheme.TEXT_FONT, at + Vector2(-r, r * 0.72), Lang.t("CICHO"), 17, ink, r * 2.0)
 		if not touch:
-			_words(UiTheme.TEXT_FONT, at + Vector2(-60, -r - 8.0), ["LPM", "E", "SHIFT"][button], 18, UiTheme.SOFT, 120.0)
+			_words(UiTheme.TEXT_FONT, at + Vector2(-60, -r - 8.0), [Lang.t("LPM"), "E", "SHIFT"][button], 18, UiTheme.SOFT, 120.0)
 
 
 func _words(font: Font, at: Vector2, words: String, big: int, color: Color, wide: float) -> void:

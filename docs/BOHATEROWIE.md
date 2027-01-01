@@ -50,17 +50,17 @@ Podział na rzadkości jest ustalony, pasywki to propozycje.
 
 | Bohater | Żywioły | Rzadkość | Pasywka |
 |---|---|---|---|
-| Iskrak | ogień | zwykła | do wymyślenia: liczba z warunkiem |
-| Głazomir | ziemia | zwykła | obrywa słabiej, gdy stoi przy skale |
-| Szkwalia | powietrze | rzadka | unik po trafieniu umiejętnością odnawia się dużo szybciej |
-| Perłosz | woda | rzadka | nadmiar leczenia zamienia się w tarczę |
-| Świtka | światło | rzadka | im dalej jest wróg, tym mocniej razi |
-| Zgliszcz | ogień + ciemność (Popiół) | epicka | raz na walkę wstaje z popiołów z resztką życia |
+| Ignik | ogień | zwykła | do wymyślenia: liczba z warunkiem |
+| Boldrum | ziemia | zwykła | obrywa słabiej, gdy stoi przy skale |
+| Squalia | powietrze | rzadka | unik po trafieniu umiejętnością odnawia się dużo szybciej |
+| Perlok | woda | rzadka | nadmiar leczenia zamienia się w tarczę |
+| Lumoth | światło | rzadka | im dalej jest wróg, tym mocniej razi |
+| Ashorn | ogień + ciemność (Popiół) | epicka | raz na walkę wstaje z popiołów z resztką życia |
 | nowy | ziemia + woda (Natura) | rzadka | do wymyślenia |
 | nowy | ogień + powietrze (Grom) | epicka | do wymyślenia |
 | nowy | światło + ciemność (Zmierzch) | legendarna, pierwsza w grze | do wymyślenia |
 
-- Wybuch po trafieniu wroga stojącego w ogniu (dawny pomysł dla Iskraka) czeka na rzadszego bohatera.
+- Wybuch po trafieniu wroga stojącego w ogniu (dawny pomysł dla Ignika) czeka na rzadszego bohatera.
 - Później przydadzą się też zwykli bohaterowie dwukolorowi, żeby karty dwużywiołowe nie były tylko dla rzadkich.
 - Kolejność (propozycja): najpierw trójka nowych i pasywki obecnej szóstki, w drugiej fali Lawa, Lód i Kryształ.
 
@@ -73,16 +73,18 @@ Ustalone:
 - Rasa to wygląd, kultura i fabuła, bez bonusów w walce. Zwykle pasuje do żywiołu, ale są wyjątki.
 - Rasę widać po sylwetce z góry (głowa i barki). Rasy wchodzą po kolei, razem z bohaterami.
 - **Nazwy ras i bohaterów mają być międzynarodowe**: bez polskich liter, łatwe do wymówienia, takie same w każdym języku.
-  Obecni bohaterowie też mogą dostać nowe nazwy. `id` w kodzie zostają, inaczej zepsułyby się zapisy.
+  Obecni bohaterowie już je mają. `id` w kodzie zostały stare, inaczej zepsułyby się zapisy.
+  Przed prawdziwym wydaniem trzeba dokładnie sprawdzić, czy nazwy nie są zajęte (na razie tylko szybkie szukanie).
+- Nazwy ras są zaakceptowane (tabela).
 
-| Żywioł | Wygląd | Charakter |
-|---|---|---|
-| Ogień | grafitowa skóra z żarzącymi się pęknięciami, włosy jak żar | kowale i pirotechnicy, wybuchowi |
-| Ziemia | krępi, mech i kamyki na barkach | budowniczowie, pamiętają każdą urazę |
-| Powietrze | pióra zamiast włosów, smukli | posłańcy i plotkarze |
-| Woda | płetwy zamiast uszu, muszle, perły | żeglarze i poławiacze |
-| Światło | czułki i świecące znaki na skórze | uczeni, trochę przemądrzali |
-| Ciemność | wielkie oczy, maski, długie płaszcze | handlarze sekretów, mili, tylko nikt im nie wierzy |
+| Żywioł | Rasa | Wygląd | Charakter |
+|---|---|---|---|
+| Ogień | **Embari** | grafitowa skóra z żarzącymi się pęknięciami, włosy jak żar | kowale i pirotechnicy, wybuchowi |
+| Ziemia | **Gorrun** | krępi, mech i kamyki na barkach | budowniczowie, pamiętają każdą urazę |
+| Powietrze | **Averi** | pióra zamiast włosów, smukli | posłańcy i plotkarze |
+| Woda | **Nerai** | płetwy zamiast uszu, muszle, perły | żeglarze i poławiacze |
+| Światło | **Lumeni** | czułki i świecące znaki na skórze | uczeni, trochę przemądrzali |
+| Ciemność | **Umbrin** | wielkie oczy, maski, długie płaszcze | handlarze sekretów, mili, tylko nikt im nie wierzy |
 
-Nowa trójka: Grom to dziecko ras ognia i powietrza (goniec, który rozwozi pioruny), Natura to dzika istota,
-Zmierzch to dziecko ras światła i ciemności, niechciane przez żadną stronę.
+Nowa trójka: Grom to dziecko Embari i Averi (goniec, który rozwozi pioruny), Natura to dzika istota,
+Zmierzch to dziecko Lumeni i Umbrin, niechciane przez żadną stronę.

@@ -7,7 +7,7 @@ var _note := UiTheme.label("", 20, UiTheme.RED)
 
 
 func _init() -> void:
-	super("Wczytaj grę", 860.0)
+	super(Lang.t("Wczytaj grę"), 860.0)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size.y = 340.0
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -27,7 +27,7 @@ func fill() -> void:
 		row.queue_free()
 	var games := SaveFiles.list()
 	if games.is_empty():
-		_rows.add_child(UiTheme.label("Pusto tu. Olbrzym czeka na pierwszego gościa!", 24, UiTheme.SOFT))
+		_rows.add_child(UiTheme.label(Lang.t("Pusto tu. Olbrzym czeka na pierwszego gościa!"), 24, UiTheme.SOFT))
 	for game: Dictionary in games:
 		_rows.add_child(_row(game))
 
@@ -41,23 +41,23 @@ func _row(game: Dictionary) -> Control:
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.add_theme_constant_override("separation", 0)
 	row.add_child(words)
-	words.add_child(UiTheme.label("Uszkodzony zapis" if broken else str(game["player"]), 28))
-	words.add_child(UiTheme.label("Nie da się go odczytać" if broken else describe(game), 19, UiTheme.SOFT))
+	words.add_child(UiTheme.label(Lang.t("Uszkodzony zapis") if broken else str(game["player"]), 28))
+	words.add_child(UiTheme.label(Lang.t("Nie da się go odczytać") if broken else describe(game), 19, UiTheme.SOFT))
 	if not broken:
-		var play := UiTheme.button("Graj", true)
+		var play := UiTheme.button(Lang.t("Graj"), true)
 		play.custom_minimum_size.x = 130.0
 		play.pressed.connect(func() -> void:
 			if Session.open(id):
 				Session.enter_market()
 			else:
-				_note.text = "Tego zapisu nie da się wczytać."
+				_note.text = Lang.t("Tego zapisu nie da się wczytać.")
 				_note.visible = true)
 		row.add_child(play)
-	var remove := UiTheme.button("Usuń")
+	var remove := UiTheme.button(Lang.t("Usuń"))
 	remove.custom_minimum_size.x = 150.0
 	remove.pressed.connect(func() -> void:
-		if remove.text == "Usuń":
-			remove.text = "Na pewno?"
+		if remove.text == Lang.t("Usuń"):
+			remove.text = Lang.t("Na pewno?")
 			remove.add_theme_color_override("font_color", UiTheme.RED)
 			return
 		SaveFiles.delete(id)
@@ -75,4 +75,4 @@ static func describe(game: Dictionary) -> String:
 
 static func play_time(seconds: float) -> String:
 	var minutes := int(seconds / 60.0)
-	return "%d min gry" % minutes if minutes < 60 else "%d godz. %d min gry" % [floori(minutes / 60.0), minutes % 60]
+	return Lang.t("%d min gry") % minutes if minutes < 60 else Lang.t("%d godz. %d min gry") % [floori(minutes / 60.0), minutes % 60]

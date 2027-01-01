@@ -15,6 +15,7 @@ func _initialize() -> void:
 
 
 func _start() -> void:
+	Lang.use(Lang.SOURCE)  # whatever this computer speaks: tests press Polish buttons
 	await run()
 	print("RESULT: %s" % ("all OK (%d)" % passed if failed == 0 else "%d failed" % failed))
 	quit(1 if failed else 0)

@@ -37,6 +37,7 @@ static func prepare() -> void:
 		set_volume(bus, _number(config, "sound", String(bus), START[bus]))
 	quality = clampi(_number(config, "graphics", "quality", Quality.MEDIUM if is_phone() else Quality.HIGH), 0, 2) as Quality
 	vibration = _number(config, "feel", "vibration", 1) == 1
+	Lang.use(str(config.get_value("text", "language", Lang.of_device() if SaveFiles.newest().is_empty() else Lang.SOURCE)))  # who played before there was a choice stays with Polish
 	if not is_phone() and _number(config, "graphics", "fullscreen", 0) == 1:
 		set_fullscreen(true)
 
@@ -49,6 +50,7 @@ static func save() -> void:
 	config.set_value("graphics", "quality", int(quality))
 	config.set_value("graphics", "fullscreen", int(fullscreen))
 	config.set_value("feel", "vibration", int(vibration))
+	config.set_value("text", "language", Lang.code)
 	config.save(file)
 
 

@@ -7,8 +7,8 @@ var _list := VBoxContainer.new()
 
 
 func _init() -> void:
-	super("Zlecenia ciotki Plotki", 900.0)
-	body.add_child(UiTheme.label("„Nikomu nie mów, ale podobno potrzebna jest pomoc. Nikomu się nie spieszy.”", 21, UiTheme.SOFT))
+	super(Lang.t("Zlecenia ciotki Plotki"), 900.0)
+	body.add_child(UiTheme.label(Lang.t("„Nikomu nie mów, ale podobno potrzebna jest pomoc. Nikomu się nie spieszy.”"), 21, UiTheme.SOFT))
 	body.add_child(_purse)
 	_list.add_theme_constant_override("separation", 12)
 	body.add_child(_list)
@@ -17,7 +17,7 @@ func _init() -> void:
 
 
 func _fill() -> void:
-	_purse.text = "Masz iskierek: %d" % Trade.sparks(Session.game)
+	_purse.text = Lang.t("Masz iskierek: %d") % Trade.sparks(Session.game)
 	for old: Node in _list.get_children():
 		_list.remove_child(old)
 		old.queue_free()
@@ -35,13 +35,13 @@ func _fill() -> void:
 		var done := Errands.done(one)
 		var count := UiTheme.label("%d / %d" % [one["have"], one["need"]], 24, UiTheme.GOLD if done else UiTheme.SOFT)
 		row.add_child(count)
-		var b := UiTheme.button("Odbierz %d" % one["pay"] if done else "Zamień", done)
+		var b := UiTheme.button(Lang.t("Odbierz %d") % one["pay"] if done else Lang.t("Zamień"), done)
 		b.custom_minimum_size.x = 190.0
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.pressed.connect(press.bind(i))
 		row.add_child(b)
 		if not done:
-			var pay := UiTheme.label("za %d" % one["pay"], 22, UiTheme.GOLD)
+			var pay := UiTheme.label(Lang.t("za %d") % one["pay"], 22, UiTheme.GOLD)
 			row.add_child(pay)
 			row.move_child(pay, 2)
 

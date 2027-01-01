@@ -33,11 +33,11 @@ func _ready() -> void:
 	_front.add_child(rows)
 	var top := HBoxContainer.new()
 	rows.add_child(top)
-	var title := UiTheme.title("Moja drużyna", 42)
+	var title := UiTheme.title(Lang.t("Moja drużyna"), 42)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
-	top.add_child(UiTheme.label("Karty: %d / %d    " % [_game["cards"].size(), Cards.all().size()], 22, UiTheme.SOFT))
-	var leave := UiTheme.button("Gotowe", true)
+	top.add_child(UiTheme.label(Lang.t("Karty: %d / %d    ") % [_game["cards"].size(), Cards.all().size()], 22, UiTheme.SOFT))
+	var leave := UiTheme.button(Lang.t("Gotowe"), true)
 	leave.custom_minimum_size.x = 170.0
 	leave.pressed.connect(close)
 	top.add_child(leave)
@@ -103,18 +103,18 @@ func refresh() -> void:
 	var slots := Collection.slots(_game, hero())
 	for i: int in slots.size():
 		var view := CardView.new(Cards.get_card(slots[i]), 139.0)
-		view.empty_text = "Bez broni"
+		view.empty_text = Lang.t("Bez broni")
 		view.chosen = i == _slot
 		view.pressed.connect(choose.bind(_place, i))
 		_set.add_child(view)
 	var name_text := Heroes.get_hero(hero()).title
-	_set_title.text = "Zestaw: %s (%s)" % [name_text, Heroes.get_hero(hero()).elements_text().to_lower()]
+	_set_title.text = Lang.t("Zestaw: %s (%s)") % [name_text, Heroes.get_hero(hero()).elements_text().to_lower()]
 	var now := hero() if _slot < 0 else slots[_slot]
-	_about.text = Cards.details(Cards.get_card(now), maxi(1, Collection.level(_game, now))) if now else "Zwykły atak bohatera, bez dodatków."
+	_about.text = Cards.details(Cards.get_card(now), maxi(1, Collection.level(_game, now))) if now else Lang.t("Zwykły atak bohatera, bez dodatków.")
 	if _slot < 0:
 		var more := Collection.to_next(_game, now)
-		_about.text += "\nPoziom %d%s" % [Collection.level(_game, now), "   •   Skany do następnego: %d" % more if more else " (najwyższy)"]
-	_what.text = "Kto ma tu walczyć?" if _slot < 0 else ("Umiejętność %d" % (_slot + 1) if _slot < 3 else ("Supermoc" if _slot == 3 else "Broń"))
+		_about.text += Lang.t("\nPoziom %d%s") % [Collection.level(_game, now), Lang.t("   •   Skany do następnego: %d") % more if more else Lang.t(" (najwyższy)")]
+	_what.text = Lang.t("Kto ma tu walczyć?") if _slot < 0 else (Lang.t("Umiejętność %d") % (_slot + 1) if _slot < 3 else (Lang.t("Supermoc") if _slot == 3 else Lang.t("Broń")))
 	var ids: Array[StringName] = []
 	if _slot >= 0:
 		ids = Collection.choices(_game, hero(), _slot)
@@ -126,7 +126,7 @@ func refresh() -> void:
 		ids.push_front(&"")
 	for id: StringName in ids:
 		var view := CardView.new(Cards.get_card(id), 196.0)
-		view.empty_text = "Bez broni"
+		view.empty_text = Lang.t("Bez broni")
 		view.level = Collection.level(_game, id)
 		view.chosen = id == now
 		view.dimmed = id != now and (id in team if _slot < 0 else (id != &"" and id in slots))

@@ -46,8 +46,10 @@ enum Trick {
 
 ## The card it comes from; empty for a basic attack.
 var card: StringName
-var title := ""
-var about := ""
+var title := "":
+	get: return Lang.t(title)
+var about := "":
+	get: return Lang.t(about)
 var element := Elements.Kind.NONE
 var kind := Kind.SHOT
 var damage := 0.0

@@ -8,6 +8,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	SaveFiles.folder = "user://shots/%s%s" % [args[2], args[1]]
 	Settings.file = "user://shots/none.cfg"
+	Lang.use(OS.get_environment("GAME_LANG"))  # Polish when not given
 	for game: Dictionary in SaveFiles.list():
 		SaveFiles.delete(str(game["id"]))
 	if args[2] not in ["menu_first", "new_game"]:

@@ -145,7 +145,7 @@ func _draw() -> void:
 	while big > 12 and UiTheme.TITLE_FONT.get_string_size(card.title, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > 122.0:
 		big -= 1
 	_text(card.title, Vector2(0, 169), big, Color.WHITE, UiTheme.TITLE_FONT)
-	_text(Cards.TYPE_NAMES[card.type], Vector2(0, 183), 13, UiTheme.SOFT)
+	_text(Lang.t(Cards.TYPE_NAMES[card.type]), Vector2(0, 183), 13, UiTheme.SOFT)
 	# flames of rarity, signs of elements and the level
 	var flames := card.rarity + 1
 	for i: int in flames:

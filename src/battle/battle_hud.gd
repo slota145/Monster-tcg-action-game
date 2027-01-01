@@ -222,7 +222,7 @@ func _draw_small_bar(f: BattleSim.Fighter) -> void:
 	var box := Rect2(at.x - 44.0, at.y - 6.0, 88.0, 9.0)
 	draw_rect(box.grow(2), Color(UiTheme.NIGHT, 0.85))
 	draw_rect(Rect2(box.position, Vector2(box.size.x * f.part(), box.size.y)), Color("#58e08a") if f.team == me.team else Color("#ff5a4e"))
-	var state := "Ogłuszenie" if f.stun > 0.0 else ("Spowolnienie" if f.slow > 0.0 else "")
+	var state := Lang.t("Ogłuszenie") if f.stun > 0.0 else (Lang.t("Spowolnienie") if f.slow > 0.0 else "")
 	if state:
 		_words(_title_font, box.position + Vector2(-60, -7), state, 25, UiTheme.GOLD if f.stun > 0.0 else (Color("#9fdcff") if f.slow > 0.0 else Color("#ff9a50")), box.size.x + 120.0, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -259,7 +259,7 @@ func _draw_button(slot: int) -> void:
 		draw_colored_polygon(pie, Color(0.03, 0.03, 0.1, 0.62))
 		_words(_title_font, at + Vector2(-r, 12), "%.0f" % ceilf(wait), 34, Color.WHITE, r * 2.0, HORIZONTAL_ALIGNMENT_CENTER)
 	if not touch:
-		_words(_font, at + Vector2(-60, -r - 8.0), KEYS[slot], 18, UiTheme.SOFT, 120.0, HORIZONTAL_ALIGNMENT_CENTER)
+		_words(_font, at + Vector2(-60, -r - 8.0), Lang.t(KEYS[slot]), 18, UiTheme.SOFT, 120.0, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _picture(card: StringName) -> Texture2D:

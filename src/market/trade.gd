@@ -19,7 +19,8 @@ const NO_CARD := 50
 class Look:
 	extends RefCounted
 	var id: StringName
-	var title: String
+	var title: String:
+		get: return Lang.t(title)
 	var color: Color
 	var price: int
 	## Else a flame.

@@ -54,24 +54,24 @@ func _middle(text: String, big: int, color := UiTheme.TEXT, title := false) -> L
 
 func _show_choice() -> void:
 	var place := Arenas.get_arena(duel.arena())
-	_middle("Runda %d      %d : %d" % [duel.round_number + 1, duel.score[0], duel.score[1]], 44, UiTheme.GOLD, true)
-	var help := "nie sprzyja nikomu" if place.element == Elements.Kind.NONE else "%s: ataki mocniejsze o 10%%" % Elements.NAMES[place.element]
+	_middle(Lang.t("Runda %d      %d : %d") % [duel.round_number + 1, duel.score[0], duel.score[1]], 44, UiTheme.GOLD, true)
+	var help := Lang.t("nie sprzyja nikomu") if place.element == Elements.Kind.NONE else Lang.t("%s: ataki mocniejsze o 10%%") % Elements.title(place.element)
 	_middle("%s  •  %s" % [place.title, help], 24, Elements.COLORS[place.element])
 	var sides := HBoxContainer.new()
 	sides.alignment = BoxContainer.ALIGNMENT_CENTER
 	sides.add_theme_constant_override("separation", 40)
 	_rows.add_child(sides)
-	sides.add_child(_team("Ty", duel.mine, duel.used_mine, true))
+	sides.add_child(_team(Lang.t("Ty"), duel.mine, duel.used_mine, true))
 	sides.add_child(_team(duel.rival.title, duel.theirs, duel.used_theirs, false))
-	_middle("„%s”" % duel.rival.says, 21, UiTheme.SOFT)
+	_middle(Lang.t("„%s”") % duel.rival.says, 21, UiTheme.SOFT)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	_rows.add_child(row)
-	var leave := UiTheme.button("Poddaj mecz")
+	var leave := UiTheme.button(Lang.t("Poddaj mecz"))
 	leave.pressed.connect(ask_to_leave)
 	row.add_child(leave)
-	_fight = UiTheme.button("Wybierz bohatera", true)
+	_fight = UiTheme.button(Lang.t("Wybierz bohatera"), true)
 	_fight.custom_minimum_size.x = 420.0
 	_fight.add_theme_font_size_override("font_size", 28)
 	_fight.disabled = true
@@ -120,7 +120,7 @@ func choose(i: int) -> void:
 	for j: int in _mine.size():
 		_mine[j].chosen = j == i
 	_fight.disabled = false
-	_fight.text = "Walczy %s!" % duel.mine[i].title
+	_fight.text = Lang.t("Walczy %s!") % duel.mine[i].title
 
 
 func fight() -> void:
@@ -139,10 +139,10 @@ func _show_end() -> void:
 	var winner := duel.winner()
 	if not duel.settled and winner != 0:
 		_settle()
-	_middle(["Remis!", "Mecz wygrany!", "Mecz przegrany"][winner + 1], 64, UiTheme.GOLD, true)
-	_middle("%d : %d   przeciwko: %s" % [duel.score[0], duel.score[1], duel.rival.title], 26, UiTheme.SOFT)
+	_middle([Lang.t("Remis!"), Lang.t("Mecz wygrany!"), Lang.t("Mecz przegrany")][winner + 1], 64, UiTheme.GOLD, true)
+	_middle(Lang.t("%d : %d   przeciwko: %s") % [duel.score[0], duel.score[1], duel.rival.title], 26, UiTheme.SOFT)
 	if winner >= 0:
-		_middle("„%s”" % (duel.rival.loses if winner == 0 else duel.rival.wins), 21, UiTheme.SOFT)
+		_middle(Lang.t("„%s”") % (duel.rival.loses if winner == 0 else duel.rival.wins), 21, UiTheme.SOFT)
 	var gifts: Array[StringName] = []
 	if winner == 0 and not duel.settled:
 		var dice := RandomNumberGenerator.new()
@@ -152,18 +152,18 @@ func _show_end() -> void:
 		if winner == 0:
 			if not duel.settled:
 				_settle(true)
-			_middle("Masz już wszystkie karty z targu. Zamiast karty dostajesz więcej iskierek!", 24)
+			_middle(Lang.t("Masz już wszystkie karty z targu. Zamiast karty dostajesz więcej iskierek!"), 24)
 		_show_pay()
 		_go_home()
 		return
-	_middle("Wybierz jedną kartę. Do tego iskierki: %d%s" % [duel.pay(Session.game), " i nowa gwiazdka!" if duel.new_star(Session.game) else ""], 26, UiTheme.GOLD)
+	_middle(Lang.t("Wybierz jedną kartę. Do tego iskierki: %d%s") % [duel.pay(Session.game), Lang.t(" i nowa gwiazdka!") if duel.new_star(Session.game) else ""], 26, UiTheme.GOLD)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 26)
 	_rows.add_child(row)
-	var about := _middle("Dotknij karty, żeby ją obejrzeć.\n ", 20, UiTheme.SOFT)
+	var about := _middle(Lang.t("Dotknij karty, żeby ją obejrzeć.\n "), 20, UiTheme.SOFT)
 	about.custom_minimum_size.y = 80.0
-	var take := UiTheme.button("Biorę!", true)
+	var take := UiTheme.button(Lang.t("Biorę!"), true)
 	take.disabled = true
 	take.custom_minimum_size.x = 420.0
 	take.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -196,11 +196,11 @@ func _settle(no_card := false) -> void:
 
 func _show_pay() -> void:
 	if not _pay.is_empty():
-		_middle("Iskierki: +%d%s" % [_pay["sparks"], "      Nowa gwiazdka!" if _pay["star"] else ""], 28, UiTheme.GOLD)
+		_middle(Lang.t("Iskierki: +%d%s") % [_pay["sparks"], Lang.t("      Nowa gwiazdka!") if _pay["star"] else ""], 28, UiTheme.GOLD)
 
 
 func _go_home() -> void:
-	var b := UiTheme.button("Wróć na targ", true)
+	var b := UiTheme.button(Lang.t("Wróć na targ"), true)
 	b.custom_minimum_size.x = 420.0
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(home)
@@ -215,15 +215,15 @@ func home() -> void:
 func ask_to_leave() -> void:
 	if _window or duel.over():
 		return
-	_window = WindowPanel.new("Poddać mecz?", 560.0)
-	_window.body.add_child(UiTheme.label("Będzie się liczył jako przegrany, bez iskierek.", 22, UiTheme.SOFT))
-	var yes := UiTheme.button("Tak, poddaję")
+	_window = WindowPanel.new(Lang.t("Poddać mecz?"), 560.0)
+	_window.body.add_child(UiTheme.label(Lang.t("Będzie się liczył jako przegrany, bez iskierek."), 22, UiTheme.SOFT))
+	var yes := UiTheme.button(Lang.t("Tak, poddaję"))
 	yes.pressed.connect(func() -> void:
 		duel.give_up(Session.game)
 		Session.save()
 		home())
 	_window.body.add_child(yes)
-	_window.add_back("Gram dalej").theme_type_variation = "Gold"
+	_window.add_back(Lang.t("Gram dalej")).theme_type_variation = "Gold"
 	_window.closed.connect(func() -> void: _window = null)
 	add_child(_window)
 
