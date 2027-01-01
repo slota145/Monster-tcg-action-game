@@ -35,6 +35,7 @@ Pilnuje tego `tests/test_skills.gd`.
   Zaorane ryje bruzdę, z której wyrastają korzenie (trzymają nogi, nie ręce; unik wyrywa). Zamiana przenosi Umbrelle do jej cienia.
   Ani dzień, ani noc to krąg z dwóch połówek: dzień, noc, dzień.
   Dokładka topi skały, a każda stopiona też wybucha lawą. Cienki lód odbiera wrogowi hamulce. Zero absolutne zawiesza pociski w powietrzu i odsyła je.
+  Błyskotka zostaje na arenie i dzieli strzał na pięć. Arcydzieło puszcza światło przez wszystkie kryształy, a potem wszystko pęka naraz.
 
 ## Zasady wspólne
 

@@ -1,6 +1,6 @@
 # Bohaterowie: pasywki, kombinacje i rzadkości
 
-Pasywki całej trzynastki, karty unikalne, nowa trójka, druga i trzecia fala są w grze. Reszta to plan. „Ustalone” = decyzja autora. „Propozycja” = szczegóły do sprawdzenia w praniu.
+Pasywki całej czternastki, karty unikalne, nowa trójka, druga i trzecia fala oraz Glimra są w grze. Reszta to plan. „Ustalone” = decyzja autora. „Propozycja” = szczegóły do sprawdzenia w praniu.
 
 ## Ustalone
 
@@ -92,13 +92,13 @@ Podział na rzadkości i nowa trójka są ustalone. Nazwy i liczby pasywek pierw
 | **Umbrelle** | światło + ciemność (Zmierzch) | epicka | Cień ma swoje zdanie (niżej) |
 | **Basalda** | ogień + ziemia (Lawa) | rzadka | Stygnie! (niżej) |
 | **Rimvald** | woda + powietrze (Lód) | epicka | Zimna krew (niżej) |
-| *Glimra (plan)* | światło + ziemia (Kryształ) | epicka | Rozszczepienie (niżej) |
+| **Glimra** | światło + ziemia (Kryształ) | epicka | Rozszczepienie (niżej) |
 
 Liczby i opisy pasywek: `src/battle/passives.gd`, działanie w `battle_sim.gd`, obraz w `fx/hero_effects.gd`, testy w `tests/test_passives.gd`.
 
 - Wybuch po trafieniu wroga stojącego w ogniu (dawny pomysł dla Ignika) czeka na rzadszego bohatera.
 - Zwykli bohaterowie dwukolorowi (pierwszy: Rootusk) są po to, żeby karty dwużywiołowe nie były tylko dla rzadkich.
-- Kolejność (propozycja): trójka nowych, druga fala (Natura, Zmierzch) i trzecia (Lawa, Lód) już są w grze. Teraz Kryształ (Glimra, czeka na obrazki).
+- Kolejność (propozycja): trójka nowych, druga fala (Natura, Zmierzch) trzecia (Lawa, Lód) i Kryształ (Glimra) już są w grze. Następne żywioły do wyboru.
 
 ## Nowa trójka
 
@@ -181,9 +181,9 @@ Ramię i kolce na barku ma z lodu, walczy glewią z masztu. Z bliska i na średn
 Ryzyka do sprawdzenia: skały Basaldy nie mogą zamknąć nikogo w pułapce ani zasłonić połowy areny; Rimvald nie może być nieśmiertelny
 (AI musi umieć odczekać, aż zamrożone rany zabolą); ślizgawka ma być krótka, bo utrata sterowania szybko irytuje.
 
-## Kryształ: Glimra (postać zaakceptowana, czeka na obrazki)
+## Kryształ: Glimra (w grze)
 
-Obrazki: `docs/KRYSZTAL_PROMPTY.md`. Imię sprawdzone tylko szybkim szukaniem. Szczegóły niżej to propozycja.
+Obrazki: `docs/KRYSZTAL_PROMPTY.md`. Imię sprawdzone tylko szybkim szukaniem. Szczegóły niżej do oceny w graniu.
 
 **Glimra** (`glimra`): Kryształ (światło + ziemia), epicka. Pół Gorrun, pół Lumeni. Kradnie najpiękniejsze kryształy świata, żeby je rozbić,
 bo kocha ten jeden błysk, gdy pękają. Roześmiana i zachwycona, nigdy komiczna ani zła. Jej szaleństwo to zachwyt, nie chaos:
@@ -191,11 +191,11 @@ bez warkoczy, broni palnej i bomb, żeby nie przypominała Jinx. Na plecach ma w
 Daleki i średni dystans, krucha, gra „w bilard”.
 
 - Pasywka „Rozszczepienie”: trafienie umiejętnością zostawia na arenie kryształ (najwyżej trzy, po kilku sekundach gasną).
-  Jej pocisk lub promień, który przez niego przeleci, rozszczepia się na trzy. Boczne lekko skręcają do wroga, żeby dało się tym trafiać na telefonie.
+  Zwykły atak lub promień, który przez niego przeleci, rozszczepia się na trzy (inne umiejętności nie, żeby nie było za mocno). Boczne lekko skręcają do wroga, żeby dało się tym trafiać na telefonie.
   Każdy z trzech jest słabszy, a jeden strzał rozszczepia się tylko raz.
 - Umiejętność „Błyskotka” (`blyskotka`): rzuca wielki kryształ tam, gdzie celujesz. Uderza, błyska i zostaje. Strzał przez niego rozszczepia się na pięć.
 - Supermoc „Arcydzieło” (`arcydzielo`): z nieba spada olbrzymi kryształ, a światło biegnie od niego przez wszystkie jej kryształy i tnie arenę.
-  Na koniec wszystko pęka naraz. Im więcej kryształów stało, tym więcej promieni.
+  Na koniec wszystko pęka naraz. Im więcej kryształów stało, tym więcej promieni (zawsze co najmniej trzy).
 - W dolinie przechodzi (`strangers.gd`). Zwykłe światło ją nudzi, chce barwnego. W pobliżu stoją trzy kryształy: dotknięty obraca się,
   a latarnia, która w niego świeci, puszcza promień dalej. Trzeba poprowadzić światło od kryształu do kryształu aż do niej.
 

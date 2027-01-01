@@ -21,6 +21,7 @@ func run() -> void:
 	_umbrelle()
 	_basalda()
 	_rimvald()
+	_glimra()
 	_unique()
 
 
@@ -360,6 +361,52 @@ func _rimvald() -> void:
 	check(_lost(a) == 0.0 and _lost(b) > 0.0, "and flies back (%d)" % roundi(_lost(b)))
 
 
+func _glimra() -> void:
+	_duel(&"glimra", &"glazomir", 7.0)
+	sim.cast(a, 2, Vector2.RIGHT)
+	_go(1.2)
+	check(_lost(b) > 0.0 and sim.crystals.size() == 1 and sim.crystals[0].by == a.id, "a skill that hits leaves a crystal")
+	for i: int in 5:
+		a.waits[2] = 0.0
+		sim.cast(a, 2, (b.at - a.at).normalized())
+		_go(0.8)
+	check(sim.crystals.size() <= Passives.GEMS, "never more than three")
+	_go(Passives.GEM_TIME + 0.2)
+	check(sim.crystals.is_empty(), "and they go out")
+	# one shot through a crystal hurts more than without, but not three times as much
+	var hurt: Array[float] = []
+	for ways: int in [0, 3, 5]:
+		_duel(&"glimra", &"glazomir", 7.0)
+		if ways:
+			sim._plant(a, Vector2.ZERO, ways)
+		sim.cast(a, 0, Vector2.RIGHT)
+		_go(1.0)
+		hurt.append(_lost(b))
+		check(_heard("split") == mini(ways, 1), "%d ways: split once" % ways)
+	check(hurt[1] > hurt[0] * 1.05 and hurt[1] < hurt[0] * 1.9 and hurt[2] < hurt[0] * 2.2, "the parts together are not too strong %s" % [hurt])
+	_duel(&"glimra", &"glazomir", 7.0)
+	sim.cast(a, 1, Vector2.RIGHT)
+	_go(1.0)
+	check(sim.crystals.any(func(c: BattleSim.Crystal) -> bool: return c.ways == 5), "Błyskotka stays and splits into five")
+	# the more crystals, the more light
+	var rays: Array[int] = []
+	for count: int in [0, 3]:
+		_duel(&"glimra", &"glazomir", 7.0)
+		a.charge = 100.0
+		for i: int in count:
+			sim._plant(a, Vector2(-1.0 + i, -3.0 + i * 3.0), 3)
+		sim.cast(a, 4, Vector2.RIGHT)
+		var most := 0
+		for i: int in 200:
+			b.at = Vector2(3, -4)  # away from where it falls
+			sim.step()
+			most = maxi(most, sim.rays.size())
+		rays.append(most)
+		_go(2.0)
+		check(sim.rays.is_empty() and sim.crystals.is_empty(), "Arcydzieło: in the end all of it shatters")
+	check(rays[0] == BattleSim.RAYS_LEAST and rays[1] > rays[0], "Arcydzieło: more crystals, more light %s" % [rays])
+
+
 func _unique() -> void:
 	var fine := true
 	var all: Array[StringName] = []
@@ -370,7 +417,7 @@ func _unique() -> void:
 		all.append(id)
 		for hero: StringName in Heroes.IDS:
 			fine = fine and Cards.fits(card, hero) == (hero == card.owner)
-	check(fine and all.size() == 18, "unique cards are only for their heroes %s" % [all])
+	check(fine and all.size() == 20, "unique cards are only for their heroes %s" % [all])
 	var game := {}
 	Collection.prepare(game)
 	var news := Collection.add(game, &"fulmi")

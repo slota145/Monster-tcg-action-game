@@ -14,6 +14,7 @@ var _careless := 0.0
 var _stuck := 0.0
 var _side := 1.0
 var _baited := -99.0
+var _wait := 0.0
 var _floe: LandSim.Floe
 
 
@@ -115,6 +116,9 @@ func step() -> bool:
 		&"rimvald":
 			_on_ice(seen["at"])
 			return true
+		&"glimra":
+			_lead_light()
+			return true
 		&"kettlo":
 			stop = 3.5
 			if _target.asked and not _target.willing:
@@ -148,6 +152,33 @@ func _on_ice(him: Vector2) -> void:
 		_walk(way)
 	else:
 		_sim.move = Vector2.ZERO
+
+
+## Turns the crystals one after another, looks late at where they point, then shines into the first one.
+func _lead_light() -> void:
+	_sim.light(false)
+	for i: int in _sim.prisms.size():
+		var prism := _sim.prisms[i]
+		if prism.turning:
+			_wait = 0.5
+			_sim.move = Vector2.ZERO
+			return
+		if prism.next == (i + 1 if i < _sim.prisms.size() - 1 else LandSim.Prism.HER):
+			continue
+		_wait -= LandSim.STEP
+		if _wait > 0.0:
+			_sim.move = Vector2.ZERO
+		elif prism.touched:  # a step back, then again
+			_walk(_sim.at - prism.at)
+		else:
+			_walk(prism.at - _sim.at)
+		return
+	var first := _sim.prisms[0]
+	if first.at.distance_to(_sim.at) > 3.0:
+		_walk(first.at - _sim.at)
+	else:
+		_sim.move = Vector2.ZERO
+		_sim.light(true)
 
 
 ## Straight on; around things when it does not work.

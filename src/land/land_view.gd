@@ -33,6 +33,8 @@ var _parcels: Dictionary[Vector2, Node3D] = {}
 var _track: Node3D
 var _trees: Array[MeshInstance3D] = []
 var _floes: Array[MeshInstance3D] = []
+## For each crystal of Glimra: the crystal, the line on the ground and the light.
+var _prisms: Array[Array] = []
 var _lamps: Array[Array] = []
 ## Of Umbrelle, when she is here.
 var _shade: Node3D
@@ -102,6 +104,7 @@ func show_state(delta: float, part: float) -> void:
 	_show_parcels()
 	_show_track()
 	_show_floes()
+	_show_prisms(delta)
 	for tree: MeshInstance3D in _trees:  # a tree in front of the keeper bows
 		var off := Vector2(tree.position.x, tree.position.z) - spot
 		var low := absf(off.x) < 1.9 and off.y > 0.2 and off.y < 4.4
@@ -235,6 +238,85 @@ func _show_floes() -> void:
 		skin.set_shader_parameter("rim", Color("#ff4a2c", 1.0).lerp(Color("#e8fbff", 0.9), smoothstep(LandSim.CRACKS, 0.8, floe.strong)))
 
 
+## Crystals of Glimra: a faint line says where each one points, light adds a colour in every one of them.
+func _show_prisms(delta: float) -> void:
+	if sim.prisms.is_empty():
+		for parts: Array in _prisms:
+			_chunks((parts[0] as Node3D).position + Vector3.UP, CrystalEffects.EMERALD, 24, 6.0, 0.8, 0.2)
+			for part: Node3D in parts:
+				part.queue_free()
+		_prisms.clear()
+	for i: int in sim.prisms.size():
+		var prism := sim.prisms[i]
+		if i >= _prisms.size():
+			_prisms.append(_prism_parts(i))
+		var gem := _prisms[i][0] as Node3D
+		var line := _prisms[i][1] as MeshInstance3D
+		var light := _prisms[i][2] as Node3D
+		gem.position = to_3d(prism.at)
+		gem.rotation.y = -prism.way
+		gem.scale = gem.scale.lerp(Vector3.ONE * (1.12 if prism.lit else 1.0), 1.0 - exp(-10.0 * delta))
+		(gem.get_node("lamp") as OmniLight3D).light_energy = 3.0 + sin(_time * 13.0) * 0.4 if prism.lit else 0.9
+		var middle := (prism.at + prism.end) * 0.5
+		var long := prism.at.distance_to(prism.end)
+		for bar: Node3D in [line, light]:
+			bar.position = to_3d(middle, 0.1 if bar == line else 1.15)
+			bar.rotation.y = -prism.way
+			bar.scale = Vector3(long, 1.0, 1.0)
+		line.visible = prism.lit == 0
+		(line.material_override as StandardMaterial3D).albedo_color.a = 0.16 if prism.next == LandSim.Prism.NOTHING else 0.5
+		light.visible = prism.lit > 0
+		for k: int in light.get_child_count():
+			(light.get_child(k) as Node3D).visible = k < prism.lit
+			(light.get_child(k) as Node3D).position.z = (k - (prism.lit - 1) * 0.5) * 0.17
+
+
+func _prism_parts(i: int) -> Array:
+	var gem := Node3D.new()
+	add_child(gem)
+	var tint := CrystalEffects.SPECTRUM[i]
+	for k: int in 4:  # one tall, three that lean; the longest leans where the light goes
+		var look := StandardMaterial3D.new()
+		look.albedo_color = tint if k != 1 else Color("#f0fff8")
+		look.emission_enabled = true
+		look.emission = look.albedo_color
+		look.emission_energy_multiplier = 0.5
+		look.roughness = 0.15
+		var tall: float = [2.1, 1.3, 0.9, 0.8][k]
+		var lean := Node3D.new()
+		lean.rotation = Vector3(0, [0.0, 0.0, 2.2, -2.2][k], 0)
+		gem.add_child(lean)
+		for top: bool in [false, true]:
+			var piece := MeshInstance3D.new()
+			piece.mesh = HeroBody._cone(tall * 0.2, 0.0, tall * 0.34, 6) if top else HeroBody._cone(tall * 0.15, tall * 0.2, tall * 0.7, 6)
+			piece.material_override = look
+			var out := Vector3(0, 1, 0) if k == 0 else Vector3(0.75, 1, 0).normalized()
+			piece.position = out * tall * (0.87 if top else 0.35)
+			piece.rotation.z = 0.0 if k == 0 else -0.64
+			lean.add_child(piece)
+	var lamp := OmniLight3D.new()
+	lamp.name = "lamp"
+	lamp.light_color = tint
+	lamp.omni_range = 4.5
+	lamp.position.y = 1.6
+	gem.add_child(lamp)
+	var line := MeshInstance3D.new()
+	line.mesh = HeroBody._box(1.0, 0.02, 0.16)
+	var thin := _glow(Color(tint, 0.3), 1.0)
+	thin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	line.material_override = thin
+	add_child(line)
+	var light := Node3D.new()
+	add_child(light)
+	for k: int in LandSim.PRISMS:
+		var ray := MeshInstance3D.new()
+		ray.mesh = HeroBody._box(1.0, 0.13, 0.15)
+		ray.material_override = _glow(CrystalEffects.SPECTRUM[k], 1.5)
+		ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		light.add_child(ray)
+	return [gem, line, light]
+
+
 func _show_baits(delta: float) -> void:
 	for bait: LandSim.Bait in sim.baits:
 		if not _baits.has(bait):
@@ -352,6 +434,9 @@ func handle(event: Dictionary) -> void:
 			_chunks(to_3d(event["at"], 1.6), Color("#ff6a20"), 46, 7.0, 0.9, 0.24)
 			_ring(to_3d(event["at"], 0.2), Color("#ff7a2c"), LandSim.SPLASH, 0.5)
 			_flash_at(to_3d(event["at"], 2.0), Color("#ff7a2c"), 9.0)
+		"prism_points":
+			_ring(to_3d(event["at"], 0.2), CrystalEffects.EMERALD, 1.6, 0.3)
+			_chunks(to_3d(event["at"], 1.4), Color("#e8fff6"), 12, 3.0, 0.5, 0.12)
 		"ice_cracks":
 			_chunks(to_3d(event["at"], 0.2), Color("#e8fbff"), 12, 3.0, 0.5, 0.14)
 		"ice_broke":

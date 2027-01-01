@@ -60,6 +60,8 @@ enum Trick {
 	LADLE,     ## lava; rocks it touches melt and splash too
 	THIN_ICE,  ## a road of ice: enemies slide on it, its hero skates
 	ZERO,      ## frost stops shots in the air and slows; the cut at the end breaks it all
+	GEM,       ## a big crystal stays there; a shot through it splits into five (Passives.SPLIT)
+	MASTERPIECE, ## a giant crystal sends rays through all the others, then they all break
 	HALVES,    ## one half of the circle goes off, then the other, then the first again
 }
 

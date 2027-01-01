@@ -41,7 +41,7 @@ class Hero:
 const LEVEL_HEALTH := 0.02
 const LEVEL_POWER := 0.0125
 
-const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"velmo", &"fulmi", &"kettlo", &"rootusk", &"umbrelle", &"basalda", &"rimvald"]
+const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"velmo", &"fulmi", &"kettlo", &"rootusk", &"umbrelle", &"basalda", &"rimvald", &"glimra"]
 ## Live in the valley and can be scanned; the others only pass through (src/land/strangers.gd).
 const WILD: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"rootusk"]
 
@@ -152,3 +152,6 @@ static func _make_all() -> void:
 	_add(&"rimvald", "Rimvald", "Kapitan statku, który zamarzł sto lat temu. On jeden wyszedł z lodu, ale nie cały.", [e.WATER, e.AIR], r.EPIC, p.FROZEN, 2140.0, 5.0, 2.6,
 		[&"cienki_lod", &"harpun_fali", &"podmuch", &"zero_absolutne"],
 		{"title": "Glewia", "about": "Długie, zimne cięcie", "kind": k.SLASH, "damage": 64.0, "cooldown": 0.64, "windup": 0.1, "reach": 3.5, "spread": 100.0})
+	_add(&"glimra", "Glimra", "Kradnie najpiękniejsze kryształy, żeby zobaczyć, jak błyszczą, gdy pękają.", [e.LIGHT, e.EARTH], r.EPIC, p.SPLIT, 2220.0, 5.2, 6.0,
+		[&"blyskotka", &"promien_switu", &"wstrzas", &"arcydzielo"],
+		{"title": "Odprysk", "about": "Szybki odłamek, który lubi kryształy", "kind": k.SHOT, "damage": 48.0, "cooldown": 0.47, "windup": 0.06, "reach": 8.5, "speed": 19.0, "radius": 0.35})

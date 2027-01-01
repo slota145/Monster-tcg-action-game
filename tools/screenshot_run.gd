@@ -31,7 +31,7 @@ func _ready() -> void:
 	if args[2].begins_with("land"):
 		_trip(args[2])
 	if args[2] == "cards":
-		for id: StringName in [&"velmo", &"fulmi", &"kettlo", &"zgliszcz", &"switka", &"perlosz", &"rootusk", &"umbrelle", &"basalda", &"rimvald", &"krag_ognia", &"mlot_dzwonnika", &"echo", &"lyk_z_targu"]:
+		for id: StringName in [&"velmo", &"fulmi", &"kettlo", &"zgliszcz", &"switka", &"perlosz", &"rootusk", &"umbrelle", &"basalda", &"rimvald", &"glimra", &"krag_ognia", &"mlot_dzwonnika", &"echo", &"lyk_z_targu"]:
 			Collection.add(Session.game, id)
 		Collection.set_hero(Session.game, 0, &"zgliszcz")
 		Collection.set_hero(Session.game, 1, &"kettlo")
@@ -338,6 +338,14 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 		times = [0.15, 0.25, 0.35, 0.45]
 	if s.trick in [Skill.Trick.PINCH, Skill.Trick.LURE]:
 		times = [end - 0.25, end - 0.05, end + 0.06, end + 0.3]
+	if me.has(Passives.Kind.SPLIT):
+		for spot: Vector2 in [Vector2(0.4, 4.6), Vector2(4.6, 0.6)]:
+			sim.call("_plant", me, spot, 3)
+		if s.trick == Skill.Trick.GEM:
+			times = [end - 0.08, end + 0.08, end + 0.76, end + 0.92]
+			foe.at = me.at + Vector2(8.6, -1.0)
+		elif s.trick == Skill.Trick.MASTERPIECE:
+			times = [end - 0.12, end + 0.3, end + 1.3, end + BattleSim.RAYS_END + 0.06]
 	if s.trick == Skill.Trick.EXPRESS:
 		times = [0.05, end + 0.04, end + 0.15, end + 0.35]
 	if s.trick in [Skill.Trick.BILL, Skill.Trick.FISTS]:
@@ -362,6 +370,8 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 			if s.trick == Skill.Trick.ZERO and absf(now - 0.8) < BattleSim.STEP * 0.5:
 				for off: float in [-1.6, 1.4]:
 					sim.call("_shot", foe, Heroes.get_hero(&"iskrak").basic, me.at + Vector2(3.2, off), Vector2.LEFT)
+			if s.trick == Skill.Trick.GEM and now > end + 0.35 and sim.ready(me, 0):
+				sim.cast(me, 0, sim.crystals[-1].at - me.at)
 			if s.trick == Skill.Trick.TRAP and now > 0.7:
 				foe.move = Vector2(0, 1)
 			sim.step()
@@ -413,6 +423,13 @@ func _land(land: Node, shot: String) -> void:
 			sim.parcels = [sim.at + Vector2(-2, 3), sim.parcels[0]]
 		elif id == &"basalda":
 			c.heat = 0.5
+		elif id == &"glimra":
+			var goals: Array[Vector2] = [sim.prisms[1].at, sim.prisms[2].at, c.at]
+			for i: int in 3:
+				sim.prisms[i].way = (goals[i] - sim.prisms[i].at).angle()
+			sim.at = sim.prisms[0].at + (sim.prisms[0].at - c.at).normalized() * 2.6
+			sim.aim = sim.prisms[0].at - sim.at
+			sim.beam = sim.aim.normalized()
 		elif id == &"rimvald":
 			sim.at = sim.floes[8].at
 			sim.floes[3].broken = 5.0

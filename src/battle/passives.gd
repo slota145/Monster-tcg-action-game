@@ -17,12 +17,13 @@ enum Kind {
 	RUNNING,  ## Rootusk: the longer he runs, the harder the next blow
 	CRUST,    ## Basalda: her fire cools down into a small rock
 	FROZEN,   ## Rimvald: half of every blow freezes and hurts later, unless he lands a skill first
+	SPLIT,    ## Glimra: a hit with a skill leaves a crystal; her shot or ray that goes through it splits
 	SHADE,    ## Umbrelle: her shadow stays where she used a skill and repeats the next one from there
 }
 
 const TITLES: Dictionary[Kind, String] = {Kind.OIL: "Dolewanie oliwy", Kind.ROCK: "Plecy z kamienia", Kind.WIND: "Drugi wiatr", Kind.SPILL: "Z górką",
 	Kind.FAR: "Dalekowidz", Kind.RISE: "Jeszcze nie popiół", Kind.POCKET: "Kieszonkowiec", Kind.PARCELS: "Paczka pod drzwi", Kind.KETTLE: "Zagotowało się!",
-	Kind.RUNNING: "Z rozpędu", Kind.SHADE: "Cień ma swoje zdanie", Kind.CRUST: "Stygnie!", Kind.FROZEN: "Zimna krew"}
+	Kind.RUNNING: "Z rozpędu", Kind.SHADE: "Cień ma swoje zdanie", Kind.CRUST: "Stygnie!", Kind.FROZEN: "Zimna krew", Kind.SPLIT: "Rozszczepienie"}
 const ABOUT: Dictionary[Kind, String] = {
 	Kind.OIL: "Zwykły atak boli o 25% mocniej kogoś, kto się pali.",
 	Kind.ROCK: "Stojąc przy skale, obrywa o jedną czwartą słabiej.",
@@ -37,6 +38,7 @@ const ABOUT: Dictionary[Kind, String] = {
 	Kind.SHADE: "Cień zostaje tam, gdzie ostatnio użyła umiejętności, i powtarza następną, słabiej. Potem idzie w nowe miejsce.",
 	Kind.CRUST: "Gdy jej ogień na ziemi gaśnie, zostaje po nim skała (najwyżej dwie naraz). Skała zasłania, a lawa umie ją stopić.",
 	Kind.FROZEN: "Połowa każdego ciosu zamarza w pancerzu i boli dopiero po 4 s. Jeśli wcześniej trafi umiejętnością, lód pęka, odłamki lecą we wroga, a ten ból znika.",
+	Kind.SPLIT: "Trafienie umiejętnością zostawia na arenie kryształ (najwyżej trzy). Zwykły atak albo promień, który przez niego przejdzie, dzieli się na trzy.",
 }
 
 const OIL := 1.25
@@ -85,6 +87,14 @@ const FROZEN_TIME := 4.0
 const FROZEN_LEAST := 12.0
 ## Part of the frozen pain that the shards give to the enemy.
 const SHARDS := 0.35
+## Crystals on the arena, for how long, and how near a shot has to fly.
+const GEMS := 3
+const GEM_TIME := 7.0
+const GEM_NEAR := 0.85
+## Parts of the power after a split: what goes straight on and what goes aside (out of three, out of five).
+const SPLIT_MIDDLE := 0.7
+const SPLIT_SIDE := 0.5
+const SPLIT_FIVE := 0.35
 
 
 static func title(kind: Kind) -> String:

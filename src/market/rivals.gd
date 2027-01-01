@@ -40,7 +40,7 @@ static func all() -> Array[Rival]:
 		_all = [
 			Rival.new(&"szprot", "Kapitan Szprot", [&"perlosz", &"szkwalia", &"rimvald"], "Mewy mówią, że przegrasz. A mewy wiedzą wszystko.",
 				"I co? Mewy miały rację. Jak zwykle.", "Zmieniam mewy. Te są zepsute."),
-			Rival.new(&"cesia", "Cesia od Lamp", [&"switka", &"iskrak", &"perlosz"], "Tylko nie zgaś mi latarni, dobrze?",
+			Rival.new(&"cesia", "Cesia od Lamp", [&"switka", &"iskrak", &"glimra"], "Tylko nie zgaś mi latarni, dobrze?",
 				"Ojej, wygrałam? Przepraszam! Znaczy: hura!", "Ładnie świecisz. Pożyczysz mi trochę?"),
 			Rival.new(&"mruk", "Stary Mruk", [&"glazomir", &"kettlo", &"basalda"], "Hm.", "Hm!", "Hm..."),
 			Rival.new(&"pyl", "Profesor Pył", [&"zgliszcz", &"switka", &"velmo"], "Według obliczeń wygram. Obliczenia robiłem wczoraj, po obiedzie.",

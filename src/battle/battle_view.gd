@@ -1,5 +1,5 @@
 class_name BattleView
-extends LavaIceEffects
+extends CrystalEffects
 ## Shows a BattleSim: the arena, heroes, shots and effects, and the camera above. Never changes the fight.
 
 const TILT := deg_to_rad(56.0)
@@ -26,6 +26,8 @@ var _real := 0.0
 ## Who trembles while the fight stands still: fighter -> Impact.Weight
 var _struck: Dictionary[int, int] = {}
 var _fresh := false
+## Rays out of crystals take colours in turns.
+var _side_turn := 0
 ## The last blow is being shown: the camera looks at both of them, and at the winner only after that.
 var finale := false
 var _look_at := Vector3.ZERO
@@ -135,6 +137,8 @@ func show_state(delta: float, part: float, real := delta) -> void:
 	_show_marks()
 	_show_parcels(sim.parcels, _time)
 	_show_helpers(sim.helpers, sim, part, delta)
+	_show_crystals(sim.crystals, _time, _is_mine, delta)
+	_show_rays(sim.rays, _time, _is_mine)
 	for f: BattleSim.Fighter in sim.fighters:
 		var oil := sim.fighters.any(func(o: BattleSim.Fighter) -> bool: return o.team != f.team and o.has(Passives.Kind.OIL))
 		_show_run(f, bodies[f.id])
@@ -145,6 +149,10 @@ func show_state(delta: float, part: float, real := delta) -> void:
 	_shake = maxf(0.0, _shake - real * 2.6)
 	picture = maxf(0.0, picture - real)
 	_move_camera(real)
+
+
+func _is_mine(who: int) -> bool:
+	return sim.fighters[who].team == me.team
 
 
 func shake(amount: float) -> void:
@@ -307,7 +315,18 @@ func handle(event: Dictionary) -> void:
 			else:
 				shake(_blast(event["skill"], event["at"], event["radius"], event["inner"]))
 		"beam":
-			_beam(event["path"], event["skill"])
+			if event.get("side", false):
+				_side_turn += 1
+				_side_ray(event["path"], _side_turn)
+			else:
+				_beam(event["path"], event["skill"])
+		"split":
+			_split_light(event["at"], event["ways"])
+		"gem_gone":
+			_gem_gone(event["at"])
+		"shatter":
+			_gem_shatters(event["at"], event["giant"], event["radius"])
+			shake(1.0 if event["giant"] else 0.2)
 		"blink":
 			_blinked(event)
 		"deflect":
@@ -669,7 +688,7 @@ func _show_shots(delta: float, part: float) -> void:
 	for shot: BattleSim.Shot in sim.shots:
 		here[shot.id] = true
 		if not _shots.has(shot.id):
-			_shots[shot.id] = _shot_body(shot)
+			_shots[shot.id] = _splinter_shot(shot) if shot.skill.card.is_empty() and shot.skill != BattleSim._shard and sim.fighters[shot.by].has(Passives.Kind.SPLIT) else _shot_body(shot)
 			if shot.skill.trick == Skill.Trick.HOOK and shot.gift <= 0.0:
 				add_child(Rope.new(bodies[shot.by], _shots[shot.id], Vector3.ZERO, INF))
 		var node := _shots[shot.id]
@@ -746,7 +765,9 @@ func _zone_body(zone: BattleSim.Zone, mine: bool) -> MeshInstance3D:
 		_zero(mark, zone)
 	elif zone.skill.trick == Skill.Trick.LADLE:
 		_pour(zone)
-	elif (zone.skill.ultimate and zone.skill.kind == Skill.Kind.BLAST) or zone.skill.kind == Skill.Kind.RAIN:
+	elif zone.gem:
+		pass  # the crystal is there already
+	elif zone.skill.trick == Skill.Trick.GEM or (zone.skill.ultimate and zone.skill.kind == Skill.Kind.BLAST) or zone.skill.kind == Skill.Kind.RAIN:
 		_falling(zone.at, zone.skill, zone.total)
 	elif zone.skill.trick == Skill.Trick.WATCH:
 		_watch(mark, 0.62, zone.total)

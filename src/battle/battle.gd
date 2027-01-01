@@ -10,6 +10,8 @@ const VOICES: Dictionary[Elements.Kind, String] = {Elements.Kind.FIRE: "fire", E
 ## Unique cards (and not only the element) decide how these sound.
 const OWN_SOUNDS: Dictionary[Skill.Trick, String] = {Skill.Trick.EXPRESS: "thunder", Skill.Trick.BILL: "thunder", Skill.Trick.CLOUD: "steam", Skill.Trick.WATCH: "stolen", Skill.Trick.SWAP: "swap",
 	Skill.Trick.THIN_ICE: "ice_crack", Skill.Trick.ZERO: "absolute_zero"}
+## Everything from a crystal.
+const CRYSTAL_SOUNDS: Array[String] = ["crystal_lands", "crystal_split", "crystal_shatter", "crystal_rays"]
 ## What passives play.
 const PASSIVE_SOUNDS: Dictionary[Passives.Kind, String] = {Passives.Kind.PARCELS: "thunder", Passives.Kind.POCKET: "stolen", Passives.Kind.RISE: "rise", Passives.Kind.KETTLE: "boil",
 	Passives.Kind.CRUST: "lava_cools", Passives.Kind.FROZEN: "ice_shatter"}
@@ -182,12 +184,20 @@ func _news() -> void:
 				elif skill.trick == Skill.Trick.ZERO:
 					UiSound.play("ice_shatter")
 					UiSound.play("boom_air", -3.0)
+				elif skill.trick in [Skill.Trick.GEM, Skill.Trick.MASTERPIECE]:
+					UiSound.play("crystal_lands", 0.0 if skill.ultimate else -4.0, 0.85 if skill.ultimate else 1.15)
 				elif skill.trick == Skill.Trick.FURROW:
 					UiSound.play("roots", -3.0)
 				elif not VOICES.has(skill.element):
 					UiSound.play("burst")
 				else:
 					UiSound.play(("boom_%s" if skill.ultimate else "blast_%s") % VOICES[skill.element], -4.0 if many else 0.0)
+			"split":
+				UiSound.play("crystal_split", -6.0, 1.0 if event["ways"] < 5 else 0.86)
+			"rays":
+				UiSound.play("crystal_rays")
+			"shatter" when event["giant"]:
+				UiSound.play("crystal_shatter")
 			"rock" when event.get("melts", false):
 				pass  # its lava will be heard in a moment
 			"rock" when not event.get("sinks", false):
@@ -245,6 +255,8 @@ static func sounds(fighters: Array[BattleSim.Fighter]) -> Array[String]:
 			list.append(PASSIVE_SOUNDS[f.hero.passive])
 		if f.hero.giant:
 			list.append("steam")
+		if f.has(Passives.Kind.SPLIT):
+			list.append_array(CRYSTAL_SOUNDS)
 		for skill: Skill in f.hero.skills:
 			if OWN_SOUNDS.has(skill.trick) and OWN_SOUNDS[skill.trick] not in list:
 				list.append(OWN_SOUNDS[skill.trick])

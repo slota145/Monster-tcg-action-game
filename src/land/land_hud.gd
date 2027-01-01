@@ -175,6 +175,8 @@ func _draw_creature(c: LandSim.Creature) -> void:
 				words = Lang.t("za zimno") if c.heat <= LandSim.GOOD.x else Lang.t("zaraz wykipi!") if c.heat >= LandSim.GOOD.y else ""
 			elif c.card == &"rimvald":
 				words = Lang.t("za daleko") if c.lit and not sim.open(c) else ""
+			elif c.card == &"glimra":
+				words = Lang.t("ładne…") if c.colours == 1 else Lang.t("jeszcze jeden kolor!") if c.colours == 2 else Lang.t("nuda") if c.colours == 0 and c.lit else ""
 			elif c.card in [&"zgliszcz", &"kettlo"]:
 				words = "" if c.willing else "?"
 	if words in ["!", Lang.t("zamknięte"), Lang.t("zaraz wykipi!")]:

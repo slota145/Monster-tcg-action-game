@@ -50,6 +50,14 @@ const ZERO_CHILLS := 1.4
 const ZERO_MOST := 0.6
 ## Trick.LADLE: how soon a melted rock splashes.
 const MELTS := 0.22
+## Trick.MASTERPIECE: when its rays begin to burn, when everything breaks, the width of a ray, seconds between its
+## touches, and its part of the damage.
+const RAYS_BURN := 0.45
+const RAYS_END := 2.0
+const RAY_WIDE := 0.35
+const RAY_GAP := 0.4
+const RAY_PART := 0.33
+const RAYS_LEAST := 3
 ## In a bush you are seen only from this close, or while attacking.
 const BUSH_SIGHT := 2.6
 
@@ -180,6 +188,8 @@ class Shot:
 	var frozen := 0.0
 	## Trick.STICK: the blasts of one throw hurt a fighter once.
 	var blast_hit: Array[int] = []
+	## It went through a crystal (Passives.SPLIT): only once.
+	var split := false
 	var slammed: Array[int] = []
 
 
@@ -208,6 +218,8 @@ class Zone:
 	## Trick.HALVES: only the half on this side goes off; `night` = the dark one.
 	var half := Vector2.ZERO
 	var night := false
+	## Trick.MASTERPIECE: the crystal that breaks here.
+	var gem := 0
 	## Leaves a rock behind, maybe a bit farther than the blast.
 	var rock := false
 	var rock_at := Vector2.ZERO
@@ -242,6 +254,34 @@ class Parcel:
 	var by := 0
 	var at := Vector2.ZERO
 	var left := 0.0
+
+
+## Passives.SPLIT: a crystal that waits for light.
+class Crystal:
+	extends RefCounted
+	var id := 0
+	var by := 0
+	var at := Vector2.ZERO
+	var left := 0.0
+	## Into how many parts it splits a shot.
+	var ways := 3
+	## The one from the sky.
+	var giant := false
+
+
+## Trick.MASTERPIECE: light between the giant crystal and the end of the arena.
+class Ray:
+	extends RefCounted
+	var id := 0
+	var by := 0
+	var skill: Skill
+	var from := Vector2.ZERO
+	var to := Vector2.ZERO
+	## Until it begins to burn.
+	var wait := 0.0
+	var left := 0.0
+	## When it touched whom; shared by all rays of one masterpiece.
+	var struck: Dictionary[int, float] = {}
 
 
 ## Something that stays with a hero or for them and acts by itself: Trick.CROWN and Trick.PAL.
@@ -285,6 +325,8 @@ var pools: Array[Pool] = []
 var rocks: Array[Rock] = []
 var parcels: Array[Parcel] = []
 var helpers: Array[Helper] = []
+var crystals: Array[Crystal] = []
+var rays: Array[Ray] = []
 ## x, y = middle, z = radius
 var bushes: Array[Vector3] = []
 var events: Array[Dictionary] = []
@@ -429,6 +471,7 @@ func step() -> void:
 		_step_pool(pool)
 	for helper: Helper in helpers.duplicate():
 		_step_helper(helper)
+	_step_crystals()
 	for parcel: Parcel in parcels.duplicate():
 		parcel.left -= STEP
 		if parcel.left <= 0.0:
@@ -903,6 +946,8 @@ func _beam(f: Fighter, skill: Skill, way: Vector2) -> void:
 		for rock: Rock in rocks.duplicate():
 			if path[i + 1].distance_to(rock.at) < rock.radius + 0.1:
 				_hurt_rock(rock, skill.damage * 0.5)
+	if f.has(Passives.Kind.SPLIT):
+		_split_ray(f, skill, path)
 
 
 func has_room(spot: Vector2) -> bool:
@@ -978,6 +1023,8 @@ func _step_shot(shot: Shot) -> void:
 	shot.left -= far
 	if shot.gift > 0.0:
 		return
+	if not shot.split and skill.card.is_empty() and by.has(Passives.Kind.SPLIT):
+		_split(shot, by)
 	if skill.trick == Skill.Trick.GROW:
 		var grown := minf(1.0, shot.age * skill.speed / skill.reach)
 		shot.radius = skill.radius * lerpf(0.75, 1.5, grown)
@@ -1139,6 +1186,11 @@ func _step_zone(zone: Zone) -> void:
 			_freeze_over(zone, by)
 		return
 	zones.erase(zone)
+	if zone.gem:
+		_shatter_gem(zone, by)
+		return
+	if skill.trick in [Skill.Trick.GEM, Skill.Trick.MASTERPIECE]:
+		by.passive_wait = 0.5  # it leaves its own crystal
 	_tell("blast", {"at": zone.at, "skill": skill, "radius": zone.radius, "inner": zone.inner, "half": zone.half, "night": zone.night})
 	if skill.trick == Skill.Trick.LADLE:
 		_melt(zone, by)
@@ -1147,6 +1199,10 @@ func _step_zone(zone: Zone) -> void:
 		_send_back(zone, by)
 	if zone.rock:
 		_grow_rock(zone)
+	if skill.trick == Skill.Trick.GEM and by.alive():
+		_plant(by, zone.at, 5)
+	elif skill.trick == Skill.Trick.MASTERPIECE and by.alive():
+		_masterpiece(zone, by)
 	if skill.trick == Skill.Trick.CROWN:
 		_help(by, skill, zone.at)
 	if skill.pool > 0.0 and skill.trick not in [Skill.Trick.STICK, Skill.Trick.FURROW] and not (skill.kind == Skill.Kind.BLAST and skill.element == Elements.Kind.WATER):
@@ -1518,6 +1574,9 @@ func _passive_hit(by: Fighter, o: Fighter) -> void:
 				wait += 0.12
 		Passives.Kind.FROZEN:
 			_break_ice(by, o)
+		Passives.Kind.SPLIT:  # between them, where the next shot will fly
+			var to := by.at - o.at
+			_plant(by, o.at + to.normalized() * minf(2.4, to.length() * 0.5), 3)
 
 
 ## Passives.CRUST: where a fire of hers has gone out, a small rock stays.
@@ -1640,6 +1699,180 @@ func _break_ice(by: Fighter, o: Fighter) -> void:
 		_shot(by, _shard, by.at + way * BODY, way).power = by.frozen * Passives.SHARDS / count
 	by.frozen = 0.0
 	by.frozen_left = 0.0
+
+
+# --- crystals of Glimra (Passives.SPLIT)
+
+func my_crystals(f: Fighter) -> Array[Crystal]:
+	return crystals.filter(func(gem: Crystal) -> bool: return gem.by == f.id)
+
+
+func _plant(by: Fighter, at: Vector2, ways: int, giant := false) -> Crystal:
+	at = at.clamp(-HALF, HALF)
+	var mine := my_crystals(by).filter(func(gem: Crystal) -> bool: return not gem.giant)
+	if not giant:
+		for gem: Crystal in mine:
+			if gem.at.distance_to(at) < 1.3:  # one is there already: it shines anew
+				gem.left = Passives.GEM_TIME
+				gem.ways = maxi(gem.ways, ways)
+				return gem
+		if mine.size() >= Passives.GEMS:
+			crystals.erase(mine[0])
+			_tell("gem_gone", {"at": mine[0].at})
+	var gem := Crystal.new()
+	gem.id = _id()
+	gem.by = by.id
+	gem.at = at
+	gem.left = Passives.GEM_TIME
+	gem.ways = ways
+	gem.giant = giant
+	crystals.append(gem)
+	_tell("gem", {"at": at, "ways": ways, "giant": giant})
+	return gem
+
+
+func _step_crystals() -> void:
+	for gem: Crystal in crystals.duplicate():
+		gem.left -= STEP
+		if gem.left <= 0.0 or not fighters[gem.by].alive():
+			crystals.erase(gem)
+			_tell("gem_gone", {"at": gem.at})
+	for ray: Ray in rays.duplicate():
+		var by := fighters[ray.by]
+		ray.wait -= STEP
+		if ray.wait > 0.0 and by.alive():
+			continue
+		ray.left -= STEP
+		if ray.left <= 0.0 or not by.alive():
+			rays.erase(ray)
+			continue
+		for o: Fighter in rivals(by):
+			if in_ray(ray, o.at, o.body) and time - ray.struck.get(o.id, -9.0) > RAY_GAP and o.safe <= 0.0:
+				ray.struck[o.id] = time
+				_hurt(o, by, ray.skill, (ray.to - ray.from).normalized(), RAY_PART, true)
+
+
+static func in_ray(ray: Ray, at: Vector2, body := BODY) -> bool:
+	return Geometry2D.get_closest_point_to_segment(at, ray.from, ray.to).distance_to(at) < RAY_WIDE + body * 0.8
+
+
+## Directions of what goes aside after a split into `ways`.
+static func side_turns(ways: int) -> Array[float]:
+	var few: Array[float] = [-0.38, 0.38]
+	var many: Array[float] = [-0.6, -0.3, 0.3, 0.6]
+	return few if ways < 5 else many
+
+
+static func side_part(ways: int) -> float:
+	return Passives.SPLIT_SIDE if ways < 5 else Passives.SPLIT_FIVE
+
+
+func _split(shot: Shot, by: Fighter) -> void:
+	for gem: Crystal in my_crystals(by):
+		if Geometry2D.get_closest_point_to_segment(gem.at, shot.before, shot.at).distance_to(gem.at) > Passives.GEM_NEAR:
+			continue
+		shot.split = true
+		shot.left = maxf(shot.left, 5.0)
+		for turn: float in side_turns(gem.ways):
+			var side := _shot(by, shot.skill, shot.at, shot.way.rotated(turn))
+			side.split = true
+			side.power = shot.power * side_part(gem.ways)
+			side.left = shot.left
+			side.homing = 2.6
+		shot.power *= Passives.SPLIT_MIDDLE
+		_tell("split", {"at": gem.at, "way": shot.way, "ways": gem.ways})
+		return
+
+
+## A ray goes on, and new ones come out of the first crystal on its way; one of them finds the enemy by itself.
+func _split_ray(f: Fighter, skill: Skill, path: PackedVector2Array) -> void:
+	for i: int in path.size() - 1:
+		for gem: Crystal in my_crystals(f):
+			if Geometry2D.get_closest_point_to_segment(gem.at, path[i], path[i + 1]).distance_to(gem.at) > Passives.GEM_NEAR:
+				continue
+			_tell("split", {"at": gem.at, "way": (path[i + 1] - path[i]).normalized(), "ways": gem.ways})
+			var foe := nearest_seen(f)
+			var turns := side_turns(gem.ways)
+			var along := (path[i + 1] - path[i]).normalized()
+			if foe:
+				var off := along.angle_to(foe.at - gem.at)
+				if absf(off) < 0.9:
+					turns[0 if off < 0.0 else -1] = off
+			for turn: float in turns:
+				var side := beam_path(gem.at, along.rotated(turn), skill.reach * 0.6, 0)
+				_tell("beam", {"who": f.id, "path": side, "skill": skill, "side": true})
+				for o: Fighter in rivals(f):
+					if Geometry2D.get_closest_point_to_segment(o.at, side[0], side[1]).distance_to(o.at) < skill.radius + o.body:
+						_hurt(o, f, skill, along.rotated(turn), side_part(gem.ways), true)
+			return
+
+
+## Where to shoot so that a crystal sends the light to the enemy: for a tap and for the AI. ZERO = straight at them.
+func gem_aim(f: Fighter, foe: Fighter, beam: bool) -> Vector2:
+	if not f.has(Passives.Kind.SPLIT):
+		return Vector2.ZERO
+	var hidden := blocked(f.at, foe.at, 0.1)
+	var best := 0.75 if hidden else (0.16 if beam else 0.3)
+	var out := Vector2.ZERO
+	for gem: Crystal in my_crystals(f):
+		var to := gem.at - f.at
+		var on := foe.at - gem.at
+		if to.length() < 1.0 or to.length() > 9.0 or on.length() > 7.0 or blocked(f.at, gem.at, 0.1) or blocked(gem.at, foe.at, 0.1):
+			continue
+		var turn := maxf(absf(to.angle_to(foe.at - f.at)), absf(to.angle_to(on)) * 0.5)
+		if turn < best:
+			best = turn
+			out = to
+	return out
+
+
+## The giant crystal stands. Light runs from it through every crystal of its hero, and at the enemy.
+func _masterpiece(zone: Zone, by: Fighter) -> void:
+	_plant(by, zone.at, 5, true).left = RAYS_END + 0.1
+	var ways: Array[Vector2] = []
+	var struck: Dictionary[int, float] = {}
+	var hit: Array[int] = []
+	var foe := nearest_seen(by)
+	for gem: Crystal in my_crystals(by):
+		gem.left = maxf(gem.left, RAYS_END + 0.1)
+		var last := _zone(by, zone.skill, gem.at, RAYS_END, hit)
+		last.gem = gem.id
+		last.power = skill_part(zone.skill) * (1.0 if gem.giant else 0.6)
+		last.radius = zone.radius if gem.giant else 1.7
+		if gem.at.distance_to(zone.at) > 0.8:
+			ways.append((gem.at - zone.at).normalized())
+	if foe and foe.at.distance_to(zone.at) > 0.3:
+		ways.append((foe.at - zone.at).normalized())
+	if ways.is_empty():
+		ways.append(by.facing)
+	for i: int in range(1, RAYS_LEAST):  # never a lonely ray
+		ways.append(ways[0].rotated(i * TAU / RAYS_LEAST))
+	var kept: Array[Vector2] = []
+	for i: int in ways.size():
+		var way := ways[i]
+		if (i >= ways.size() - RAYS_LEAST + 1 and kept.size() >= RAYS_LEAST) or kept.any(func(other: Vector2) -> bool: return absf(other.angle_to(way)) < 0.14):
+			continue
+		kept.append(way)
+		var ray := Ray.new()
+		ray.id = _id()
+		ray.by = by.id
+		ray.skill = zone.skill
+		ray.from = zone.at
+		ray.to = beam_path(zone.at, way, 30.0, 0)[1]
+		ray.wait = RAYS_BURN
+		ray.left = RAYS_END - RAYS_BURN
+		ray.struck = struck
+		rays.append(ray)
+	_tell("rays", {"at": zone.at, "count": kept.size()})
+
+
+func _shatter_gem(zone: Zone, by: Fighter) -> void:
+	for gem: Crystal in crystals.duplicate():
+		if gem.id == zone.gem:
+			crystals.erase(gem)
+			_tell("shatter", {"at": gem.at, "giant": gem.giant, "radius": zone.radius})
+			by.passive_wait = 0.5
+			_burst(zone, by)
 
 
 func my_parcels(f: Fighter) -> Array[Parcel]:

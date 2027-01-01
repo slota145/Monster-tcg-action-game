@@ -1628,3 +1628,51 @@ msgstr "“The valley smells of smoke and hot stone. Basalda is cooking for the 
 
 msgid "„Staw zamarza w środku lata. Mówią, że to Rimvald szuka swojej załogi. Sto lat już szuka.”"
 msgstr "“The pond freezes in the middle of summer. They say it's Rimvald, looking for his crew. A hundred years he's been looking.”"
+
+msgid "Gdy pęka"
+msgstr "When it shatters"
+
+msgid "Błyskotka"
+msgstr "Bauble"
+
+msgid "Wielki kryształ spada tam, gdzie celujesz, i zostaje. Strzał, który przez niego przejdzie, dzieli się aż na pięć."
+msgstr "A great crystal drops where you aim, and stays. A shot that passes through it splits into five."
+
+msgid "Arcydzieło"
+msgstr "Masterpiece"
+
+msgid "Z nieba spada olbrzymi kryształ. Światło biegnie z niego do wroga i przez każdy Twój kryształ, tnie arenę, a na koniec wszystko pęka naraz."
+msgstr "A giant crystal falls from the sky. Light runs from it to the enemy and through each of your crystals, slicing the arena, and in the end everything shatters at once."
+
+msgid "Kradnie najpiękniejsze kryształy, żeby zobaczyć, jak błyszczą, gdy pękają."
+msgstr "Steals the most beautiful crystals to see how they flash when they shatter."
+
+msgid "Odprysk"
+msgstr "Splinter"
+
+msgid "Szybki odłamek, który lubi kryształy"
+msgstr "A quick shard with a fondness for crystals"
+
+msgid "Rozszczepienie"
+msgstr "Refraction"
+
+msgid "Trafienie umiejętnością zostawia na arenie kryształ (najwyżej trzy). Zwykły atak albo promień, który przez niego przejdzie, dzieli się na trzy."
+msgstr "Hitting with a skill leaves a crystal in the arena (three at most). A basic attack or a beam that passes through it splits into three."
+
+msgid "Coś błyska między drzewami. Ktoś rozstawił kryształy…"
+msgstr "Something flashes between the trees. Somebody has set out crystals…"
+
+msgid "ładne…"
+msgstr "pretty…"
+
+msgid "jeszcze jeden kolor!"
+msgstr "one more colour!"
+
+msgid "nuda"
+msgstr "boring"
+
+msgid "Zwykłe światło ją nudzi. Podejdź do kryształu, a obróci się do następnego celu. Poprowadź promień przez wszystkie trzy aż do niej."
+msgstr "Plain light bores her. Walk up to a crystal and it turns to the next target. Lead the beam through all three and on to her."
+
+msgid "„Ktoś obłupał kolosa z najładniejszych kryształów! Glimra, a któż by inny. Zwykłym światłem jej nie skusisz, tylko kolorowym.”"
+msgstr "“Somebody has chipped the prettiest crystals off the colossus! Glimra, who else. Plain light won't tempt her, only the colourful kind.”"

@@ -34,7 +34,7 @@ class Card:
 const EXTRA_NAMES: Dictionary[Skill.Trick, String] = {Skill.Trick.STICK: "Wybuch", Skill.Trick.SHELL: "Odłamki", Skill.Trick.SHATTER: "Kawałek skały",
 	Skill.Trick.RETURN: "Powrót", Skill.Trick.FINALE: "Finał", Skill.Trick.ANSWER: "Perła", Skill.Trick.CARRY: "O ścianę", Skill.Trick.SWARM: "Rozbłysk",
 	Skill.Trick.LIFE_BALL: "Oddaje Ci", Skill.Trick.RING: "Za przekroczenie", Skill.Trick.WATCH: "Za ukradzioną sekundę", Skill.Trick.EXPRESS: "Za paczkę", Skill.Trick.CROWN: "Iskra", Skill.Trick.PAL: "Skok głazu",
-	Skill.Trick.PINCH: "Leczy Cię o", Skill.Trick.FOREST: "Żar co pół sekundy", Skill.Trick.FURROW: "Korzenie", Skill.Trick.SWAP: "Wybuch ciemności", Skill.Trick.LADLE: "Stopiona skała", Skill.Trick.NONE: "Drugi błysk"}
+	Skill.Trick.PINCH: "Leczy Cię o", Skill.Trick.FOREST: "Żar co pół sekundy", Skill.Trick.FURROW: "Korzenie", Skill.Trick.SWAP: "Wybuch ciemności", Skill.Trick.LADLE: "Stopiona skała", Skill.Trick.MASTERPIECE: "Gdy pęka", Skill.Trick.NONE: "Drugi błysk"}
 
 static var _all: Dictionary[StringName, Card] = {}
 
@@ -235,6 +235,10 @@ static func _skills() -> void:
 	_only_for(&"rimvald", &"cienki_lod", e.AIR)
 	_ultimate(&"zero_absolutne", e.WATER, r.EPIC, "Zero absolutne", "Mróz zatrzymuje pociski w powietrzu, a wróg zwalnia z każdą chwilą. Jedno cięcie rozbija wszystko, a pociski lecą z powrotem.", {"kind": k.NOVA, "trick": t.ZERO, "damage": 430.0, "windup": 0.3, "radius": 6.0, "delay": 1.9, "slow": 1.0, "knock": 8.0})
 	_only_for(&"rimvald", &"zero_absolutne", e.AIR)
+	_skill(&"blyskotka", e.LIGHT, r.EPIC, "Błyskotka", "Wielki kryształ spada tam, gdzie celujesz, i zostaje. Strzał, który przez niego przejdzie, dzieli się aż na pięć.", {"kind": k.BLAST, "trick": t.GEM, "damage": 115.0, "cooldown": 6.0, "windup": 0.1, "reach": 8.0, "radius": 2.1, "delay": 0.32, "knock": 3.0})
+	_only_for(&"glimra", &"blyskotka", e.EARTH)
+	_ultimate(&"arcydzielo", e.LIGHT, r.EPIC, "Arcydzieło", "Z nieba spada olbrzymi kryształ. Światło biegnie z niego do wroga i przez każdy Twój kryształ, tnie arenę, a na koniec wszystko pęka naraz.", {"kind": k.BLAST, "trick": t.MASTERPIECE, "damage": 170.0, "extra": 260.0, "windup": 0.35, "reach": 8.5, "radius": 2.9, "delay": 0.75, "knock": 4.0})
+	_only_for(&"glimra", &"arcydzielo", e.EARTH)
 	# weapons
 	_add(&"widly_mgiel", Type.WEAPON, r.RARE, [e.NONE], "Widły mgieł", "Strzelcy wypuszczają dwa słabsze pociski naraz. Walczący z bliska sięgają dalej.").weapon = {"twin": true}
 	_add(&"mlot_dzwonnika", Type.WEAPON, r.RARE, [e.NONE], "Młot dzwonnika", "Atak podstawowy jest wolniejszy, ale mocny i odpycha.").weapon = {"damage": 1.48, "cooldown": 1.5, "knock": 5.0}

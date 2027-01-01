@@ -174,6 +174,12 @@ func _avoid() -> bool:
 		if (zone.lasts > 0.0 or needs > zone.wait) and _sim.ready(me, BattleSim.DODGE) and (zone.lasts > 0.0 or zone.wait < 0.3):
 			return _sim.cast(me, BattleSim.DODGE, out)
 		return false
+	for ray: BattleSim.Ray in _sim.rays:
+		if _sim.fighters[ray.by].team == me.team or not BattleSim.in_ray(ray, me.at, BattleSim.BODY * 1.6) or not _knows(ray.id, SEES_ZONE[_level]):
+			continue
+		var line := (ray.to - ray.from).normalized().orthogonal()
+		me.move = line * (1.0 if (me.at - ray.from).dot(line) >= 0.0 else -1.0)
+		return false
 	for shot: BattleSim.Shot in _sim.shots:
 		if _sim.fighters[shot.by].team == me.team or shot.wait > 0.0 or shot.gift > 0.0 or shot.frozen > 0.0:
 			continue
@@ -230,7 +236,7 @@ func _attack(foe: BattleSim.Fighter) -> void:
 			if _use(slot, skill, foe):
 				return
 	var basic := me.skill(0)
-	if _sim.ready(me, 0) and far < basic.reach + BattleSim.BODY and (basic.kind != Skill.Kind.SHOT or not _sim.blocked(me.at, foe.at)):
+	if _sim.ready(me, 0) and far < basic.reach + BattleSim.BODY and (basic.kind != Skill.Kind.SHOT or not _sim.blocked(me.at, foe.at) or _sim.gem_aim(me, foe, false)):
 		_use(0, basic, foe)
 
 
@@ -250,6 +256,10 @@ static func tap_aim(sim: BattleSim, from: BattleSim.Fighter, foe: BattleSim.Figh
 	var aim := lead(from, foe, skill, moving)
 	if skill.trick == Skill.Trick.EXPRESS and sim.express_path(from, aim.normalized(), skill.reach).size() > 2:
 		return aim
+	if from.has(Passives.Kind.SPLIT) and (skill.kind == Skill.Kind.BEAM or (skill.kind == Skill.Kind.SHOT and skill.card.is_empty())):
+		var through := sim.gem_aim(from, foe, skill.kind == Skill.Kind.BEAM)
+		if through:
+			return through
 	if skill.kind == Skill.Kind.BEAM and sim.blocked(from.at, foe.at, 0.1):
 		return _bank(sim, from, skill, foe)
 	if skill.kind == Skill.Kind.BLINK and skill.trick not in [Skill.Trick.BEHIND, Skill.Trick.SWAP] and from.likes() > 5.0 and from.at.distance_to(foe.at) < 8.5:

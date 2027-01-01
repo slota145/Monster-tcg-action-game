@@ -143,6 +143,7 @@ func _bodies() -> void:
 		&"umbrelle": ["arm_l", "fore_l", "umbrella", "leg_l", "shin_r", "cloth_bl"],
 		&"basalda": ["arm_l", "fore_r", "leg_l", "shin_r", "cloth_bl", "cloth_f"],
 		&"rimvald": ["arm_l", "fore_r", "leg_l", "shin_r", "cloth_bl", "hair_0", "shards"],
+		&"glimra": ["arm_l", "fore_r", "leg_l", "shin_r", "cloth_bl", "fan", "float_0"],
 	}
 	for id: StringName in Heroes.IDS:
 		var sim := BattleSim.new()

@@ -359,6 +359,7 @@ func _strangers() -> void:
 	check(_heard(sim, "late") and sim.carried == 0 and sim.parcels.size() == LandSim.PARCELS, "too late: they are all lost again")
 	_cauldron()
 	_ice()
+	_prisms()
 	for id: StringName in Strangers.IDS:
 		var got := 0
 		for i: int in 30:
@@ -371,7 +372,7 @@ func _strangers() -> void:
 			got += int(sim.creatures[0].mood == LandSim.Mood.SCANNED)
 		check(got >= 15, "%s: a new player catches %d%%" % [id, got * 100 / 30])
 	# how long it takes to meet them
-	var first := {&"velmo": 0.0, &"fulmi": 0.0, &"kettlo": 0.0, &"umbrelle": 0.0, &"basalda": 0.0, &"rimvald": 0.0}
+	var first := {&"velmo": 0.0, &"fulmi": 0.0, &"kettlo": 0.0, &"umbrelle": 0.0, &"basalda": 0.0, &"rimvald": 0.0, &"glimra": 0.0}
 	var count := 30
 	for i: int in count:
 		seed(i + 1)
@@ -435,6 +436,36 @@ func _ice() -> void:
 	check(_heard(sim, "ice_broke") and sim.floes.any(func(f: LandSim.Floe) -> bool: return f.broken > 0.0), "rimvald: light melts the floe under the keeper")
 	_go(sim, LandSim.OPEN_WATER + 0.5)
 	check(sim.floes.all(func(f: LandSim.Floe) -> bool: return f.broken <= 0.0), "and it freezes again")
+
+
+func _prisms() -> void:
+	var sim := _alone(&"glimra")
+	var c := sim.creatures[0]
+	check(sim.prisms.size() == 3, "glimra: three crystals stand around her")
+	_place(sim, Vector2(-2.5, 0))
+	sim.aim = c.at - sim.at
+	sim.light(true)
+	_go(sim, 4.0)
+	check(c.progress == 0.0, "glimra: plain light bores her")
+	var first := sim.prisms[0]
+	var seen: Array[int] = []
+	for i: int in 3:  # every touch turns it to the next thing
+		sim.at = first.at + (first.at - c.at).normalized() * 4.0
+		_go(sim, 0.1)
+		sim.at = first.at + (first.at - c.at).normalized() * 1.5
+		_go(sim, 3.6)
+		seen.append(first.next)
+	check(seen.has(1) and seen.has(2) and seen.has(LandSim.Prism.HER), "glimra: a touched crystal points at everything in turn %s" % [seen])
+	for short: bool in [true, false]:
+		sim = _alone(&"glimra")
+		c = sim.creatures[0]
+		var goals: Array[int] = [LandSim.Prism.HER if short else 1, 2, LandSim.Prism.HER]
+		for i: int in 3:
+			sim.prisms[i].way = ((c.at if goals[i] == LandSim.Prism.HER else sim.prisms[goals[i]].at) - sim.prisms[i].at).angle()
+		sim.at = sim.prisms[0].at + (sim.prisms[0].at - c.at).normalized() * 3.0
+		sim.aim = sim.prisms[0].at - sim.at
+		sim.light(true)
+		check(_go(sim, 6.0) != short and (c.progress == 0.0) == short, "glimra: %s" % ("one colour is not enough" if short else "light through all three wins her"))
 
 
 ## Kettlo against a whole team in the hands of a person: a hard fight, not a hopeless one.

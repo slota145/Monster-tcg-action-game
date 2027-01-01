@@ -39,7 +39,7 @@ const PLACES: Dictionary[StringName, Vector2] = {
 const NEEDS: Dictionary[StringName, float] = {
 	&"iskrak": 5.0, &"szkwalia": 5.6, &"glazomir": 6.5, &"perlosz": 5.5, &"switka": 5.0, &"zgliszcz": 3.0,
 	&"velmo": 5.5, &"fulmi": 3.5, &"kettlo": 4.0, &"rootusk": 5.0, &"umbrelle": 4.5,
-	&"basalda": 6.0, &"rimvald": 5.0,
+	&"basalda": 6.0, &"rimvald": 5.0, &"glimra": 3.5,
 }
 const HINTS: Dictionary[StringName, String] = {
 	&"iskrak": "Lubi się bawić w berka: goni tego, kto ucieka. Odejdź od niego, a potem stań i zaświeć.",
@@ -54,6 +54,7 @@ const HINTS: Dictionary[StringName, String] = {
 	&"umbrelle": "Jej cień chodzi, gdzie chce. Stań tak, żeby świecić naraz na nią i na niego.",
 	&"basalda": "Ogień jej przygasa. Podgrzej kocioł światłem i utrzymaj żar na zielonym polu. Za dużo i lawa wykipi!",
 	&"rimvald": "Lód trzyma tylko chwilę, a światło go topi. Wejdź za nim na staw, idź cicho, świeć krótko i zmieniaj krę.",
+	&"glimra": "Zwykłe światło ją nudzi. Podejdź do kryształu, a obróci się do następnego celu. Poprowadź promień przez wszystkie trzy aż do niej.",
 	&"kettlo": "Legenda doliny. Ma dużo zdrowia, więc walczy z nim cała drużyna, bohater po bohaterze.",
 }
 const WISP_NEEDS := 2.6
@@ -88,6 +89,13 @@ const OPEN_WATER := 6.0
 const CRACKS := 0.45
 const FLOE := 1.45
 const ICE_NEAR := 4.3
+## Glimra: how far from her the crystals stand, how near the keeper turns one, how fast it turns, how well it has to
+## point, and through how many the light must go before she likes it.
+const PRISMS := 3
+const PRISMS_FAR := 3.5
+const TOUCH := 1.9
+const PRISM_TURN := 1.9
+const POINTS := 0.05
 const PARCELS := 3
 const DELIVERY := 40.0
 
@@ -129,6 +137,8 @@ class Creature:
 	## Basalda: how hot the cauldron is, and how fast that changes.
 	var heat := 0.25
 	var warming := 0.0
+	## Glimra: through how many crystals the light that reaches her has gone.
+	var colours := 0
 
 	func here() -> bool:
 		return mood != Mood.SCANNED and mood != Mood.GONE
@@ -142,6 +152,24 @@ class Floe:
 	var strong := 1.0
 	## Open water for so long.
 	var broken := 0.0
+
+
+## A crystal that Glimra put in the valley; the light that falls on it goes where it points.
+class Prism:
+	extends RefCounted
+	const NOTHING := -1
+	const HER := 99
+	var at: Vector2
+	var way := 0.0
+	var turning := false
+	## How far it has turned since it was touched.
+	var turned := 0.0
+	var touched := false
+	## Which place in the line of light it has: 1, 2, 3; 0 = dark.
+	var lit := 0
+	## The crystal it points at, NOTHING or HER.
+	var next := NOTHING
+	var end: Vector2
 
 
 class Bait:
@@ -179,6 +207,8 @@ var creatures: Array[Creature] = []
 var baits: Array[Bait] = []
 ## Only when Rimvald is here.
 var floes: Array[Floe] = []
+## Only when Glimra is here.
+var prisms: Array[Prism] = []
 ## x, y = middle, z = radius
 var rocks: Array[Vector3] = []
 var trees: Array[Vector3] = []
@@ -197,11 +227,13 @@ func _init(heroes: Array[StringName], wisps: Array[StringName], random_seed := 0
 	_dice.seed = random_seed if random_seed else randi()
 	_build()
 	for id: StringName in heroes:
-		_creature(id, PLACES[id] if PLACES.has(id) else Vector2(POND.x, POND.y) if id == &"rimvald" else _free_spot(15.0))
+		_creature(id, PLACES[id] if PLACES.has(id) else Vector2(POND.x, POND.y) if id == &"rimvald" else _clearing() if id == &"glimra" else _free_spot(15.0))
 		if id == &"fulmi":
 			_lose_parcels()
 		elif id == &"rimvald":
 			_freeze_pond()
+		elif id == &"glimra":
+			_set_prisms(creatures[-1])
 	for id: StringName in wisps:
 		_creature(id, _free_spot(9.0)).wisp = true
 
@@ -254,6 +286,80 @@ func _lose_parcels() -> void:
 		var spot := keep_in(_free_spot(8.0), 0.9, true)
 		if parcels.all(func(other: Vector2) -> bool: return other.distance_to(spot) > 9.0) or _dice.randf() < 0.02:
 			parcels.append(spot)
+
+
+## A place with room for her crystals; trees that would stand in the light were never there.
+func _clearing() -> Vector2:
+	var far := PRISMS_FAR + 1.5
+	for i: int in 300:
+		var spot := _free_spot(13.0).clamp(-HALF + Vector2.ONE * far, HALF - Vector2.ONE * far)
+		if spot.distance_to(Vector2(POND.x, POND.y)) > POND.z + far and spot.distance_to(START) > 10.0 and (rocks + lamps).all(func(o: Vector3) -> bool: return spot.distance_to(Vector2(o.x, o.y)) > o.z + far):
+			trees = trees.filter(func(o: Vector3) -> bool: return spot.distance_to(Vector2(o.x, o.y)) > far)
+			return spot
+	trees = trees.filter(func(o: Vector3) -> bool: return Vector2(-21, 0).distance_to(Vector2(o.x, o.y)) > far)
+	return Vector2(-21, 0)
+
+
+func _set_prisms(c: Creature) -> void:
+	var from := _dice.randf() * TAU
+	for i: int in PRISMS:
+		var prism := Prism.new()
+		prism.at = c.at + Vector2.from_angle(from + i * TAU / PRISMS + _dice.randf_range(-0.2, 0.2)) * PRISMS_FAR
+		prism.way = (prism.at - c.at).angle() + _dice.randf_range(-0.8, 0.8)  # away from everything
+		prisms.append(prism)
+
+
+## Touched crystals turn until they point at something; then the light is led through them.
+func _step_prisms(c: Creature) -> void:
+	for prism: Prism in prisms:
+		var near := at.distance_to(prism.at) < (TOUCH if not prism.touched else TOUCH + 0.4)
+		if near and not prism.touched:
+			prism.turning = true
+			prism.turned = 0.0
+			_tell("prism_turns", {"at": prism.at})
+		prism.touched = near
+		if prism.turning:
+			prism.way += PRISM_TURN * STEP
+			prism.turned += PRISM_TURN * STEP
+		prism.next = Prism.NOTHING
+		prism.end = prism.at + Vector2.from_angle(prism.way) * PRISMS_FAR * 1.5
+		prism.lit = 0
+		for i: int in prisms.size() + 1:
+			var goal := c.at if i == prisms.size() else prisms[i].at
+			if goal == prism.at or absf(angle_difference((goal - prism.at).angle(), prism.way)) > POINTS or (prism.turning and prism.turned < POINTS * 3.0):
+				continue
+			if prism.turning:
+				prism.turning = false
+				prism.way = (goal - prism.at).angle()
+				_tell("prism_points", {"at": prism.at, "her": i == prisms.size()})
+			prism.next = Prism.HER if i == prisms.size() else i
+			prism.end = goal
+	c.colours = 0
+	for first: Prism in prisms:
+		if not shines_on(first.at):
+			continue
+		var prism := first
+		var gone: Array[Prism] = []
+		while prism not in gone:
+			gone.append(prism)
+			prism.lit = maxi(prism.lit, gone.size())
+			if prism.next == Prism.HER:
+				c.colours = maxi(c.colours, gone.size())
+			if prism.next in [Prism.HER, Prism.NOTHING]:
+				break
+			prism = prisms[prism.next]
+
+
+## Waits for somebody who can show her something beautiful.
+func _glimra(c: Creature) -> void:
+	c.pace = 0.0
+	c.goal = c.at
+	_step_prisms(c)
+	var look := at - c.at
+	for prism: Prism in prisms:
+		if prism.lit and prism.next == Prism.HER:
+			look = prism.at - c.at
+	c.facing = Vector2.from_angle(rotate_toward(c.facing.angle(), look.angle(), 5.0 * STEP))
 
 
 ## Nineteen floes: one in the middle and two rings.
@@ -374,6 +480,12 @@ func _step_keeper() -> void:
 		if not light_on or _target == null or not _target.here() or _target.at.distance_to(at) > REACH + 3.0:
 			_target = _choose()
 		wanted = _target.at - at if _target else facing
+		if _target and _target.card == &"glimra":  # by itself the lantern looks for a crystal, not for her
+			var best := INF
+			for prism: Prism in prisms:
+				if prism.at.distance_to(at) < best:
+					best = prism.at.distance_to(at)
+					wanted = prism.at - at
 	beam = Vector2.from_angle(rotate_toward(beam.angle(), wanted.angle(), TURN * STEP))
 	if light_on:
 		rested = 0.0
@@ -464,6 +576,8 @@ func open(c: Creature) -> bool:
 		return c.willing
 	if c.card == &"umbrelle":
 		return shines_on(c.shade)
+	if c.card == &"glimra":
+		return c.colours >= PRISMS
 	if c.card == &"rimvald":
 		return at.distance_to(c.at) < ICE_NEAR
 	return not c.running and c.mood != Mood.HIDE and c.mood != Mood.AWAKE
@@ -476,6 +590,10 @@ func keep_in(spot: Vector2, body: float, bodies: bool) -> Vector2:
 			if off.length() < o.z + body:
 				spot = Vector2(o.x, o.y) + (off.normalized() if off.length() > 0.01 else Vector2.RIGHT) * (o.z + body)
 	if bodies:
+		for prism: Prism in prisms:
+			var off := spot - prism.at
+			if off.length() < 0.6 + body and off.length() > 0.01:
+				spot = prism.at + off.normalized() * (0.6 + body)
 		for c: Creature in creatures:
 			var off := spot - c.at
 			if c.here() and not c.wisp and off.length() < body + 0.7 and off.length() > 0.01:
@@ -511,6 +629,7 @@ func _step_creature(c: Creature) -> void:
 			&"umbrelle": _umbrelle(c)
 			&"basalda": _basalda(c)
 			&"rimvald": _rimvald(c)
+			&"glimra": _glimra(c)
 	var to := c.goal - c.at
 	if to.length() > 0.1 and c.pace > 0.0:
 		var flies := c.wisp or c.card == &"switka"
@@ -519,13 +638,15 @@ func _step_creature(c: Creature) -> void:
 		c.facing = to.normalized()
 	elif (c.lit and c.dazzled <= 0.0) or c.mood == Mood.AWAKE or c.asked or c.aiming > 0.0:
 		c.facing = (at - c.at).normalized()
-	if (c.lit if c.card != &"basalda" else cooks(c)) and open(c) and c.mood != Mood.FLEE:
+	if (cooks(c) if c.card == &"basalda" else c.colours > 0 if c.card == &"glimra" else c.lit) and open(c) and c.mood != Mood.FLEE:
 		c.progress += STEP / (WISP_NEEDS if c.wisp else NEEDS[c.card])
 		if c.progress >= 1.0:
 			c.progress = 1.0
 			c.mood = Mood.SCANNED
 			if c.card == &"rimvald":  # the pond thaws without him
 				floes.clear()
+			elif c.card == &"glimra":  # she takes them along
+				prisms.clear()
 			_tell("scanned", {"who": c.id, "card": c.card, "at": c.at})
 	elif c.card != &"perlosz":
 		c.progress = maxf(0.0, c.progress - 0.05 * STEP)

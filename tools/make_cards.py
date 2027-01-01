@@ -12,7 +12,8 @@ from make_sheet_prompts import SHEETS
 # Sheets with several tries for one card: only the chosen ones are used.
 CHOSEN = {"arkusz_ashorn": [None, "poroze_z_popiolu", None, None, "las_pamieta", None],
     "arkusz_fala2": [None, "zaorane", "zamiana", None, None, "ani_dzien_ani_noc"],
-    "arkusz_fala3": [None, "dokladka", "cienki_lod", None, "zero_absolutne", None]}
+    "arkusz_fala3": [None, "dokladka", "cienki_lod", None, "zero_absolutne", None],
+    "arkusz_krysztal": ["blyskotka", None, None, None, "arcydzielo", None]}
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "assets", "cards")

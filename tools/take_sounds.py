@@ -105,7 +105,7 @@ for e in ("fire", "water", "lumen", "air"):
     make("shot_" + e, 0.40, -27, L("shot_" + e, 1, THIN, 0.14, pitch=0.28 if e == "lumen" else 1.0), attack=0.002)
 for e in ("earth", "dark"):
     make("shot_" + e, 0.42, -26, L("swing_" + e, 1, THIN), attack=0.004)
-for hero in ("iskrak", "glazomir", "szkwalia", "perlosz", "switka", "zgliszcz", "velmo", "fulmi", "kettlo", "rootusk", "umbrelle", "basalda", "rimvald"):
+for hero in ("iskrak", "glazomir", "szkwalia", "perlosz", "switka", "zgliszcz", "velmo", "fulmi", "kettlo", "rootusk", "umbrelle", "basalda", "rimvald", "glimra"):
     make("hurt_" + hero, 0.60, -20, L("hurt_" + hero, 1, PLAIN if hero != "glazomir" else THIN, 0.30, hold=0.20), attack=0.004)
 # passives and unique cards (passives.gd)
 make("thunder", 0.90, -17, L("thunder", 1, FULL, 0.25, 2.2, hold=0.10), L("hit_none_2", 0.4, FULL, 0.05))
@@ -117,6 +117,10 @@ make("lava_splash", 1.10, -18, L("lava_splash", 1, FULL, 0.35, 2.2, hold=0.10), 
 make("lava_cools", 0.90, -24, L("lava_cools", 1, THIN, 0.35, hold=0.15), attack=0.004)
 make("ice_crack", 1.10, -19, L("ice_crack", 1, FULL, 0.40, 2, hold=0.10))
 make("ice_shatter", 0.90, -18, L("ice_shatter", 1, FULL, 0.30, 2, hold=0.05), L("hit_none_2", 0.4, FULL, 0.05))
+make("crystal_lands", 1.20, -18, L("crystal_lands", 1, FULL, 0.45, 2, hold=0.08), L("hit_earth_2", 0.5, FULL, 0.06))
+make("crystal_split", 0.45, -24, L("crystal_split", 1, PLAIN, 0.16, hold=0.06))
+make("crystal_rays", 1.20, -18, L("crystal_rays", 1, PLAIN, 0.5, hold=0.35, start=0.15), attack=0.006)
+make("crystal_shatter", 1.50, -14, L("crystal_shatter", 1, FULL, 0.5, 2.2, hold=0.12), L("heavy_3", 0.6, FULL, 0.12, 2))
 make("absolute_zero", 1.60, -18, L("absolute_zero", 1, PLAIN), attack=0.006)
 make("stolen", 0.50, -22, L("stolen", 1, PLAIN, 0.25, hold=0.15))
 make("rise", 1.30, -15, L("rise", 1, FULL, 0.5, 2.2, hold=0.4, start=0.15), attack=0.01)

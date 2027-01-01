@@ -4,9 +4,9 @@ extends RefCounted
 ## All but Kettlo come by chance, and he only after enough of his hot tracks were found on earlier trips.
 ## In the save: "strangers" = {"waited": trips without any of them, "tracks": found, "luck": seed of the next trip}.
 
-const IDS: Array[StringName] = [&"velmo", &"fulmi", &"kettlo", &"umbrelle", &"basalda", &"rimvald"]
+const IDS: Array[StringName] = [&"velmo", &"fulmi", &"kettlo", &"umbrelle", &"basalda", &"rimvald", &"glimra"]
 ## Those who come by chance.
-const BY_CHANCE: Array[StringName] = [&"velmo", &"fulmi", &"umbrelle", &"basalda", &"rimvald"]
+const BY_CHANCE: Array[StringName] = [&"velmo", &"fulmi", &"umbrelle", &"basalda", &"rimvald", &"glimra"]
 ## The first trips belong to those who live here.
 const FROM_TRIP := 2
 ## Chance that somebody comes, more for every trip without anybody.
@@ -130,6 +130,8 @@ static func rumour(game: Dictionary) -> String:
 		return Lang.t("„W dolinie pachnie dymem i gorącym kamieniem. Basalda gotuje dla kolosów, tylko ogień jej gaśnie. Nie wejdź jej w szkodę.”")
 	if not finished(game, &"rimvald") and turn == 1:
 		return Lang.t("„Staw zamarza w środku lata. Mówią, że to Rimvald szuka swojej załogi. Sto lat już szuka.”")
+	if not finished(game, &"glimra") and turn == 2:
+		return Lang.t("„Ktoś obłupał kolosa z najładniejszych kryształów! Glimra, a któż by inny. Zwykłym światłem jej nie skusisz, tylko kolorowym.”")
 	if not finished(game, &"umbrelle") and (Collection.owns(game, &"fulmi") or int(game.get("trips", 0)) % 2 == 1):
 		return Lang.t("„Chodzi tam taka z parasolem, choć nie pada. A jej cień chodzi sobie obok i stroi miny!”")
 	if not finished(game, &"fulmi"):
