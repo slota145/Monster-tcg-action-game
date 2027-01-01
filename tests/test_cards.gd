@@ -129,14 +129,21 @@ func _every_card_fights() -> void:
 
 ## Every hero can be shown and moved; a model must have the parts that the code turns.
 func _bodies() -> void:
+	var moving: Dictionary[StringName, Array] = {
+		&"iskrak": ["arm_l", "fore_r", "leg_l", "shin_r", "cloth_bl", "hair_0", "float_ember"],
+		&"glazomir": ["arm_l", "fore_r", "leg_l", "shin_r"],
+		&"szkwalia": ["leg_front_l", "shin_front_r", "leg_l", "shin_r", "tail_0", "spin"],
+		&"perlosz": ["claw_l", "claw_r", "leg_0_l", "leg_2_r"],
+		&"switka": ["wing_t_l", "wing_b_r", "arm_l", "fore_low_r", "hang_l", "tail_0"],
+		&"zgliszcz": ["arm_l", "fore_r", "leg_l", "shin_r", "cloth_f"],
+	}
 	for id: StringName in Heroes.IDS:
 		var sim := BattleSim.new()
 		var fighter := sim.add(Heroes.get_hero(id), 0, Vector2.ZERO)
 		var body := HeroBody.new(Heroes.get_hero(id))
 		var missing: Array[String] = []
 		var needed: Array[String] = ["body", "head"]
-		if id == &"iskrak":
-			needed.append_array(["arm_l", "fore_r", "leg_l", "shin_r", "cloth_bl", "hair_0", "float_ember"])
+		needed.append_array(moving[id])
 		for part: String in needed:
 			if not body._parts.has(part):
 				missing.append(part)
