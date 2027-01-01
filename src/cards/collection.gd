@@ -19,6 +19,9 @@ static func prepare(game: Dictionary) -> void:
 			owned.append(StringName(str(id)))
 	for hero: StringName in STARTERS:
 		_give(owned, hero)
+	for id: StringName in owned.duplicate():  # unique cards added to the game later come to their heroes
+		if Cards.get_card(id).type == Cards.Type.HERO:
+			_give(owned, id)
 	game["cards"] = owned.map(func(id: StringName) -> String: return String(id))
 	var team: Array[String] = []
 	for id: Variant in game.get("team", []) if game.get("team") is Array else []:
@@ -155,7 +158,7 @@ static func missing(game: Dictionary, types: Array) -> Array[StringName]:
 	var rest: Array[StringName] = []
 	for id: StringName in Cards.all():
 		var card := Cards.get_card(id)
-		if owns(game, id) or card.type not in types:
+		if owns(game, id) or card.type not in types or card.owner:
 			continue
 		var fit := Heroes.IDS.any(func(hero_id: StringName) -> bool: return owns(game, hero_id) and Cards.fits(card, hero_id))
 		(useful if fit else rest).append(id)
@@ -179,7 +182,7 @@ static func rewards(game: Dictionary, dice: RandomNumberGenerator) -> Array[Stri
 static func _give(owned: Array[StringName], id: StringName) -> void:
 	var news: Array[StringName] = [id]
 	if Cards.get_card(id).type == Cards.Type.HERO:
-		news.append_array(Heroes.get_hero(id).own)
+		news.append_array(Heroes.get_hero(id).own + Cards.unique(id))
 	for one: StringName in news:
 		if one not in owned:
 			owned.append(one)

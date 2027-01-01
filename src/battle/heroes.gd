@@ -14,11 +14,15 @@ class Hero:
 	var about: String:
 		get: return Lang.t(about_key)
 	var elements: Array[Elements.Kind]
+	var rarity := Cards.Rarity.RARE
+	var passive := Passives.Kind.NONE
 	var health: float
 	var speed: float
 	## Distance the AI likes to keep.
 	var likes: float
 	var basic: Skill
+	## Passives.KETTLE: the basic attack of the giant.
+	var giant: Skill
 	## The set a hero comes with: 3 skills and an ultimate.
 	var own: Array[StringName]
 	## Grows with scans (Collection.level).
@@ -37,7 +41,9 @@ class Hero:
 const LEVEL_HEALTH := 0.02
 const LEVEL_POWER := 0.0125
 
-const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz"]
+const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"velmo", &"fulmi", &"kettlo"]
+## Live in the valley and can be scanned; the others give their echo of their own will (src/market/guests.gd).
+const WILD: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz"]
 
 static var _made: Dictionary[StringName, Hero] = {}
 
@@ -58,28 +64,39 @@ static func get_hero(id: StringName) -> Hero:
 static func with_cards(id: StringName, cards: Array[StringName], weapon: StringName, level := 1) -> Hero:
 	var from := get_hero(id)
 	var hero := Hero.new()
-	for value: String in ["id", "title_key", "about_key", "elements", "health", "speed", "likes", "basic", "own"]:
+	for value: String in ["id", "title_key", "about_key", "elements", "rarity", "passive", "health", "speed", "likes", "basic", "own"]:
 		hero.set(value, from.get(value))
 	hero.skills = [Cards.arm(from.basic, Cards.get_card(weapon))]
+	if from.giant:
+		hero.giant = Cards.arm(from.giant, Cards.get_card(weapon))
 	for card: StringName in cards:
 		hero.skills.append(Cards.get_card(card).skill)
 	hero.level = level
 	if level > 1:
 		hero.health *= 1.0 + LEVEL_HEALTH * (level - 1)
 		for i: int in hero.skills.size():
-			hero.skills[i] = hero.skills[i].copy()
-			for what: StringName in Skill.POWER:
-				hero.skills[i].set(what, hero.skills[i].get(what) * (1.0 + LEVEL_POWER * (level - 1)))
+			hero.skills[i] = _stronger(hero.skills[i], level)
+		if hero.giant:
+			hero.giant = _stronger(hero.giant, level)
 	return hero
 
 
-static func _add(id: StringName, title: String, about: String, elements: Array[Elements.Kind], health: float, speed: float, likes: float,
-		own: Array[StringName], basic: Dictionary) -> void:
+static func _stronger(skill: Skill, level: int) -> Skill:
+	var out := skill.copy()
+	for what: StringName in Skill.POWER:
+		out.set(what, out.get(what) * (1.0 + LEVEL_POWER * (level - 1)))
+	return out
+
+
+static func _add(id: StringName, title: String, about: String, elements: Array[Elements.Kind], rarity: Cards.Rarity, passive: Passives.Kind,
+		health: float, speed: float, likes: float, own: Array[StringName], basic: Dictionary) -> Hero:
 	var hero := Hero.new()
 	hero.id = id
 	hero.title_key = title
 	hero.about_key = about
 	hero.elements = elements
+	hero.rarity = rarity
+	hero.passive = passive
 	hero.health = health
 	hero.speed = speed
 	hero.likes = likes
@@ -87,26 +104,39 @@ static func _add(id: StringName, title: String, about: String, elements: Array[E
 	hero.basic = Skill.make(basic)
 	hero.basic.element = elements[0]
 	_made[id] = hero
+	return hero
 
 
 static func _make_all() -> void:
 	var e := Elements.Kind
 	var k := Skill.Kind
-	_add(&"iskrak", "Ignik", "Strzelec. Pali z daleka, ale nie lubi tłoku.", [e.FIRE], 2420.0, 6.2, 6.5,
+	var p := Passives.Kind
+	var r := Cards.Rarity
+	_add(&"iskrak", "Ignik", "Strzelec. Pali z daleka, ale nie lubi tłoku.", [e.FIRE], r.COMMON, p.OIL, 2380.0, 6.2, 6.5,
 		[&"ogniste_piora", &"slup_zaru", &"skok_plomienia", &"upadek_slonca"],
 		{"title": "Iskra", "about": "Szybki pocisk", "kind": k.SHOT, "damage": 48.0, "cooldown": 0.5, "windup": 0.08, "reach": 9.0, "speed": 17.0})
-	_add(&"glazomir", "Boldrum", "Mur z charakterem. Wolny, twardy, z bliska straszny.", [e.EARTH], 2740.0, 5.5, 1.8,
+	_add(&"glazomir", "Boldrum", "Mur z charakterem. Wolny, twardy, z bliska straszny.", [e.EARTH], r.COMMON, p.ROCK, 2880.0, 5.5, 1.8,
 		[&"toczacy_glaz", &"skorupa", &"wstrzas", &"gniew_gory"],
 		{"title": "Kamienna pięść", "about": "Szeroki zamach", "kind": k.SLASH, "damage": 66.0, "cooldown": 0.7, "windup": 0.12, "reach": 2.9, "spread": 120.0, "knock": 2.0})
-	_add(&"szkwalia", "Squalia", "Wichrowa bestia. Wpada, tnie i już jej nie ma.", [e.AIR], 2400.0, 7.1, 4.5,
+	_add(&"szkwalia", "Squalia", "Wichrowa bestia. Wpada, tnie i już jej nie ma.", [e.AIR], r.RARE, p.WIND, 2470.0, 7.1, 4.5,
 		[&"podmuch", &"szarza_wichru", &"wir", &"oko_cyklonu"],
 		{"title": "Sierp wiatru", "about": "Bardzo szybki, krótki pocisk", "kind": k.SHOT, "damage": 38.0, "cooldown": 0.4, "windup": 0.05, "reach": 6.5, "speed": 20.0, "radius": 0.45})
-	_add(&"perlosz", "Perlok", "Pancerny krab o miękkim sercu. Przyciąga, topi i sam się łata.", [e.WATER], 2450.0, 5.8, 4.8,
+	_add(&"perlosz", "Perlok", "Pancerny krab o miękkim sercu. Przyciąga, topi i sam się łata.", [e.WATER], r.RARE, p.SPILL, 2450.0, 5.8, 4.8,
 		[&"harpun_fali", &"gejzer", &"perlowa_luska", &"wielka_fala"],
 		{"title": "Bąbel", "about": "Duży, niezbyt szybki pocisk", "kind": k.SHOT, "damage": 50.0, "cooldown": 0.62, "windup": 0.1, "reach": 7.0, "speed": 16.0, "radius": 0.6})
-	_add(&"switka", "Lumoth", "Ćma, która zjadła latarnię. Krucha, ale razi z bardzo daleka.", [e.LIGHT], 2080.0, 6.6, 7.0,
+	_add(&"switka", "Lumoth", "Ćma, która zjadła latarnię. Krucha, ale razi z bardzo daleka.", [e.LIGHT], r.RARE, p.FAR, 2080.0, 6.6, 7.0,
 		[&"promien_switu", &"odlamki_blasku", &"cieply_blask", &"tysiac_switow"],
 		{"title": "Pyłek światła", "about": "Bardzo daleki pocisk", "kind": k.SHOT, "damage": 40.0, "cooldown": 0.46, "windup": 0.07, "reach": 10.5, "speed": 19.0, "radius": 0.35})
-	_add(&"zgliszcz", "Ashorn", "Rogaty strażnik spalonego lasu. Włada ogniem i ciemnością.", [e.DARK, e.FIRE], 2480.0, 6.9, 2.2,
+	_add(&"zgliszcz", "Ashorn", "Rogaty strażnik spalonego lasu. Włada ogniem i ciemnością.", [e.DARK, e.FIRE], r.EPIC, p.RISE, 2230.0, 6.9, 2.2,
 		[&"szpon_cienia", &"kolec_nocy", &"slup_zaru", &"zacmienie"],
 		{"title": "Rogi", "about": "Szybkie cięcie", "kind": k.SLASH, "damage": 76.0, "cooldown": 0.55, "windup": 0.08, "reach": 3.0, "spread": 100.0})
+	_add(&"velmo", "Velmo", "Handlarz sekretów w porcelanowej masce. Kradnie czas i oddaje go z procentem.", [e.DARK], r.RARE, p.POCKET, 2460.0, 7.1, 4.4,
+		[&"to_chyba_twoje", &"szpon_cienia", &"kolec_nocy", &"zacmienie"],
+		{"title": "Drobne", "about": "Szybka moneta", "kind": k.SHOT, "damage": 50.0, "cooldown": 0.45, "windup": 0.06, "reach": 6.5, "speed": 19.0, "radius": 0.35})
+	_add(&"fulmi", "Fulmi", "Goniec burzy. Dostarcza pioruny pod same drzwi, zwykle na czas.", [e.FIRE, e.AIR], r.EPIC, p.PARCELS, 2140.0, 7.0, 5.0,
+		[&"ekspres", &"szarza_wichru", &"slup_zaru", &"burza_za_pobraniem"],
+		{"title": "Zwarcie", "about": "Szybka iskra", "kind": k.SHOT, "damage": 42.0, "cooldown": 0.46, "windup": 0.06, "reach": 7.5, "speed": 20.0, "radius": 0.35})
+	_add(&"kettlo", "Kettlo", "Stary czajnik, który połknął echo olbrzyma. Radzimy nie stać przy gwizdku.", [e.FIRE, e.WATER], r.LEGENDARY, p.KETTLE, 2480.0, 5.6, 5.0,
+		[&"gwizdek", &"gejzer", &"slup_zaru", &"wrzatek"],
+		{"title": "Syk", "about": "Kłąb gorącej pary", "kind": k.SHOT, "damage": 42.0, "cooldown": 0.56, "windup": 0.08, "reach": 7.0, "speed": 15.0, "radius": 0.5}).giant = Skill.make(
+		{"title": "Pięści z pary", "about": "Zamach olbrzyma", "element": e.FIRE, "kind": k.SLASH, "damage": 100.0, "cooldown": 0.55, "windup": 0.1, "reach": 3.8, "spread": 130.0, "knock": 3.0})

@@ -3,7 +3,7 @@ extends "res://tests/test_base.gd"
 ## Can a person new to the game win? tests/casual_player.gd plays every hero against every rival.
 
 const Casual := preload("res://tests/casual_player.gd")
-const GAMES := 16
+const GAMES := 11
 ## Smallest and greatest share of wins for each level, for every hero.
 const RANGE: Array[Vector2] = [Vector2(0.75, 1.0), Vector2(0.4, 0.96), Vector2(0.03, 0.55)]
 

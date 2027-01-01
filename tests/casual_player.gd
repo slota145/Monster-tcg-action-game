@@ -26,7 +26,8 @@ func step() -> void:
 		_turn = _dice.randf_range(0.8, 2.0)
 		_side = _dice.randf_range(-1.0, 1.0)
 	var to := (foe.at if foe else Vector2.ZERO) - _me.at
-	var gap := clampf((to.length() - _me.hero.likes) / 1.5, -1.0, 1.0)
+	var likes := maxf(_me.likes(), 6.0 if foe and foe.giant > 0.0 and foe.giant < Passives.GIANT_TIME - 0.6 else 0.0)  # runs from a giant, after a moment
+	var gap := clampf((to.length() - likes) / 1.5, -1.0, 1.0)
 	_me.move = (to.normalized() * gap + to.normalized().orthogonal() * _side).limit_length(1.0)
 	for zone: BattleSim.Zone in _sim.zones:
 		if zone.by != _me.id and zone.armed <= 0.0 and _me.at.distance_to(zone.at) < zone.radius + 0.6:
@@ -42,12 +43,14 @@ func step() -> void:
 				_seen[pool.id] = _sim.time + _dice.randf_range(0.4, 0.9)
 			if _sim.time > _seen[pool.id]:
 				_me.move = (_me.at - pool.at).normalized()
+	if _me.has(Passives.Kind.PARCELS) and _dice.randf() < 0.004:  # has read what a dodge does
+		_sim.cast(_me, BattleSim.DODGE, _me.move)
 	_wait -= BattleSim.STEP
 	if _wait > 0.0 or foe == null:
 		return
 	var moving := (foe.at - foe.before) / BattleSim.STEP
 	for slot: int in [4, 1, 2, 3, 0]:
-		var skill := _me.hero.skills[slot]
+		var skill := _me.skill(slot)
 		var far := 6.0 if skill.kind == Skill.Kind.SHIELD else (skill.radius if skill.is_around() else skill.reach)
 		if skill.heal > 0.0 and skill.kind == Skill.Kind.SHIELD and _me.part() > 0.85:
 			continue

@@ -19,6 +19,8 @@ class Card:
 	var about: String:
 		get: return Lang.t(about)
 	var elements: Array[Elements.Kind] = []
+	## A unique card: the only hero who may use it, and who brings it along.
+	var owner: StringName
 	## Skills and ultimates.
 	var skill: Skill
 	## Weapons: what they do to the basic attack.
@@ -31,7 +33,7 @@ class Card:
 ## What the second part of a skill is called.
 const EXTRA_NAMES: Dictionary[Skill.Trick, String] = {Skill.Trick.STICK: "Wybuch", Skill.Trick.SHELL: "Odłamki", Skill.Trick.SHATTER: "Kawałek skały",
 	Skill.Trick.RETURN: "Powrót", Skill.Trick.FINALE: "Finał", Skill.Trick.ANSWER: "Perła", Skill.Trick.CARRY: "O ścianę", Skill.Trick.SWARM: "Rozbłysk",
-	Skill.Trick.LIFE_BALL: "Oddaje Ci", Skill.Trick.RING: "Za przekroczenie", Skill.Trick.NONE: "Drugi błysk"}
+	Skill.Trick.LIFE_BALL: "Oddaje Ci", Skill.Trick.RING: "Za przekroczenie", Skill.Trick.WATCH: "Za ukradzioną sekundę", Skill.Trick.EXPRESS: "Za paczkę", Skill.Trick.NONE: "Drugi błysk"}
 
 static var _all: Dictionary[StringName, Card] = {}
 
@@ -50,14 +52,21 @@ static func get_card(id: StringName) -> Card:
 static func fits(card: Card, hero: StringName) -> bool:
 	if card.type == Type.HERO:
 		return false
-	return card.elements[0] == Elements.Kind.NONE or card.elements[0] in get_card(hero).elements
+	if card.owner:
+		return card.owner == hero
+	return card.elements.all(func(element: Elements.Kind) -> bool: return element == Elements.Kind.NONE or element in get_card(hero).elements)
+
+
+## Unique cards of a hero.
+static func unique(hero: StringName) -> Array[StringName]:
+	return all().keys().filter(func(id: StringName) -> bool: return get_card(id).owner == hero)
 
 
 ## What the card does, in words and numbers for the player.
 static func details(card: Card, level := 1) -> String:
 	if card.type == Type.HERO:
 		var hero := Heroes.get_hero(card.id)
-		return Lang.t("%s\nZdrowie %d   •   Szybkość %.1f   •   Atak: %s (%d)") % [card.about, roundi(hero.health * (1.0 + Heroes.LEVEL_HEALTH * (level - 1))), hero.speed,
+		return Lang.t("%s\n%s: %s\nZdrowie %d   •   Szybkość %.1f   •   Atak: %s (%d)") % [card.about, Passives.title(hero.passive), Passives.about(hero.passive), roundi(hero.health * (1.0 + Heroes.LEVEL_HEALTH * (level - 1))), hero.speed,
 			hero.skills[0].title, roundi(hero.skills[0].damage * (1.0 + Heroes.LEVEL_POWER * (level - 1)))]
 	if card.type == Type.WEAPON:
 		return card.about
@@ -125,11 +134,18 @@ static func _ultimate(id: StringName, element: Elements.Kind, rarity: Rarity, ti
 	_all[id].skill.cooldown = 1.0
 
 
+## Only for one hero; `also` = the second element of the card.
+static func _only_for(hero: StringName, id: StringName, also := Elements.Kind.NONE) -> void:
+	_all[id].owner = hero
+	if also:
+		_all[id].elements.append(also)
+		_all[id].skill.also = also
+
+
 static func _fill() -> void:
 	for id: StringName in Heroes.IDS:
 		var hero := Heroes.get_hero(id)
-		var rarity := Rarity.EPIC if hero.elements.size() > 1 else Rarity.RARE
-		_add(id, Type.HERO, rarity, hero.elements, hero.title_key, hero.about_key)
+		_add(id, Type.HERO, hero.rarity, hero.elements, hero.title_key, hero.about_key)
 	_skills()
 
 
@@ -179,6 +195,17 @@ static func _skills() -> void:
 	_skill(&"zryw", e.NONE, r.COMMON, "Zryw", "Taranujesz wroga i pchasz go przed sobą. O ścianę boli bardziej.", {"kind": k.RUSH, "trick": t.CARRY, "damage": 65.0, "extra": 55.0, "cooldown": 6.0, "windup": 0.05, "reach": 6.0, "radius": 0.9, "speed": 24.0})
 	_skill(&"lyk_z_targu", e.NONE, r.RARE, "Łyk z targu", "Leczy, a do tego losowo: szybkie nogi, twarda skóra albo drugi oddech.", {"kind": k.SHIELD, "trick": t.LUCKY, "damage": 50.0, "cooldown": 12.0, "windup": 0.25, "lasts": 2.0, "heal": 95.0})
 	_ultimate(&"glos_kolosa", e.NONE, r.LEGENDARY, "Głos Kolosa", "Olbrzym ryczy razem z Tobą. Trzy kręgi, każdy dalej. Schronisz się tylko tam, gdzie już huknęło.", {"kind": k.NOVA, "trick": t.WAVES, "damage": 540.0, "windup": 0.35, "radius": 7.5, "delay": 0.75, "knock": 18.0, "stun": 1.0})
+	# unique: each belongs to one hero and fits their passive
+	_skill(&"to_chyba_twoje", e.DARK, r.RARE, "To chyba Twoje?", "Rzucasz wrogowi pod nogi zegarek, który zaraz wybuchnie. Im więcej sekund mu ukradniesz, tym mocniej.", {"kind": k.BLAST, "trick": t.WATCH, "damage": 84.0, "extra": 20.0, "cooldown": 6.0, "windup": 0.1, "reach": 7.5, "radius": 2.2, "delay": 0.6, "knock": 5.0})
+	_only_for(&"velmo", &"to_chyba_twoje")
+	_skill(&"ekspres", e.AIR, r.EPIC, "Ekspres", "Piorun skacze przez Twoje paczki prosto do wroga, nawet zza skały. Każda paczka go wzmacnia.", {"kind": k.BEAM, "trick": t.EXPRESS, "damage": 80.0, "extra": 14.0, "cooldown": 7.0, "windup": 0.22, "reach": 8.0, "radius": 0.35, "count": 0})
+	_only_for(&"fulmi", &"ekspres", e.FIRE)
+	_ultimate(&"burza_za_pobraniem", e.FIRE, r.EPIC, "Burza za pobraniem", "Pioruny gonią wroga jeden po drugim. Każda leżąca paczka dokłada jeszcze jeden.", {"kind": k.RAIN, "trick": t.BILL, "damage": 118.0, "windup": 0.3, "reach": 9.0, "radius": 1.9, "count": 7, "delay": 0.5, "spread": 2.6, "gap": 0.26})
+	_only_for(&"fulmi", &"burza_za_pobraniem", e.AIR)
+	_skill(&"gwizdek", e.FIRE, r.EPIC, "Gwizdek", "Chmura pary parzy wroga i ukrywa Cię, dopóki w niej stoisz i nie atakujesz.", {"kind": k.NOVA, "trick": t.CLOUD, "damage": 72.0, "cooldown": 8.0, "windup": 0.12, "radius": 3.0, "knock": 6.0, "pool": 4.5, "pool_radius": 3.1, "pool_damage": 34.0})
+	_only_for(&"kettlo", &"gwizdek", e.WATER)
+	_ultimate(&"wrzatek", e.WATER, r.LEGENDARY, "Wrzątek", "Arenę zalewa para, a z niej spadają pięści olbrzyma. Każda zostawia wrzącą kałużę.", {"kind": k.RAIN, "trick": t.FISTS, "damage": 165.0, "windup": 0.35, "reach": 9.0, "radius": 2.6, "count": 5, "delay": 0.65, "spread": 3.0, "gap": 0.42, "stun": 0.25, "pool": 3.0, "pool_radius": 2.5, "pool_damage": 36.0, "pool_slow": true})
+	_only_for(&"kettlo", &"wrzatek", e.FIRE)
 	# weapons
 	_add(&"widly_mgiel", Type.WEAPON, r.RARE, [e.NONE], "Widły mgieł", "Strzelcy wypuszczają dwa słabsze pociski naraz. Walczący z bliska sięgają dalej.").weapon = {"twin": true}
 	_add(&"mlot_dzwonnika", Type.WEAPON, r.RARE, [e.NONE], "Młot dzwonnika", "Atak podstawowy jest wolniejszy, ale mocny i odpycha.").weapon = {"damage": 1.48, "cooldown": 1.5, "knock": 5.0}

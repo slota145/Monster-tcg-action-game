@@ -84,12 +84,35 @@ class Fighter:
 	var next_slot := -1
 	var next_aim := Vector2.ZERO
 	var next_left := 0.0
+	## Fire touched them not long ago.
+	var burn := 0.0
+	# what passives remember (passives.gd)
+	var body := BODY
+	## A skill that hits many times counts once.
+	var passive_wait := 0.0
+	var risen := false
+	## Seconds stolen since the last watch.
+	var stolen := 0
+	var pressure := 0.0
+	## For how long the giant is still out.
+	var giant := 0.0
 
 	func alive() -> bool:
 		return health > 0.0
 
 	func part() -> float:
 		return clampf(health / hero.health, 0.0, 1.0)
+
+	func has(passive: Passives.Kind) -> bool:
+		return hero.passive == passive
+
+	## Slot 0-4; the giant hits with his own fists.
+	func skill(slot: int) -> Skill:
+		return hero.giant if slot == 0 and giant > 0.0 else hero.skills[slot]
+
+	## Distance the AI likes to keep.
+	func likes() -> float:
+		return 2.2 if giant > 0.0 else hero.likes
 
 
 class Shot:
@@ -165,6 +188,15 @@ class Pool:
 		return far < radius + more and far >= inner - more
 
 
+## Left by a dodge of Passives.PARCELS.
+class Parcel:
+	extends RefCounted
+	var id := 0
+	var by := 0
+	var at := Vector2.ZERO
+	var left := 0.0
+
+
 class Rock:
 	extends RefCounted
 	var id := 0
@@ -183,6 +215,7 @@ var shots: Array[Shot] = []
 var zones: Array[Zone] = []
 var pools: Array[Pool] = []
 var rocks: Array[Rock] = []
+var parcels: Array[Parcel] = []
 ## x, y = middle, z = radius
 var bushes: Array[Vector3] = []
 var events: Array[Dictionary] = []
@@ -238,7 +271,12 @@ func sees(viewer: Fighter, other: Fighter) -> bool:
 	for bush: Vector3 in bushes:
 		if other.at.distance_to(Vector2(bush.x, bush.y)) < bush.z:
 			return false
-	return true
+	return not in_steam(other)
+
+
+## Trick.CLOUD hides the hero who made it.
+func in_steam(f: Fighter) -> bool:
+	return pools.any(func(pool: Pool) -> bool: return pool.skill.trick == Skill.Trick.CLOUD and pool.by == f.id and pool.holds(f.at))
 
 
 func nearest_seen(f: Fighter) -> Fighter:
@@ -285,9 +323,11 @@ func cast(f: Fighter, slot: int, aim: Vector2) -> bool:
 		f.rush_speed = DODGE_SPEED
 		f.rush_skill = null
 		f.safe = DODGE_TIME + 0.05
+		if f.has(Passives.Kind.PARCELS):
+			_leave_parcel(f)
 		_tell("dodge", {"who": f.id})
 		return true
-	var skill := f.hero.skills[slot]
+	var skill := f.skill(slot)
 	f.casting = slot
 	f.cast_left = skill.windup
 	f.aim = aim
@@ -316,6 +356,10 @@ func step() -> void:
 		_step_zone(zone)
 	for pool: Pool in pools.duplicate():
 		_step_pool(pool)
+	for parcel: Parcel in parcels.duplicate():
+		parcel.left -= STEP
+		if parcel.left <= 0.0:
+			parcels.erase(parcel)
 	for rock: Rock in rocks.duplicate():
 		if rock.left > 0.0:
 			rock.left -= STEP
@@ -346,6 +390,14 @@ func _step_fighter(f: Fighter) -> void:
 	if f.marks_left <= 0.0:
 		f.marks = 0
 	f.steady = maxf(0.0, f.steady - STEP)
+	f.burn = maxf(0.0, f.burn - STEP)
+	f.passive_wait = maxf(0.0, f.passive_wait - STEP)
+	if f.giant > 0.0:
+		f.giant -= STEP
+		if f.giant <= 0.0:
+			_cool(f)
+	elif f.pressure >= FULL and f.casting < 0 and f.rush_left <= 0.0:
+		_boil(f)
 	if f.again_left > 0.0:
 		f.again_left -= STEP
 		f.again_wait -= STEP
@@ -362,7 +414,7 @@ func _step_fighter(f: Fighter) -> void:
 		_step_rush(f)
 	else:
 		var way := f.move.limit_length(1.0)
-		var pace := f.hero.speed * (0.6 if f.slow > 0.0 else 1.0) * (0.45 if f.casting >= 0 else 1.0) * (f.haste if f.shield > 0.0 else 1.0) * (f.quick if f.quick_left > 0.0 else 1.0)
+		var pace := f.hero.speed * (0.6 if f.slow > 0.0 else 1.0) * (0.45 if f.casting >= 0 else 1.0) * (f.haste if f.shield > 0.0 else 1.0) * (f.quick if f.quick_left > 0.0 else 1.0) * (Passives.GIANT_PACE if f.giant > 0.0 else 1.0)
 		f.at += way * pace * STEP
 		if f.casting >= 0:
 			f.cast_left -= STEP
@@ -370,7 +422,7 @@ func _step_fighter(f: Fighter) -> void:
 				var slot := f.casting
 				f.casting = -1
 				f.rush_slot = slot
-				_release(f, f.hero.skills[slot])
+				_release(f, f.skill(slot))
 		elif way.length() > 0.1:
 			f.facing = way.normalized()
 		if f.next_slot >= 0:
@@ -395,7 +447,7 @@ func _step_rush(f: Fighter) -> void:
 		f.rush_from = f.at
 		_pool(f, skill, f.at)
 	for o: Fighter in rivals(f):
-		if o.id not in f.rush_hit and o.at.distance_to(f.at) < skill.radius + BODY:
+		if o.id not in f.rush_hit and o.at.distance_to(f.at) < skill.radius + o.body:
 			f.rush_hit.append(o.id)
 			var safe := o.safe > 0.0
 			_hurt(o, f, skill, way)
@@ -465,7 +517,7 @@ func _part_bodies() -> void:
 func _release(f: Fighter, skill: Skill) -> void:
 	var way := f.aim.normalized()
 	_tell("release", {"who": f.id, "skill": skill, "way": way})
-	if skill.heal > 0.0:
+	if skill.heal > 0.0 and skill.kind != Skill.Kind.SHIELD:
 		_heal(f, skill.heal)
 	match skill.kind:
 		Skill.Kind.SHOT:
@@ -474,7 +526,7 @@ func _release(f: Fighter, skill: Skill) -> void:
 				_later.append({"left": 0.45, "do": _echo.bind(f, skill, way)})
 		Skill.Kind.SLASH:
 			for o: Fighter in rivals(f):
-				if _in_cone(o.at, BODY, f.at, way, skill):
+				if _in_cone(o.at, o.body, f.at, way, skill):
 					if skill.trick == Skill.Trick.THIEF and o.safe <= 0.0:
 						f.quick = 1.35
 						f.quick_left = 2.5
@@ -506,6 +558,9 @@ func _release(f: Fighter, skill: Skill) -> void:
 			var zone := _zone(f, skill, (f.at + f.aim.limit_length(skill.reach)).clamp(-HALF, HALF), skill.delay, [])
 			if skill.pool > 0.0 and skill.element == Elements.Kind.WATER:  # the water comes first
 				_pool(f, skill, zone.at)
+			if skill.trick == Skill.Trick.WATCH:
+				zone.power = 1.0 + f.stolen * skill_part(skill)
+				f.stolen = 0
 			if skill.trick == Skill.Trick.TRAP:
 				zone.armed = skill.lasts
 				var mine := zones.filter(func(z: Zone) -> bool: return z.armed > 0.0 and z.by == f.id)
@@ -535,11 +590,14 @@ func _release(f: Fighter, skill: Skill) -> void:
 				_zone(f, skill, f.at, skill.delay, [])
 			if skill.trick == Skill.Trick.SHATTER:
 				_shatter(f, skill)
+			elif skill.trick == Skill.Trick.CLOUD:
+				f.revealed = minf(f.revealed, 0.25)
 		Skill.Kind.RAIN:
 			var middle := f.at + f.aim.limit_length(skill.reach)
-			for i: int in skill.count:
-				var off := Vector2.RIGHT.rotated(i * 2.4 + _dice.randf() * 0.5) * skill.spread * sqrt(float(i) / skill.count)
-				_later.append({"left": 0.02 + i * 0.2, "do": _star.bind(f, skill, middle, off)})
+			var count := skill.count + (my_parcels(f).size() if skill.trick == Skill.Trick.BILL else 0)
+			for i: int in count:
+				var off := Vector2.RIGHT.rotated(i * 2.4 + _dice.randf() * 0.5) * skill.spread * sqrt(float(i) / count)
+				_later.append({"left": 0.02 + i * skill.gap, "do": _star.bind(f, skill, middle, off)})
 		Skill.Kind.SHIELD:
 			_end_shield(f)
 			f.shield = skill.damage
@@ -548,10 +606,15 @@ func _release(f: Fighter, skill: Skill) -> void:
 			f.shield_skill = skill
 			if skill.trick == Skill.Trick.LUCKY:
 				_lucky(f)
+			if skill.heal > 0.0:
+				_heal(f, skill.heal)
 		Skill.Kind.STORM:
 			_zone(f, skill, f.at, 0.0, []).lasts = skill.lasts
 		Skill.Kind.BEAM:
-			_beam(f, skill, way)
+			if skill.trick == Skill.Trick.EXPRESS:
+				_express(f, skill, way)
+			else:
+				_beam(f, skill, way)
 		Skill.Kind.BLINK:
 			_blink(f, skill)
 
@@ -707,7 +770,7 @@ func _beam(f: Fighter, skill: Skill, way: Vector2) -> void:
 	var hit: Array[int] = []
 	for i: int in path.size() - 1:
 		for o: Fighter in rivals(f):
-			if o.id not in hit and Geometry2D.get_closest_point_to_segment(o.at, path[i], path[i + 1]).distance_to(o.at) < skill.radius + BODY:
+			if o.id not in hit and Geometry2D.get_closest_point_to_segment(o.at, path[i], path[i + 1]).distance_to(o.at) < skill.radius + o.body:
 				hit.append(o.id)
 				_hurt(o, f, skill, (path[i + 1] - path[i]).normalized(), 1.0 + 0.25 * i)
 		for rock: Rock in rocks.duplicate():
@@ -795,7 +858,7 @@ func _step_shot(shot: Shot) -> void:
 					shot.slammed.append(o.id)  # once
 					_slam(o, by, skill, shot.way)
 				continue
-			if Geometry2D.get_closest_point_to_segment(o.at, shot.before, shot.at).distance_to(o.at) < shot.radius + BODY:
+			if Geometry2D.get_closest_point_to_segment(o.at, shot.before, shot.at).distance_to(o.at) < shot.radius + o.body:
 				if o.safe > 0.0:
 					continue  # flies through
 				shot.hit.append(o.id)
@@ -869,7 +932,7 @@ func _twist(shot: Shot, by: Fighter) -> void:
 	shot.tick = TICK
 	for o: Fighter in rivals(by):
 		var to := shot.at - o.at
-		if to.length() < shot.radius + BODY * 0.5 and o.safe <= 0.0:
+		if to.length() < shot.radius + o.body * 0.5 and o.safe <= 0.0:
 			_hurt(o, by, shot.skill, -to.normalized() if to.length() > 0.5 else Vector2.ZERO)
 
 
@@ -948,7 +1011,7 @@ func _step_zone(zone: Zone) -> void:
 func _burst(zone: Zone, by: Fighter) -> void:
 	for o: Fighter in rivals(by):
 		var to := o.at - zone.at
-		if to.length() < zone.radius + BODY * 0.6 and to.length() > zone.inner - BODY * 0.6 and (zone.skill.kind == Skill.Kind.STORM or o.id not in zone.hit):
+		if to.length() < zone.radius + o.body * 0.6 and to.length() > zone.inner - BODY * 0.6 and (zone.skill.kind == Skill.Kind.STORM or o.id not in zone.hit):
 			zone.hit.append(o.id)
 			_hurt(o, by, zone.skill, to.normalized() if to.length() > 0.1 else by.facing, zone.power)
 	for rock: Rock in rocks.duplicate():
@@ -1021,7 +1084,11 @@ func _step_pool(pool: Pool) -> void:
 		if skill.pool_slow:
 			o.slow = maxf(o.slow, TICK + 0.1)
 		if skill.pool_damage > 0.0:
-			var amount := skill.pool_damage * TICK * Elements.multiplier(skill.element, o.hero.elements)
+			if Elements.Kind.FIRE in skill.elements():
+				o.burn = Passives.BURNS
+			var amount := skill.pool_damage * TICK * skill.multiplier(o.hero.elements) * _passive_power(by, o, skill)
+			_press(by, amount)
+			_press(o, amount)
 			by.charge = minf(FULL, by.charge + amount * 0.03)
 			var taken := minf(o.shield, amount)
 			o.shield -= taken
@@ -1042,18 +1109,21 @@ func _hurt(o: Fighter, by: Fighter, skill: Skill, way: Vector2, power := 1.0, pl
 	if o.safe > 0.0:
 		_tell("missed", {"who": o.id})
 		return
-	var factor := Elements.multiplier(skill.element, o.hero.elements)
+	var factor := skill.multiplier(o.hero.elements)
 	var amount := skill.damage * power * factor
-	if skill.element == Elements.Kind.WATER and wet(o, skill):
+	if Elements.Kind.WATER in skill.elements() and wet(o, skill):
 		amount *= WET
-	if arena.element != Elements.Kind.NONE and arena.element == skill.element:
+	if arena.element != Elements.Kind.NONE and arena.element in skill.elements():
 		amount *= Arenas.BOOST
+	amount *= _passive_power(by, o, skill)
 	var taken := minf(o.shield, amount)
 	o.shield -= taken
 	if not skill.ultimate:  # an ultimate does not pay for the next one
 		by.charge = minf(FULL, by.charge + amount * 0.055)
 	o.charge = minf(FULL, o.charge + amount * 0.035)
 	o.revealed = maxf(o.revealed, 0.8)
+	_press(by, amount)
+	_press(o, amount)
 	if skill.knock and not plain and not (skill.trick == Skill.Trick.CARRY and o.stun <= 0.0):
 		o.push = way * skill.knock
 	if taken > 0.0 and o.shield_skill and o.shield_skill.trick == Skill.Trick.ANSWER and o.answer_wait <= 0.0 and by.alive():
@@ -1067,6 +1137,10 @@ func _hurt(o: Fighter, by: Fighter, skill: Skill, way: Vector2, power := 1.0, pl
 	if skill.drain > 0.0 and by.alive():
 		_heal(by, (amount - taken) * skill.drain)
 	_lose(o, amount - taken)
+	if skill.card and Elements.Kind.FIRE in skill.elements():
+		o.burn = Passives.BURNS
+	if skill.card and not plain and by.passive_wait <= 0.0 and by.alive():
+		_passive_hit(by, o)
 	if skill.trick == Skill.Trick.SWARM and not plain and o.alive():
 		o.marks += 1
 		o.marks_left = 4.0
@@ -1077,16 +1151,163 @@ func _hurt(o: Fighter, by: Fighter, skill: Skill, way: Vector2, power := 1.0, pl
 
 
 func _heal(f: Fighter, amount: float) -> void:
+	var more := maxf(0.0, f.health + amount - f.hero.health)
 	f.health = minf(f.hero.health, f.health + amount)
 	_tell("heal", {"who": f.id, "amount": amount})
+	if f.has(Passives.Kind.SPILL) and more > 1.0:
+		if f.shield <= 0.0:
+			f.haste = 1.0
+		f.shield = maxf(f.shield, minf(f.shield + more, (f.shield_skill.damage if f.shield_skill else 0.0) + Passives.SPILL_MOST))
+		f.shield_left = maxf(f.shield_left, Passives.SPILL_TIME)
+		_tell("spill", {"who": f.id, "amount": more})
 
 
 func _lose(o: Fighter, amount: float) -> void:
 	if not o.alive():
 		return
 	o.health = maxf(0.0, o.health - amount)
+	if not o.alive() and o.has(Passives.Kind.RISE) and not o.risen:
+		o.risen = true
+		o.health = o.hero.health * Passives.RISE_PART
+		o.safe = 1.1
+		o.stun = 0.0
+		o.push = Vector2.ZERO
+		_tell("rise", {"who": o.id})
 	if not o.alive():
 		_tell("down", {"who": o.id})
+
+
+# --- what makes heroes different (passives.gd)
+
+## How much more or less this blow hurts because of who gives it and who takes it.
+func _passive_power(by: Fighter, o: Fighter, skill: Skill) -> float:
+	var out := 1.0
+	if by.has(Passives.Kind.OIL) and skill.card.is_empty() and o.burn > 0.0:
+		out *= Passives.OIL
+	if by.has(Passives.Kind.FAR):
+		out *= 1.0 + Passives.FAR * clampf((by.at.distance_to(o.at) - Passives.FAR_FROM) / Passives.FAR_MORE, 0.0, 1.0)
+	if o.has(Passives.Kind.ROCK) and near_rock(o):
+		out *= Passives.ROCK
+	return out
+
+
+func near_rock(f: Fighter) -> bool:
+	return rocks.any(func(rock: Rock) -> bool: return rock.at.distance_to(f.at) < rock.radius + BODY + Passives.ROCK_NEAR)
+
+
+## A skill of `by` landed.
+func _passive_hit(by: Fighter, o: Fighter) -> void:
+	by.passive_wait = 0.5
+	match by.hero.passive:
+		Passives.Kind.WIND:
+			if by.waits[DODGE] > 0.0:
+				by.waits[DODGE] = maxf(0.0, by.waits[DODGE] - Passives.WIND)
+				_tell("wind", {"who": by.id})
+		Passives.Kind.POCKET:
+			var theirs := 1
+			var mine := 1
+			for slot: int in [2, 3]:
+				theirs = slot if o.waits[slot] < o.waits[theirs] else theirs
+				mine = slot if by.waits[slot] > by.waits[mine] else mine
+			o.waits[theirs] += Passives.POCKET
+			by.waits[mine] = maxf(0.0, by.waits[mine] - Passives.POCKET)
+			by.stolen = mini(Passives.POCKET_MOST, by.stolen + 1)
+			_tell("stolen", {"who": o.id, "by": by.id})
+		Passives.Kind.PARCELS:
+			var wait := 0.1
+			for parcel: Parcel in my_parcels(by):
+				parcels.erase(parcel)
+				_later.append({"left": wait, "do": _current.bind(by, o, parcel)})
+				wait += 0.12
+
+
+func my_parcels(f: Fighter) -> Array[Parcel]:
+	return parcels.filter(func(parcel: Parcel) -> bool: return parcel.by == f.id)
+
+
+func _leave_parcel(f: Fighter) -> void:
+	var mine := my_parcels(f)
+	if mine.size() >= Passives.PARCELS:
+		parcels.erase(mine[0])
+	var parcel := Parcel.new()
+	parcel.id = _id()
+	parcel.by = f.id
+	parcel.at = f.at
+	parcel.left = Passives.PARCEL_TIME
+	parcels.append(parcel)
+
+
+static var _spark: Skill
+
+
+## From a parcel to the enemy, through everybody on the way.
+func _current(by: Fighter, o: Fighter, parcel: Parcel) -> void:
+	if not o.alive():
+		return
+	if _spark == null:
+		_spark = Skill.make({"title": "Paczka pod drzwi", "element": Elements.Kind.AIR, "also": Elements.Kind.FIRE, "damage": Passives.PARCEL_DAMAGE})
+	_tell("current", {"from": parcel.at, "to": o.at})
+	for other: Fighter in rivals(by):
+		if Geometry2D.get_closest_point_to_segment(other.at, parcel.at, o.at).distance_to(other.at) < 0.3 + other.body:
+			_hurt(other, by, _spark, (other.at - parcel.at).normalized(), 1.0 + Heroes.LEVEL_POWER * (by.hero.level - 1), true)
+
+
+## The way of Trick.EXPRESS: through the parcels to an enemy near the last one, else straight on until a rock.
+func express_path(f: Fighter, way: Vector2, reach: float) -> PackedVector2Array:
+	var foe := nearest_seen(f)
+	var stops := my_parcels(f)
+	if foe and not stops.is_empty():
+		stops.sort_custom(func(a: Parcel, b: Parcel) -> bool: return a.at.distance_to(foe.at) > b.at.distance_to(foe.at))
+		if stops[-1].at.distance_to(foe.at) < reach:
+			var out := PackedVector2Array([f.at])
+			for parcel: Parcel in stops:
+				out.append(parcel.at)
+			out.append(foe.at)
+			return out
+	return beam_path(f.at, way, reach, 0)
+
+
+func _express(f: Fighter, skill: Skill, way: Vector2) -> void:
+	var path := express_path(f, way, skill.reach)
+	_tell("beam", {"who": f.id, "path": path, "skill": skill})
+	for o: Fighter in rivals(f):
+		for i: int in range(path.size() - 2, -1, -1):  # the strongest part counts
+			if Geometry2D.get_closest_point_to_segment(o.at, path[i], path[i + 1]).distance_to(o.at) < skill.radius + o.body:
+				_hurt(o, f, skill, (path[i + 1] - path[i]).normalized(), 1.0 + i * skill_part(skill))
+				break
+	if path.size() == 2:
+		for rock: Rock in rocks.duplicate():
+			if path[1].distance_to(rock.at) < rock.radius + 0.1:
+				_hurt_rock(rock, skill.damage * 0.5)
+
+
+func _press(f: Fighter, amount: float) -> void:
+	if f.has(Passives.Kind.KETTLE) and f.giant <= 0.0:
+		f.pressure = minf(FULL, f.pressure + amount * Passives.PRESSURE)
+
+
+func _boil(f: Fighter) -> void:
+	f.pressure = 0.0
+	f.giant = Passives.GIANT_TIME
+	f.body = Passives.GIANT_BODY
+	f.safe = maxf(f.safe, 0.35)
+	f.stun = 0.0
+	f.slow = 0.0
+	for slot: int in 4:
+		f.waits[slot] = 0.0
+	_tell("boil", {"who": f.id})
+	for o: Fighter in rivals(f):
+		var to := o.at - f.at
+		if to.length() < 3.0 and o.safe <= 0.0:
+			o.push = to.normalized() * 12.0
+
+
+func _cool(f: Fighter) -> void:
+	f.giant = 0.0
+	f.body = BODY
+	if f.casting == 0:
+		f.casting = -1
+	_tell("cool", {"who": f.id})
 
 
 func _hurt_rock(rock: Rock, amount: float) -> void:

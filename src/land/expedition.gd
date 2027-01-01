@@ -26,7 +26,7 @@ func _init(game: Dictionary, random_seed := 0) -> void:
 ## Two new heroes at most, then those worth another scan, then anybody.
 static func _heroes(game: Dictionary, dice: RandomNumberGenerator) -> Array[StringName]:
 	var groups: Array[Array] = [[], [], []]
-	for id: StringName in Heroes.IDS:
+	for id: StringName in Heroes.WILD:
 		groups[0 if not Collection.owns(game, id) else (1 if Collection.level(game, id) < Collection.TOP_LEVEL else 2)].append(id)
 	var out: Array[StringName] = []
 	for i: int in 3:

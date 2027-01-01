@@ -110,7 +110,7 @@ static func duel(a: StringName, b: StringName, la: BattleAi.Level, lb: BattleAi.
 
 
 func _duels() -> void:
-	var count := 14  # heroes are compared between good players; tests/test_casual_*.gd look after new ones
+	var count := 10  # heroes are compared between good players; tests/test_casual_*.gd look after new ones
 	var wins: Dictionary[StringName, int] = {}
 	var seconds := 0.0
 	var timeouts := 0

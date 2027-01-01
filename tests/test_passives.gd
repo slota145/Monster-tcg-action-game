@@ -1,0 +1,248 @@
+extends "res://tests/test_base.gd"
+## What makes each hero different (src/battle/passives.gd) and the unique cards that only one hero may use.
+
+var sim: BattleSim
+var a: BattleSim.Fighter
+var b: BattleSim.Fighter
+
+
+func run() -> void:
+	_words()
+	_ignik()
+	_boldrum()
+	_squalia()
+	_perlok()
+	_lumoth()
+	_ashorn()
+	_velmo()
+	_fulmi()
+	_kettlo()
+	_unique()
+
+
+func _duel(mine: StringName, theirs: StringName = &"szkwalia", gap := 4.0) -> void:
+	sim = BattleSim.new()
+	sim.rocks.clear()
+	sim.bushes.clear()
+	a = sim.add(Heroes.get_hero(mine), 0, Vector2(-gap * 0.5, 0))
+	b = sim.add(Heroes.get_hero(theirs), 1, Vector2(gap * 0.5, 0))
+
+
+func _go(seconds: float) -> void:
+	for i: int in roundi(seconds / BattleSim.STEP):
+		sim.step()
+
+
+func _heard(what: String) -> int:
+	return sim.events.filter(func(event: Dictionary) -> bool: return event["what"] == what).size()
+
+
+func _lost(f: BattleSim.Fighter) -> float:
+	return f.hero.health - f.health
+
+
+func _words() -> void:
+	var seen := {}
+	for id: StringName in Heroes.IDS:
+		var hero := Heroes.get_hero(id)
+		seen[hero.passive] = true
+		check(hero.passive != Passives.Kind.NONE and Passives.title(hero.passive) != "" and Passives.about(hero.passive) in Cards.details(Cards.get_card(id)), "%s has a passive, and the card says so" % id)
+	check(seen.size() == Heroes.IDS.size(), "every hero has one of their own")
+
+
+func _ignik() -> void:
+	_duel(&"iskrak")
+	sim.cast(a, 0, Vector2.RIGHT)
+	_go(0.5)
+	var plain := _lost(b)
+	b.burn = 1.0
+	sim.cast(a, 0, Vector2.RIGHT)
+	_go(0.5)
+	check(is_equal_approx(_lost(b) - plain, plain * Passives.OIL), "Ignik: a basic attack hurts more somebody who burns")
+	_duel(&"iskrak")
+	sim.cast(a, 2, Vector2(4, 0))
+	_go(1.0)
+	check(b.burn > 0.0, "a card of fire sets on fire")
+
+
+func _boldrum() -> void:
+	var hurt: Array[float] = []
+	for near: bool in [false, true]:
+		_duel(&"iskrak", &"glazomir")
+		if near:
+			var rock := BattleSim.Rock.new()
+			rock.at = b.at + Vector2(0, 2.4)
+			sim.rocks.append(rock)
+		sim.cast(a, 0, Vector2.RIGHT)
+		_go(0.5)
+		hurt.append(_lost(b))
+	check(is_equal_approx(hurt[1], hurt[0] * Passives.ROCK), "Boldrum: hurt less next to a rock (%d, %d)" % [hurt[0], hurt[1]])
+
+
+func _squalia() -> void:
+	_duel(&"szkwalia", &"iskrak", 3.0)
+	sim.cast(a, BattleSim.DODGE, Vector2.UP)
+	_go(0.3)
+	var wait := a.waits[BattleSim.DODGE]
+	sim.cast(a, 1, b.at - a.at)
+	_go(0.2)
+	check(_heard("wind") == 1 and a.waits[BattleSim.DODGE] < wait - Passives.WIND, "Squalia: a hit with a skill brings the dodge back")
+
+
+func _perlok() -> void:
+	_duel(&"perlosz")
+	sim.call("_heal", a, 90.0)
+	check(is_equal_approx(a.shield, 90.0), "Perlok: healing above full health becomes a shield")
+	for i: int in 9:
+		sim.call("_heal", a, 90.0)
+	check(a.shield <= Passives.SPILL_MOST, "but not without end")
+	_duel(&"perlosz")
+	sim.cast(a, 3, Vector2.RIGHT)
+	_go(0.2)
+	check(a.shield > a.hero.skills[3].damage + 30.0, "also on top of the shield from a card (%d)" % a.shield)
+	_duel(&"iskrak")
+	sim.call("_heal", a, 90.0)
+	check(a.shield == 0.0, "nobody else has it")
+
+
+func _lumoth() -> void:
+	var hurt: Array[float] = []
+	for gap: float in [3.0, 9.0]:
+		_duel(&"switka", &"iskrak", gap)
+		sim.cast(a, 0, Vector2.RIGHT)
+		_go(0.8)
+		hurt.append(_lost(b))
+	check(hurt[1] > hurt[0] * 1.1, "Lumoth: farther is stronger (%d, %d)" % [hurt[0], hurt[1]])
+
+
+func _ashorn() -> void:
+	_duel(&"zgliszcz")
+	sim.call("_lose", a, 9999.0)
+	check(a.alive() and a.part() < 0.2 and _heard("rise") == 1 and _heard("down") == 0, "Ashorn: gets up from the ashes")
+	_go(0.1)
+	check(not sim.over, "the fight goes on")
+	sim.call("_lose", a, 9999.0)
+	_go(0.1)
+	check(not a.alive() and sim.over and sim.winner == 1, "only once")
+
+
+func _velmo() -> void:
+	_duel(&"velmo", &"iskrak", 3.0)
+	b.waits = [0.0, 5.0, 3.0, 8.0, 0.0, 0.0]
+	a.waits = [0.0, 0.0, 0.0, 5.0, 0.0, 0.0]
+	sim.cast(a, 2, Vector2.RIGHT)
+	_go(0.25)
+	check(b.waits[2] > 3.5 and b.waits[1] < 5.0 and a.waits[2] < 5.0 and a.stolen == 1, "Velmo: steals a second from the skill that would be ready first")
+	var hurt: Array[float] = []
+	for stolen: int in [0, 3]:
+		_duel(&"velmo", &"iskrak", 4.0)
+		a.stolen = stolen
+		sim.cast(a, 1, Vector2(4, 0))
+		_go(0.5)
+		check(_lost(b) == 0.0, "the watch ticks first")
+		_go(0.6)
+		hurt.append(_lost(b))
+	check(hurt[0] > 50.0 and hurt[1] > hurt[0] * 1.5, "To chyba Twoje?: stolen seconds make it stronger (%d, %d)" % [hurt[0], hurt[1]])
+
+
+func _fulmi() -> void:
+	_duel(&"fulmi", &"iskrak", 6.0)
+	for way: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.UP]:
+		a.waits[BattleSim.DODGE] = 0.0
+		sim.cast(a, BattleSim.DODGE, way)
+		_go(0.4)
+	check(sim.parcels.size() == Passives.PARCELS, "Fulmi: dodges leave two parcels at most")
+	sim.cast(a, 0, b.at - a.at)
+	_go(0.6)
+	check(sim.parcels.size() == 2 and _lost(b) > 0.0, "a basic attack does not open them")
+	var before := _lost(b)
+	sim.cast(a, 3, b.at - a.at)
+	_go(1.2)
+	check(sim.parcels.is_empty() and _heard("current") == 2 and _lost(b) > before + 100.0, "a skill sends current from both")
+	_duel(&"fulmi", &"iskrak", 6.0)
+	var rock := BattleSim.Rock.new()
+	sim.rocks.append(rock)
+	sim.cast(a, 1, Vector2.RIGHT)
+	_go(0.4)
+	check(_lost(b) == 0.0, "Ekspres: a rock stops it")
+	_duel(&"fulmi", &"iskrak", 6.0)
+	sim.rocks.append(BattleSim.Rock.new())
+	sim.cast(a, BattleSim.DODGE, Vector2.LEFT)
+	_go(0.3)
+	sim.parcels[0].at = Vector2(0, 5)
+	sim.cast(a, 1, Vector2.LEFT)
+	_go(0.25)
+	check(_lost(b) > 80.0, "but not when it goes through a parcel (%d)" % _lost(b))
+	var bolts: Array[int] = []
+	for more: bool in [false, true]:
+		_duel(&"fulmi", &"iskrak", 6.0)
+		a.charge = 100.0
+		if more:
+			sim.call("_leave_parcel", a)
+		b.at = Vector2(9, 7)
+		b.health = 99999.0
+		sim.cast(a, 4, Vector2(6, 0))
+		_go(3.5)
+		bolts.append(_heard("blast"))
+	check(bolts[1] == bolts[0] + 1, "Burza za pobraniem: a parcel adds a bolt (%d, %d)" % [bolts[0], bolts[1]])
+
+
+func _kettlo() -> void:
+	_duel(&"kettlo", &"iskrak", 3.0)
+	sim.cast(b, 0, Vector2.LEFT)
+	_go(0.4)
+	var taken := a.pressure
+	sim.cast(a, 0, Vector2.RIGHT)
+	_go(0.5)
+	check(taken > 0.0 and a.pressure > taken, "Kettlo: blows taken and given raise the pressure")
+	a.pressure = BattleSim.FULL
+	a.waits[2] = 5.0
+	_go(0.1)
+	check(a.giant > 0.0 and a.waits[2] == 0.0 and a.body > BattleSim.BODY and a.skill(0) == a.hero.giant and _heard("boil") == 1, "a giant comes out, everything is ready")
+	b.at = a.at + Vector2(3, 0)
+	var before := b.health
+	sim.cast(a, 0, Vector2.RIGHT)
+	_go(0.3)
+	check(before - b.health > 80.0, "and his fists hurt (%d)" % (before - b.health))
+	_go(Passives.GIANT_TIME)
+	check(a.giant == 0.0 and a.body == BattleSim.BODY and a.skill(0) == a.hero.basic and a.pressure < 50.0, "then there is only a kettle again")
+	_duel(&"kettlo", &"iskrak", 8.0)
+	sim.cast(a, 1, Vector2.RIGHT)
+	_go(1.0)
+	check(not sim.sees(b, a), "Gwizdek: steam hides Kettlo")
+	sim.cast(a, 0, Vector2.RIGHT)
+	_go(0.2)
+	check(sim.sees(b, a), "until he attacks")
+	b.at = a.at + Vector2(2.4, 0)
+	before = b.health
+	_go(1.0)
+	check(b.health < before, "and it scalds")
+	_duel(&"kettlo", &"iskrak", 8.0)
+	a.charge = 100.0
+	sim.cast(a, 4, Vector2(6, 0))
+	_go(2.5)
+	check(_lost(b) > 250.0 and sim.pools.size() >= 3, "Wrzątek: fists and boiling puddles (%d)" % _lost(b))
+
+
+func _unique() -> void:
+	var fine := true
+	var all: Array[StringName] = []
+	for id: StringName in Cards.all():
+		var card := Cards.get_card(id)
+		if not card.owner:
+			continue
+		all.append(id)
+		for hero: StringName in Heroes.IDS:
+			fine = fine and Cards.fits(card, hero) == (hero == card.owner)
+	check(fine and all.size() == 5, "unique cards are only for their heroes %s" % [all])
+	var game := {}
+	Collection.prepare(game)
+	var news := Collection.add(game, &"fulmi")
+	check(&"ekspres" in news and &"burza_za_pobraniem" in news and not Collection.owns(game, &"gwizdek"), "they come with the hero")
+	check(not Collection.missing(game, [Cards.Type.SKILL, Cards.Type.ULTIMATE]).any(func(id: StringName) -> bool: return id in all), "and never to the stall, rewards or the valley")
+	game["cards"].erase("ekspres")
+	Collection.prepare(game)
+	check(Collection.owns(game, &"ekspres"), "a save from before the card gets it")
+	check(Collection.equip(game, &"fulmi", 0, &"slup_zaru") and not Collection.slots(game, &"fulmi").slice(0, 3).is_empty(), "nobody has to carry them")
+	check(Cards.get_card(&"ekspres").skill.multiplier([Elements.Kind.EARTH] as Array[Elements.Kind]) == Elements.STRONG
+		and Cards.get_card(&"ekspres").skill.multiplier([Elements.Kind.AIR] as Array[Elements.Kind]) == Elements.STRONG, "of two elements of a card the better one counts")

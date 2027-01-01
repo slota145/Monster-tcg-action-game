@@ -55,12 +55,24 @@ func step() -> void:
 	me.move = _walk(foe)
 	if _avoid():
 		return
+	if foe and _parcel(foe):
+		return
 	_think -= BattleSim.STEP
 	_rest -= BattleSim.STEP
 	if _think <= 0.0 and foe:
 		_think = 0.12
 		if _rest <= 0.0:
 			_attack(foe)
+
+
+## Passives.PARCELS: dodges to leave a parcel, not only out of danger.
+func _parcel(foe: BattleSim.Fighter) -> bool:
+	if not me.has(Passives.Kind.PARCELS) or not _sim.ready(me, BattleSim.DODGE) or me.casting >= 0 or _dice.randf() > [0.003, 0.008, 0.02][_level]:
+		return false
+	if _sim.my_parcels(me).size() >= Passives.PARCELS or me.at.distance_to(foe.at) > 9.0:
+		return false
+	var side := (foe.at - me.at).normalized().orthogonal() * _side
+	return _sim.cast(me, BattleSim.DODGE, side if _sim.has_room(me.at + side * 3.5) else -side)
 
 
 func _walk(foe: BattleSim.Fighter) -> Vector2:
@@ -77,7 +89,9 @@ func _walk(foe: BattleSim.Fighter) -> Vector2:
 			_seen = Vector2(bush.x, bush.y)
 		return to.normalized()
 	var way := to.normalized()
-	var likes := me.hero.likes
+	var likes := me.likes()
+	if foe.giant > 0.0:  # nobody boxes with a giant
+		likes = maxf(likes, [3.0, 5.5, 7.5][_level])
 	if me.part() < 0.3 and foe.part() > 0.35:
 		likes += 1.5
 	var ahead := clampf((far - likes) / 1.5, -RETREAT[_level], 1.0)
@@ -89,7 +103,18 @@ func _walk(foe: BattleSim.Fighter) -> Vector2:
 	var edge := (me.at / BattleSim.HALF).abs()
 	if maxf(edge.x, edge.y) > 0.82:
 		wish -= me.at.normalized() * 0.7
+	if me.has(Passives.Kind.ROCK) and _level != Level.EASY:
+		wish += _to_rock(foe)
 	return (wish + _ground()).limit_length(1.0)
+
+
+## A rock that is near anyway is a good place for Passives.ROCK.
+func _to_rock(foe: BattleSim.Fighter) -> Vector2:
+	for rock: BattleSim.Rock in _sim.rocks:
+		var to := rock.at - me.at
+		if to.length() < rock.radius + 3.5 and to.length() > rock.radius + BattleSim.BODY + 0.6 and rock.at.distance_to(foe.at) < 6.0:
+			return to.normalized() * 0.5
+	return Vector2.ZERO
 
 
 ## Out of fire and water, into the own warm light.
@@ -183,7 +208,7 @@ func _attack(foe: BattleSim.Fighter) -> void:
 	var to := foe.at - me.at
 	var far := to.length()
 	for slot: int in [4, 3, 2, 1]:
-		var skill := me.hero.skills[slot]
+		var skill := me.skill(slot)
 		if not _sim.ready(me, slot):
 			continue
 		if skill.trick == Skill.Trick.HOOK and me.part() < 0.35 and far < 4.0 and _escape(slot, foe):
@@ -192,7 +217,7 @@ func _attack(foe: BattleSim.Fighter) -> void:
 		if _dice.randf() < eager and _worth(skill, foe, far):
 			if _use(slot, skill, foe):
 				return
-	var basic := me.hero.skills[0]
+	var basic := me.skill(0)
 	if _sim.ready(me, 0) and far < basic.reach + BattleSim.BODY and (basic.kind != Skill.Kind.SHOT or not _sim.blocked(me.at, foe.at)):
 		_use(0, basic, foe)
 
@@ -211,9 +236,11 @@ func _use(slot: int, skill: Skill, foe: BattleSim.Fighter) -> bool:
 ## ZERO = there is no good way.
 static func tap_aim(sim: BattleSim, from: BattleSim.Fighter, foe: BattleSim.Fighter, skill: Skill, moving: Vector2) -> Vector2:
 	var aim := lead(from, foe, skill, moving)
+	if skill.trick == Skill.Trick.EXPRESS and sim.express_path(from, aim.normalized(), skill.reach).size() > 2:
+		return aim
 	if skill.kind == Skill.Kind.BEAM and sim.blocked(from.at, foe.at, 0.1):
 		return _bank(sim, from, skill, foe)
-	if skill.kind == Skill.Kind.BLINK and skill.trick != Skill.Trick.BEHIND and from.hero.likes > 5.0 and from.at.distance_to(foe.at) < 8.5:
+	if skill.kind == Skill.Kind.BLINK and skill.trick != Skill.Trick.BEHIND and from.likes() > 5.0 and from.at.distance_to(foe.at) < 8.5:
 		var away := (from.at - foe.at).normalized()
 		var side := away.orthogonal() * (1.0 if away.orthogonal().dot(-from.at) >= 0.0 else -1.0)
 		var ways: Array[Vector2] = [side, away, -side, -away]
@@ -241,7 +268,7 @@ static func _bank(sim: BattleSim, from: BattleSim.Fighter, skill: Skill, foe: Ba
 func _escape(slot: int, foe: BattleSim.Fighter) -> bool:
 	for rock: BattleSim.Rock in _sim.rocks:
 		var to := rock.at - me.at
-		if to.length() > 3.0 and to.length() < me.hero.skills[slot].reach and to.dot(foe.at - me.at) < 0.0:
+		if to.length() > 3.0 and to.length() < me.skill(slot).reach and to.dot(foe.at - me.at) < 0.0:
 			return _sim.cast(me, slot, to)
 	return false
 
@@ -257,9 +284,9 @@ func _worth(skill: Skill, foe: BattleSim.Fighter, far: float) -> bool:
 						return true
 			return far < skill.reach
 		Skill.Kind.BEAM:
-			return far < skill.reach * 0.7
+			return far < skill.reach * 0.7 or (skill.trick == Skill.Trick.EXPRESS and (far < skill.reach or _sim.express_path(me, me.facing, skill.reach).size() > 2))
 		Skill.Kind.BLINK:
-			if me.hero.likes > 5.0 and skill.trick != Skill.Trick.BEHIND:
+			if me.likes() > 5.0 and skill.trick != Skill.Trick.BEHIND:
 				return far < 4.2  # a shooter runs away with it
 			return far < skill.reach + 0.5
 		Skill.Kind.RUSH:
@@ -278,7 +305,7 @@ func _worth(skill: Skill, foe: BattleSim.Fighter, far: float) -> bool:
 			return far < skill.radius
 		Skill.Kind.SHIELD:
 			if skill.heal > 0.0:
-				return me.health < me.hero.health - skill.heal
+				return me.health < me.hero.health - skill.heal or (me.has(Passives.Kind.SPILL) and far < 6.0)
 			return far < 6.0 and me.shield <= 0.0
 	return false
 

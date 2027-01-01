@@ -42,6 +42,12 @@ enum Trick {
 	LUCKY,     ## one of three random gifts
 	WAVES,     ## three rings, each farther away
 	RING,      ## a burning ring that hurts at each crossing
+	# unique cards of one hero
+	WATCH,     ## stronger with every second stolen before
+	EXPRESS,   ## a bolt that jumps through the parcels to the enemy, also from behind a rock
+	BILL,      ## one more bolt for each parcel
+	CLOUD,     ## steam that hides its hero
+	FISTS,     ## falls slower, but each one is big
 }
 
 ## The card it comes from; empty for a basic attack.
@@ -51,6 +57,8 @@ var title := "":
 var about := "":
 	get: return Lang.t(about)
 var element := Elements.Kind.NONE
+## The second one of a card with two elements: the one that hurts more counts.
+var also := Elements.Kind.NONE
 var kind := Kind.SHOT
 var damage := 0.0
 var cooldown := 1.0
@@ -59,6 +67,8 @@ var reach := 6.0
 var radius := 0.35
 var speed := 16.0
 var count := 1
+## RAIN: time between one and the next.
+var gap := 0.2
 ## Degrees: of the fan or the cone.
 var spread := 0.0
 var delay := 0.0
@@ -109,6 +119,15 @@ func copy() -> Skill:
 		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			out.set(property["name"], get(property["name"]))
 	return out
+
+
+func elements() -> Array[Elements.Kind]:
+	return [element, also] if also else [element]
+
+
+func multiplier(target: Array[Elements.Kind]) -> float:
+	var out := Elements.multiplier(element, target)
+	return maxf(out, Elements.multiplier(also, target)) if also else out
 
 
 ## Does it land on a chosen spot (and not just fly in a direction)?

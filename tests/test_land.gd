@@ -127,7 +127,7 @@ func _keeper() -> void:
 
 func _creatures() -> void:
 	# everybody: running straight at them with the light on is not the way
-	for id: StringName in Heroes.IDS:
+	for id: StringName in Heroes.WILD:
 		if id == &"switka":
 			continue  # she comes to the light by herself; see below
 		var rush := _alone(id)
@@ -230,7 +230,7 @@ func _growth() -> void:
 	# a level helps, but does not play for you
 	var won := 0
 	var all := 0
-	for id: StringName in Heroes.IDS:
+	for id: StringName in Heroes.WILD:
 		var own := Heroes.get_hero(id).own
 		for i: int in 16:
 			var sim := BattleSim.new()
@@ -261,7 +261,7 @@ func _trips() -> void:
 			trip.catch_card(game, c.card)
 		fine = fine and heroes.size() == 4
 		trips += 1
-		if Heroes.IDS.all(func(id: StringName) -> bool: return Collection.level(game, id) == 5):
+		if Heroes.WILD.all(func(id: StringName) -> bool: return Collection.level(game, id) == 5):
 			break
 	check(fine, "every trip has four different heroes")
 	check(trips < 50 and Collection.missing(game, [Cards.Type.SKILL]).is_empty(), "%d perfect trips lead to every hero at level 5 and every skill" % trips)

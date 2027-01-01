@@ -28,7 +28,7 @@ static func _makes_sense(one: Dictionary) -> bool:
 		one[key] = maxi(0, int(one[key]))
 	var what := str(one.get("what", ""))
 	match str(one["kind"]):
-		"hero": return StringName(what) in Heroes.IDS
+		"hero": return StringName(what) in Heroes.WILD
 		"round": return what.is_valid_int() and int(what) >= 0 and int(what) < Elements.NAMES.size()
 		"rival": return Rivals.get_rival(StringName(what)) != null
 	return true
@@ -86,7 +86,7 @@ static func _make(game: Dictionary, not_kind: String) -> Dictionary:
 	var kind: String = kinds.pick_random()
 	match kind:
 		"scan": return _errand(kind, "", 3, 40)
-		"hero": return _errand(kind, String(Heroes.IDS.pick_random()), 1, 40)
+		"hero": return _errand(kind, String(Heroes.WILD.pick_random()), 1, 40)
 		"wisp": return _errand(kind, "", 1, 30)
 		"match": return _errand(kind, "", 1, 40)
 		"round":
