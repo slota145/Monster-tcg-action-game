@@ -6,7 +6,8 @@ import re
 from PIL import Image, ImageDraw
 
 DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
-# File name of the sheet: title, cards in the order of the panels. The last one is a card for every hero.
+# File name of the sheet: title, cards in the order of the panels. The last one is a card for every hero
+# (arkusz_unikalne: six cards of six heroes, each in its own colours).
 SHEETS = {
     "arkusz_ogien": ("Ogień", ["ogniste_piora", "slup_zaru", "skok_plomienia", "krag_ognia", "upadek_slonca", "mlot_dzwonnika"]),
     "arkusz_ziemia": ("Ziemia", ["toczacy_glaz", "skorupa", "wstrzas", "skalny_szpic", "gniew_gory", "zryw"]),
@@ -14,6 +15,7 @@ SHEETS = {
     "arkusz_woda": ("Woda", ["harpun_fali", "gejzer", "perlowa_luska", "przyplyw", "wielka_fala", "widly_mgiel"]),
     "arkusz_swiatlo": ("Światło", ["promien_switu", "odlamki_blasku", "cieply_blask", "mgnienie", "tysiac_switow", "lyk_z_targu"]),
     "arkusz_ciemnosc": ("Ciemność", ["szpon_cienia", "kolec_nocy", "studnia_mroku", "krok_w_cien", "zacmienie", "echo"]),
+    "arkusz_unikalne": ("Karty unikalne", ["goraca_glowa", "kamienny_kumpel", "wietrzna_sfora", "wielkie_szczypce", "do_swiatla", "to_chyba_twoje"]),
 }
 ALONE = "glos_kolosa"
 PLACES = ["Top left", "Top centre", "Top right", "Bottom left", "Bottom centre", "Bottom right"]
@@ -25,7 +27,7 @@ PROMPT = ("Horizontal 3:2 image: a sheet of six separate square illustrations fo
 "Every square is its own finished picture with its own background, cut off sharply at the edge of the square. The six pictures are not connected and do not form one scene.\n\n"
 "{panels}\n\n"
 "In every square: one large clear subject in the centre filling most of the square, readable even at a very small size, simple dark background with little detail, no people and no characters unless described above. Nothing important in the upper corners. "
-"Colours of squares 1 to 5: {colours}. Colours of square 6: {last}. High contrast between the subject and the background. "
+"{colours} High contrast between the subject and the background. "
 "All six share one art style: stylized faceted low-poly shapes with large clean planes, finished with soft hand-painted texture and thick, simple forms; not photorealistic, not flat vector. "
 "Lighting: night scene, one strong warm lantern-like light from the upper left and a cool violet rim light from behind, glowing parts really emit light. "
 "Mood: mysterious, warm and epic, like a legend told at a night market. Entirely original design, not resembling any existing game, film, series or brand. "
@@ -46,7 +48,7 @@ def main():
     picture.save(os.path.join(DOCS, "ramki", "szablon_arkusz.png"))
     out = ["""# Arkusze: sześć obrazków kart naraz (Gemini)
 
-Siedem generowań zamiast trzydziestu siedmiu. Plik powstaje ze skryptu `tools/make_sheet_prompts.py`.
+Osiem generowań zamiast czterdziestu trzech. Plik powstaje ze skryptu `tools/make_sheet_prompts.py`.
 
 1. Nowa rozmowa w Gemini, dołącz `docs/ramki/szablon_arkusz.png`, wklej cały prompt. Najlepiej pobierz pełny rozmiar.
 2. Dobry arkusz: sześć osobnych kwadratów, między nimi proste, płaskie, różowe paski, przez które nic nie przechodzi.
@@ -58,8 +60,13 @@ Nie tnij arkuszy: robi to `tools/make_cards.py`. Pliki trafiają do `art/arkusze
     for name, (title, cards) in SHEETS.items():
         panels = "\n".join(f"{i + 1}) {PLACES[i]}: {known[c][1]}." for i, c in enumerate(cards))
         order = ", ".join(known[c][0] for c in cards)
+        tones = [known[c][2].replace("magenta glow", "deep purple glow") for c in cards]
+        if len(set(tones[:5])) == 1:
+            colours = f"Colours of squares 1 to 5: {tones[0]}. Colours of square 6: {tones[5]}."
+        else:
+            colours = " ".join(f"Colours of square {i + 1}: {tone}." for i, tone in enumerate(tones))
         out.append(f"## {title}: `{name}.png`\n\nKarty: {order}.\nDołącz: `docs/ramki/szablon_arkusz.png`\n\n```text\n"
-            + PROMPT.format(panels=panels, colours=known[cards[0]][2].replace("magenta glow", "deep purple glow"), last=known[cards[5]][2]) + "\n```\n")
+            + PROMPT.format(panels=panels, colours=colours) + "\n```\n")
     out.append(f"## Osobno: `{ALONE}.jpg`\n\nJedyna legendarna karta, więc dostaje cały obrazek. Bez szablonu.\n\n```text\n{known[ALONE][3]}\n```\n")
     used = [c for _, cards in SHEETS.values() for c in cards] + [ALONE]
     heroes = {"iskrak", "glazomir", "szkwalia", "perlosz", "switka", "zgliszcz"}

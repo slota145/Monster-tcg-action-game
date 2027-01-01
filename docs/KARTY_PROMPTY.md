@@ -275,3 +275,43 @@ Square 1:1 illustration of an original fantasy weapon for a video game: a heavy 
 ```text
 Square 1:1 illustration of an original fantasy weapon for a video game: three long slim silver needles with green glass handles shaped like cricket legs, fanned out in the air, thin vibrating lines around them. One clear subject in the centre, readable even at a very small size, no people and no characters unless described above. Simple dark background with little detail. Art style: stylized faceted low-poly shapes with large clean planes, finished with soft hand-painted texture and thick, simple forms; not photorealistic, not flat vector. Lighting: night scene, one strong warm lantern-like light from the upper left and a cool violet rim light from behind, glowing parts really emit light. Colours: deep plum night with silver grey and warm lantern gold, high contrast between the subject and the background. Mood: mysterious, warm and epic, like a legend told at a night market. Entirely original design, not resembling any existing game, film, series or brand. No text, no letters, no numbers, no logo, no watermark, no border, no card frame, no interface.
 ```
+
+## Karty unikalne
+
+Nosi je tylko jeden bohater, kolejno: Ignik, Boldrum, Squalia, Perlok, Lumoth, Velmo. Karty Fulmiego i Kettlo: `NOWI_PROMPTY.md`.
+
+### Gorąca głowa: `goraca_glowa.jpg`
+
+```text
+Square 1:1 illustration of an original fantasy magic power for a video game: a tall crown of sharp yellow-orange flames burning by itself on dark stone ground like a small proud campfire, with a round core of glowing coal inside, shooting three bright sparks to the sides; no head and no face. One clear subject in the centre, readable even at a very small size, no people and no characters unless described above. Simple dark background with little detail. Art style: stylized faceted low-poly shapes with large clean planes, finished with soft hand-painted texture and thick, simple forms; not photorealistic, not flat vector. Lighting: night scene, one strong warm lantern-like light from the upper left and a cool violet rim light from behind, glowing parts really emit light. Colours: deep plum night with burning orange, ember red and a little gold, high contrast between the subject and the background. Mood: mysterious, warm and epic, like a legend told at a night market. Entirely original design, not resembling any existing game, film, series or brand. No text, no letters, no numbers, no logo, no watermark, no border, no card frame, no interface.
+```
+
+### Kamienny kumpel: `kamienny_kumpel.jpg`
+
+```text
+Square 1:1 illustration of an original fantasy magic power for a video game: one small round mossy boulder with two glowing gold eyes and a stubborn expression, bouncing forward over cracked tiles like a loyal dog, small pebbles jumping around it; no arms and no legs. One clear subject in the centre, readable even at a very small size, no people and no characters unless described above. Simple dark background with little detail. Art style: stylized faceted low-poly shapes with large clean planes, finished with soft hand-painted texture and thick, simple forms; not photorealistic, not flat vector. Lighting: night scene, one strong warm lantern-like light from the upper left and a cool violet rim light from behind, glowing parts really emit light. Colours: deep plum night with ochre, warm grey stone and moss green, high contrast between the subject and the background. Mood: mysterious, warm and epic, like a legend told at a night market. Entirely original design, not resembling any existing game, film, series or brand. No text, no letters, no numbers, no logo, no watermark, no border, no card frame, no interface.
+```
+
+### Wietrzna sfora: `wietrzna_sfora.jpg`
+
+```text
+Square 1:1 illustration of an original fantasy magic power for a video game: two running wolf-like beasts made only of swirling wind and long pale feathers, half transparent, with long beak-like muzzles and glowing mint eyes, leaping side by side in the same direction. One clear subject in the centre, readable even at a very small size, no people and no characters unless described above. Simple dark background with little detail. Art style: stylized faceted low-poly shapes with large clean planes, finished with soft hand-painted texture and thick, simple forms; not photorealistic, not flat vector. Lighting: night scene, one strong warm lantern-like light from the upper left and a cool violet rim light from behind, glowing parts really emit light. Colours: deep plum night with mint green, pale teal and silver, high contrast between the subject and the background. Mood: mysterious, warm and epic, like a legend told at a night market. Entirely original design, not resembling any existing game, film, series or brand. No text, no letters, no numbers, no logo, no watermark, no border, no card frame, no interface.
+```
+
+### Wielkie szczypce: `wielkie_szczypce.jpg`
+
+```text
+Square 1:1 illustration of an original fantasy magic power for a video game: one gigantic crab claw made of clear blue water with white foam along its edges, rising from a dark pool and snapping shut, small pearls and drops flying around. One clear subject in the centre, readable even at a very small size, no people and no characters unless described above. Simple dark background with little detail. Art style: stylized faceted low-poly shapes with large clean planes, finished with soft hand-painted texture and thick, simple forms; not photorealistic, not flat vector. Lighting: night scene, one strong warm lantern-like light from the upper left and a cool violet rim light from behind, glowing parts really emit light. Colours: deep plum night with cobalt blue, aqua and pearl white, high contrast between the subject and the background. Mood: mysterious, warm and epic, like a legend told at a night market. Entirely original design, not resembling any existing game, film, series or brand. No text, no letters, no numbers, no logo, no watermark, no border, no card frame, no interface.
+```
+
+### Do światła!: `do_swiatla.jpg`
+
+```text
+Square 1:1 illustration of an original fantasy magic power for a video game: a round glowing paper lantern with four pale yellow moth wings hovering in the air, a cone of warm light under it, and thin spirals of shining dust being drawn towards it from all sides. One clear subject in the centre, readable even at a very small size, no people and no characters unless described above. Simple dark background with little detail. Art style: stylized faceted low-poly shapes with large clean planes, finished with soft hand-painted texture and thick, simple forms; not photorealistic, not flat vector. Lighting: night scene, one strong warm lantern-like light from the upper left and a cool violet rim light from behind, glowing parts really emit light. Colours: deep plum night with warm cream, soft yellow and dusty pink, high contrast between the subject and the background. Mood: mysterious, warm and epic, like a legend told at a night market. Entirely original design, not resembling any existing game, film, series or brand. No text, no letters, no numbers, no logo, no watermark, no border, no card frame, no interface.
+```
+
+### To chyba Twoje?: `to_chyba_twoje.jpg`
+
+```text
+Square 1:1 illustration of an original fantasy magic power for a video game: an open old silver pocket watch lying on dark cobblestones, its glass cracking and sharp violet light bursting out from inside, small cogs and the chain flying apart; a plain dial with short lines and no numerals. One clear subject in the centre, readable even at a very small size, no people and no characters unless described above. Simple dark background with little detail. Art style: stylized faceted low-poly shapes with large clean planes, finished with soft hand-painted texture and thick, simple forms; not photorealistic, not flat vector. Lighting: night scene, one strong warm lantern-like light from the upper left and a cool violet rim light from behind, glowing parts really emit light. Colours: near-black plum night with deep violet glow, silver and a little gold, high contrast between the subject and the background. Mood: mysterious, warm and epic, like a legend told at a night market. Entirely original design, not resembling any existing game, film, series or brand. No text, no letters, no numbers, no logo, no watermark, no border, no card frame, no interface.
+```

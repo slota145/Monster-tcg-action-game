@@ -1,6 +1,6 @@
 # Arkusze: sześć obrazków kart naraz (Gemini)
 
-Siedem generowań zamiast trzydziestu siedmiu. Plik powstaje ze skryptu `tools/make_sheet_prompts.py`.
+Osiem generowań zamiast czterdziestu trzech. Plik powstaje ze skryptu `tools/make_sheet_prompts.py`.
 
 1. Nowa rozmowa w Gemini, dołącz `docs/ramki/szablon_arkusz.png`, wklej cały prompt. Najlepiej pobierz pełny rozmiar.
 2. Dobry arkusz: sześć osobnych kwadratów, między nimi proste, płaskie, różowe paski, przez które nic nie przechodzi.
@@ -115,6 +115,24 @@ Horizontal 3:2 image: a sheet of six separate square illustrations for a video g
 6) Bottom right: a glowing silver sphere of sound with clean concentric ripples spreading through the night air.
 
 In every square: one large clear subject in the centre filling most of the square, readable even at a very small size, simple dark background with little detail, no people and no characters unless described above. Nothing important in the upper corners. Colours of squares 1 to 5: near-black plum night with violet, deep purple glow and cold grey. Colours of square 6: deep plum night with silver grey and warm lantern gold. High contrast between the subject and the background. All six share one art style: stylized faceted low-poly shapes with large clean planes, finished with soft hand-painted texture and thick, simple forms; not photorealistic, not flat vector. Lighting: night scene, one strong warm lantern-like light from the upper left and a cool violet rim light from behind, glowing parts really emit light. Mood: mysterious, warm and epic, like a legend told at a night market. Entirely original design, not resembling any existing game, film, series or brand. No text, no letters, no numbers, no logo, no watermark, no card frame, no interface.
+```
+
+## Karty unikalne: `arkusz_unikalne.png`
+
+Karty: Gorąca głowa, Kamienny kumpel, Wietrzna sfora, Wielkie szczypce, Do światła!, To chyba Twoje?.
+Dołącz: `docs/ramki/szablon_arkusz.png`
+
+```text
+Horizontal 3:2 image: a sheet of six separate square illustrations for a video game, in a regular grid of three columns and two rows. The attached picture is the exact layout: replace each grey square with one illustration and keep the size and position of all squares. The straight bands between the squares and around them stay one completely flat, even, pure magenta (#FF00FF) colour; no glow, light, shadow or object crosses them, and magenta is not used inside the illustrations. Every square is its own finished picture with its own background, cut off sharply at the edge of the square. The six pictures are not connected and do not form one scene.
+
+1) Top left: a tall crown of sharp yellow-orange flames burning by itself on dark stone ground like a small proud campfire, with a round core of glowing coal inside, shooting three bright sparks to the sides; no head and no face.
+2) Top centre: one small round mossy boulder with two glowing gold eyes and a stubborn expression, bouncing forward over cracked tiles like a loyal dog, small pebbles jumping around it; no arms and no legs.
+3) Top right: two running wolf-like beasts made only of swirling wind and long pale feathers, half transparent, with long beak-like muzzles and glowing mint eyes, leaping side by side in the same direction.
+4) Bottom left: one gigantic crab claw made of clear blue water with white foam along its edges, rising from a dark pool and snapping shut, small pearls and drops flying around.
+5) Bottom centre: a round glowing paper lantern with four pale yellow moth wings hovering in the air, a cone of warm light under it, and thin spirals of shining dust being drawn towards it from all sides.
+6) Bottom right: an open old silver pocket watch lying on dark cobblestones, its glass cracking and sharp violet light bursting out from inside, small cogs and the chain flying apart; a plain dial with short lines and no numerals.
+
+In every square: one large clear subject in the centre filling most of the square, readable even at a very small size, simple dark background with little detail, no people and no characters unless described above. Nothing important in the upper corners. Colours of square 1: deep plum night with burning orange, ember red and a little gold. Colours of square 2: deep plum night with ochre, warm grey stone and moss green. Colours of square 3: deep plum night with mint green, pale teal and silver. Colours of square 4: deep plum night with cobalt blue, aqua and pearl white. Colours of square 5: deep plum night with warm cream, soft yellow and dusty pink. Colours of square 6: near-black plum night with deep violet glow, silver and a little gold. High contrast between the subject and the background. All six share one art style: stylized faceted low-poly shapes with large clean planes, finished with soft hand-painted texture and thick, simple forms; not photorealistic, not flat vector. Lighting: night scene, one strong warm lantern-like light from the upper left and a cool violet rim light from behind, glowing parts really emit light. Mood: mysterious, warm and epic, like a legend told at a night market. Entirely original design, not resembling any existing game, film, series or brand. No text, no letters, no numbers, no logo, no watermark, no card frame, no interface.
 ```
 
 ## Osobno: `glos_kolosa.jpg`
