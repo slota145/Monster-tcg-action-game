@@ -98,7 +98,7 @@ Liczby i opisy pasywek: `src/battle/passives.gd`, działanie w `battle_sim.gd`, 
 
 - Wybuch po trafieniu wroga stojącego w ogniu (dawny pomysł dla Ignika) czeka na rzadszego bohatera.
 - Zwykli bohaterowie dwukolorowi (pierwszy: Rootusk) są po to, żeby karty dwużywiołowe nie były tylko dla rzadkich.
-- Kolejność (propozycja): trójka nowych, druga fala (Natura, Zmierzch) trzecia (Lawa, Lód) i Kryształ (Glimra) już są w grze. Następne żywioły do wyboru.
+- Kolejność (propozycja): trójka nowych, druga fala (Natura, Zmierzch) trzecia (Lawa, Lód) i Kryształ (Glimra) już są w grze. Następna jest „Siódemka” (niżej): po niej każda kombinacja ma swojego bohatera.
 
 ## Nowa trójka
 
@@ -201,6 +201,36 @@ Daleki i średni dystans, krucha, gra „w bilard”.
 
 Ryzyka do sprawdzenia: trzy promienie w jednego wroga z bliska nie mogą boleć trzy razy mocniej; dużo promieni nie może zasłonić ostrzeżeń na ziemi;
 AI musi umieć strzelać przez kryształ i schodzić z linii; rywal musi mieć na nią sposób (np. podejść blisko); zagadka w dolinie ma być krótka i czytelna na telefonie.
+
+## Siódemka: po jednym bohaterze na kombinację (zaakceptowana, w planie)
+
+Cel autora: każda kombinacja żywiołów ma bohatera. Postacie i pasywki są zaakceptowane, karty i liczby to propozycje.
+Wchodzą w trzech falach, żeby było wiadomo, która pasywka psuje balans. Imiona sprawdzone tylko szybkim szukaniem
+(„Tarkana” brzmi trochę jak rasa Tarkatan z Mortal Kombat).
+
+| Fala | Bohater | Kombinacja | Rzadkość | Pasywka |
+|---|---|---|---|---|
+| 1 | **Tarkana** | ogień + światło (Słońce) | rzadka | Brawa!: trzy trafienia z rzędu bez oberwania i wokół niej wybucha słońce, które rani i oślepia |
+| 1 | **Sirrok** | ziemia + powietrze (Piach) | zwykła | Rozsypka: po uniku przez 1,5 s obrywa o 30% słabiej |
+| 1 | **Ossandra** | ziemia + ciemność (Kość) | rzadka | Nic się nie marnuje: chybiona umiejętność zostawia kość; następne trafienie ściąga wszystkie kości do niej, przez wroga |
+| 2 | **Benthra** | woda + ciemność (Głębina) | zwykła | Ostatnia aria: wróg poniżej 40% życia obrywa o 20% mocniej |
+| 2 | **Aurelin** | powietrze + światło (Zorza) | epicka | Trzy barwy: kolejne umiejętności mają inny kolor: zielona leczy, niebieska spowalnia, fioletowa mocniej boli |
+| 2 | **Morvane** | powietrze + ciemność (Koszmar) | epicka | Zły sen: jego bliskość budzi strach; gdy jest pełny, trafienie na chwilę zmusza wroga do ucieczki |
+| 3 | **Mirello** | woda + światło (Miraż) | legendarna | Kradziona rola: dodatkowy przycisk z ostatnią umiejętnością wroga |
+
+Charaktery: Tarkana to głośna, radosna mistrzyni areny. Sirrok to olbrzymi, leniwy i majestatyczny wąż z piaskowca (bez rasy). Ossandra to elegancka tancerka
+w zbroi z kości kolosów. Benthra to syrena z dna i diwa operowa. Aurelin to spokojny malarz nieba, perfekcjonista. Morvane to cichy, skrzydlaty potwór z ptasią czaszką.
+Mirello to próżny aktor z płynnego lustra.
+
+Karty unikalne pierwszej fali (obrazki: `docs/FALA4_PROMPTY.md`):
+
+- Tarkana, „Pokaż, co potrafisz!” (`pokaz_co_potrafisz`): na chwilę rozkłada ręce i czeka na cios. Oberwie słabiej i nie traci serii, a potem oddaje
+  słoneczną pięścią, tym mocniej, im mocniejszy był cios. Gdy nikt nie uderzy, pięść jest słaba.
+- Sirrok, „Lotne piaski” (`lotne_piaski`): nurkuje pod ziemię i wynurza się tam, gdzie celujesz. Zostaje lej, który ściąga do środka. Ślad na piachu zdradza, dokąd płynie.
+- Ossandra, „Ostatni taniec” (`ostatni_taniec`): łańcuch kręgów wiąże ją z wrogiem na kilka sekund. Żadne nie odejdzie dalej niż na długość łańcucha; unik wroga go zrywa.
+
+Ryzyka: Morvane odbiera sterowanie najwyżej na sekundę i nie kilka razy z rzędu; kolory Aurelina muszą być widoczne na przyciskach; Sirrok potrzebuje animacji pełzania;
+Mirello musi działać z każdą kartą w grze, także unikalną. Spotkania w dolinie wymyślimy razem z modelami.
 
 ## Rasy
 
