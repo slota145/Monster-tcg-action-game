@@ -12,6 +12,7 @@
 - „Echa Kolosa” (tytuł roboczy): Godot 4.7.2, GDScript, telefon i PC, tylko singleplayer. Wizja: `docs/WIZJA.md`.
   Plan bohaterów (pasywki, kombinacje żywiołów, rzadkości): `docs/BOHATEROWIE.md`.
 - To oryginalna gra. Nie kopiujemy nazw, postaci, wyglądu kart ani muzyki z cudzych gier i seriali.
+- Ton: power fantasy, nie gra dla dzieci. Nowi bohaterowie mają budzić respekt, nie być słodcy ani infantylni (wyjątki rzadko).
 - Statyczne typowanie wszędzie (`for x: int in ...`); teksty w grze po polsku, komentarze w kodzie po angielsku.
 - Każdy tekst dla gracza przechodzi przez `Lang.t("...")` i ma tłumaczenie w `lang/en.po` (pilnuje `tests/test_lang.gd`).
   Tytuły i opisy kart, bohaterów, aren i rywali tłumaczą się same. Podgląd po angielsku: `GAME_LANG=en tools/screenshot.sh ...`.

@@ -13,6 +13,9 @@ Pasywki całej jedenastki, karty unikalne, nowa trójka i druga fala są w grze.
   mają wyglądać neutralnie: sam żywioł, bez przedmiotów i części ciała konkretnego bohatera.
 - **Rzadkości są 4:** zwykła, rzadka, epicka, legendarna. Im rzadszy bohater, tym ciekawsza pasywka.
 - Podział bohaterów na rzadkości (tabela niżej).
+- **Bohaterowie nie są infantylni** (decyzja autora). To power fantasy, nie gra dla dzieci: mają robić wrażenie, budzić respekt
+  i wyglądać groźnie albo tajemniczo. Humor siedzi w opisach i charakterze, nie w wyglądzie maskotki. Wyjątki są dozwolone, ale rzadkie;
+  Basalda jest na skraju i na razie wystarczy.
 
 ## Kombinacje
 
@@ -147,7 +150,7 @@ Nosi wielki parasol (okrągła sylwetka z góry), a jej cień ma własne zdanie.
 - Supermoc „Ani dzień, ani noc” (`ani_dzien_ani_noc`): wielki krąg dzieli się na pół. Najpierw uderza dzień, potem noc, więc trzeba w porę przejść przez granicę.
 - W dolinie tylko przechodzi (`strangers.gd`). Skan działa, gdy w świetle stoją naraz ona i jej cień.
 
-## Trzecia fala (propozycja, czeka na decyzję autora)
+## Trzecia fala (Basalda zaakceptowana, Rimvald czeka na decyzję autora)
 
 Obrazki: `docs/FALA3_PROMPTY.md`. Imiona sprawdzone tylko szybkim szukaniem.
 
@@ -159,19 +162,19 @@ Obrazki: `docs/FALA3_PROMPTY.md`. Imiona sprawdzone tylko szybkim szukaniem.
 - W dolinie przechodzi (`strangers.gd`), bo ras się nie skanuje jak dzikich zwierząt: pozwala w zamian za pomoc. Gotuje, a ogień jej przygasa.
   Trzeba podgrzewać kocioł latarnią i utrzymać temperaturę w zielonym polu. Za mocno: kipi, lawa chlapie i zaczynamy od nowa.
 
-**Frosnap** (`frosnap`): Lód (woda + powietrze), epicki. Zaspany yeti w szlafmycy, obudzony w środku zimy. Dzika istota, bez rasy.
-Walczy z bliska, wielki i powolny. Wszystko odkłada na później, nawet ból.
+**Rimvald** (`rimvald`): Lód (woda + powietrze), epicki. Nerai, kapitan statku, który sto lat temu zamarzł na morzu. Z lodu wyszedł tylko on.
+Ramię i kolce na barku ma z lodu, walczy glewią z masztu. Z bliska i na średni dystans: kontruje i wybiera chwilę. Propozycja po odrzuceniu zaspanego yeti.
 
-- Pasywka „To na później”: połowa każdego ciosu zamarza na nim w sople i boli dopiero po 4 s. Jeśli zdąży trafić umiejętnością,
-  sople lecą we wroga, a ten ból przepada. Sople rosną na grzbiecie, więc obaj gracze widzą, ile ich jest. Jeden cios nie może dać więcej niż ustalony limit.
-- Umiejętność „Zimna poduszka” (`zimna_poduszka`): z góry spada poducha ze śniegu i zostawia ślizgawkę. Wróg na lodzie nie umie zahamować ani skręcić.
-- Supermoc „Sen zimowy” (`sen_zimowy`): zasypia w bryle lodu, a wokół szaleje śnieżyca. Ciosy w bryłę zamieniają się w sople.
-  Po 3 s budzi się i wszystkie naraz lecą na wroga. Kilka sopli jest zawsze, więc czekanie też nie jest za darmo.
-- W dolinie mieszka na stałe i lunatykuje. Skan działa tylko, gdy śpi. Idzie prosto przed siebie, więc trzeba iść obok, świecić
-  i zastąpić mu drogę, zanim wpadnie na drzewo. Gdy się obudzi, rzuca śniegiem i idzie spać gdzie indziej.
+- Pasywka „Zimna krew”: połowa każdego ciosu zamarza w jego zbroi i boli dopiero po 4 s. Jeśli zdąży trafić umiejętnością,
+  lód pęka, odłamki lecą we wroga, a ten ból przepada. Kolce na barku rosną, więc widać, ile się zebrało. Jeden cios ma limit.
+- Umiejętność „Cienki lód” (`cienki_lod`): uderza glewią w ziemię i biegnie od niej droga z lodu. Wróg na niej nie umie zahamować ani skręcić.
+- Supermoc „Zero absolutne” (`zero_absolutne`): fala mrozu zatrzymuje pociski w powietrzu i spowalnia wroga, im dłużej w niej stoi, tym mocniej.
+  Po chwili jedno cięcie roztrzaskuje wszystko, a zamrożone pociski lecą do rywala.
+- W dolinie przechodzi (`strangers.gd`) i idzie przez staw, a woda zamarza mu pod stopami. Trzeba wejść za nim na cienki lód.
+  Latarnia go topi, więc świecisz krótko i zmieniasz krę, zanim pęknie. Szybki bieg też łamie lód.
 
-Ryzyka do sprawdzenia: skały Basaldy nie mogą zamknąć nikogo w pułapce ani zasłonić połowy areny; Frosnap nie może być nieśmiertelny
-(AI musi umieć odczekać, aż sople stopnieją); ślizgawka ma być krótka, bo utrata sterowania szybko irytuje.
+Ryzyka do sprawdzenia: skały Basaldy nie mogą zamknąć nikogo w pułapce ani zasłonić połowy areny; Rimvald nie może być nieśmiertelny
+(AI musi umieć odczekać, aż zamrożone rany zabolą); ślizgawka ma być krótka, bo utrata sterowania szybko irytuje.
 
 ## Rasy
 
