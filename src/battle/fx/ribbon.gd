@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
 	_now += delta
 	_left -= delta
 	var here := _left > 0.0 and is_instance_valid(_thing) and not _thing.is_queued_for_deletion() and _thing.is_inside_tree()
-	if here and (_times.is_empty() or _now - _times[-1] >= STEP * 0.9):
+	if here and _thing.is_visible_in_tree() and (_times.is_empty() or _now - _times[-1] >= STEP * 0.9):
 		_spots.append(_thing.global_position + _lift)
 		_times.append(_now)
 	while not _times.is_empty() and _now - _times[0] > _seconds:

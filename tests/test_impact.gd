@@ -49,6 +49,9 @@ func run() -> void:
 			body.animate(1.0 / 60.0, f, Vector2.ZERO)
 			far = maxf(far, (react.global_position - body.global_position).length())
 		check(far < 1.2 and (react.global_position - body.global_position).length() < 0.02 and absf(react.scale.x - 1.0) < 0.02, "%s comes back (was %.2f m away)" % [id, far])
+		if body._parts.has("coil_0"):
+			_serpent(body, f)
+			continue
 		f.health = 0.0
 		body.take(Vector2(1, 0), Impact.Weight.LIGHT)
 		body.fall()
@@ -79,3 +82,26 @@ func run() -> void:
 						if not ResourceLoader.exists(path):
 							missing.append(path)
 	check(missing.is_empty(), "and every other one that is played %s" % [missing])
+
+
+## It lies on the ground already: only its neck falls, the way of the blow.
+func _serpent(body: HeroBody, f: BattleSim.Fighter) -> void:
+	var head := body._parts["head"]
+	for way: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN]:
+		body._down = 0.0
+		f.health = f.hero.health
+		for i: int in 90:
+			body.animate(1.0 / 60.0, f, Vector2.ZERO)
+		var from := head.global_position
+		f.health = 0.0
+		body.take(way, Impact.Weight.LIGHT)
+		body.fall()
+		var most := 0.0
+		var back := 0.0
+		for i: int in 108:  # the slow motion, then as always
+			body.animate((Impact.SLOW_PACE if i < 48 else 1.0) / 60.0, f, Vector2.ZERO)
+			var off := (head.global_position - from).dot(Vector3(way.x, 0, way.y))
+			most = maxf(most, off)
+			back = maxf(back, most - off)
+		check(most > 0.7 and back < 0.25, "%s: the neck falls away from the blow %s (%.2f m, back %.2f m)" % [f.hero.id, way, most, back])
+		check(head.global_position.y < from.y * 0.6 and head.global_position.y > 0.0, "and lies low (%.2f m of %.2f m)" % [head.global_position.y, from.y])

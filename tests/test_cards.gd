@@ -144,6 +144,9 @@ func _bodies() -> void:
 		&"basalda": ["arm_l", "fore_r", "leg_l", "shin_r", "cloth_bl", "cloth_f"],
 		&"rimvald": ["arm_l", "fore_r", "leg_l", "shin_r", "cloth_bl", "hair_0", "shards"],
 		&"glimra": ["arm_l", "fore_r", "leg_l", "shin_r", "cloth_bl", "fan", "float_0"],
+		&"tarkana": ["arm_l", "fore_r", "leg_l", "shin_r", "cloth_f", "hair_0", "halo"],
+		&"sirrok": ["neck_0", "neck_3", "hood", "coil_0", "coil_9"],
+		&"ossandra": ["arm_l", "fore_r", "leg_l", "shin_r", "gown_f", "gown_l"],
 	}
 	for id: StringName in Heroes.IDS:
 		var sim := BattleSim.new()

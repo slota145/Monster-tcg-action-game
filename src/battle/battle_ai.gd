@@ -55,6 +55,9 @@ func step() -> void:
 	me.move = _walk(foe)
 	if _avoid():
 		return
+	if me.tied_to >= 0 and _sim.ready(me, BattleSim.DODGE) and _dice.randf() < [0.004, 0.012, 0.035][_level]:
+		if _sim.cast(me, BattleSim.DODGE, me.at - _sim.fighters[me.tied_to].at):
+			return
 	if foe and _parcel(foe):
 		return
 	_think -= BattleSim.STEP
@@ -90,6 +93,8 @@ func _walk(foe: BattleSim.Fighter) -> Vector2:
 		return to.normalized()
 	var way := to.normalized()
 	var likes := me.likes()
+	if foe.dare > 0.0 and _holds_back(foe):
+		likes = maxf(likes, 4.5)
 	if foe.giant > 0.0:  # nobody boxes with a giant
 		likes = maxf(likes, [3.0, 5.5, 7.5][_level])
 	if foe.frozen > 70.0 and foe.frozen_left < 2.0:  # soon it will hurt them: no need to give them anything to hit
@@ -220,7 +225,14 @@ func _reacts(id: int, chance: float) -> bool:
 	return true
 
 
+## Trick.DARE: she only waits for a blow. Has this one understood that?
+func _holds_back(foe: BattleSim.Fighter) -> bool:
+	return _knows(-1000 - roundi((_sim.time + foe.dare) * 2.0), SEES_ZONE[_level])
+
+
 func _attack(foe: BattleSim.Fighter) -> void:
+	if foe.dare > 0.0 and foe.dared <= 0.0 and _holds_back(foe):
+		return
 	var to := foe.at - me.at
 	var far := to.length()
 	for slot: int in [4, 3, 2, 1]:
@@ -262,7 +274,7 @@ static func tap_aim(sim: BattleSim, from: BattleSim.Fighter, foe: BattleSim.Figh
 			return through
 	if skill.kind == Skill.Kind.BEAM and sim.blocked(from.at, foe.at, 0.1):
 		return _bank(sim, from, skill, foe)
-	if skill.kind == Skill.Kind.BLINK and skill.trick not in [Skill.Trick.BEHIND, Skill.Trick.SWAP] and from.likes() > 5.0 and from.at.distance_to(foe.at) < 8.5:
+	if skill.kind == Skill.Kind.BLINK and skill.trick not in [Skill.Trick.BEHIND, Skill.Trick.SWAP, Skill.Trick.QUICKSAND] and from.likes() > 5.0 and from.at.distance_to(foe.at) < 8.5:
 		var away := (from.at - foe.at).normalized()
 		var side := away.orthogonal() * (1.0 if away.orthogonal().dot(-from.at) >= 0.0 else -1.0)
 		var ways: Array[Vector2] = [side, away, -side, -away]
@@ -312,7 +324,7 @@ func _worth(skill: Skill, foe: BattleSim.Fighter, far: float) -> bool:
 		Skill.Kind.BLINK:
 			if skill.trick == Skill.Trick.SWAP:  # darkness where I stand, light at the shadow
 				return far < skill.radius + 0.4 or foe.at.distance_to(me.shade) < skill.radius
-			if me.likes() > 5.0 and skill.trick != Skill.Trick.BEHIND:
+			if me.likes() > 5.0 and skill.trick not in [Skill.Trick.BEHIND, Skill.Trick.QUICKSAND]:
 				return far < 4.2  # a shooter runs away with it
 			return far < skill.reach + 0.5
 		Skill.Kind.RUSH:
@@ -334,6 +346,8 @@ func _worth(skill: Skill, foe: BattleSim.Fighter, far: float) -> bool:
 		Skill.Kind.STORM:
 			return far < skill.radius
 		Skill.Kind.SHIELD:
+			if skill.trick == Skill.Trick.DARE:  # somebody is about to hit
+				return far < 6.5 and (foe.casting >= 0 or far < 3.5)
 			if skill.heal > 0.0:
 				return me.health < me.hero.health - skill.heal or (me.has(Passives.Kind.SPILL) and far < 6.0)
 			return far < 6.0 and me.shield <= 0.0

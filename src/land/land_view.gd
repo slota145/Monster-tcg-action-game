@@ -39,6 +39,8 @@ var _lamps: Array[Array] = []
 ## Of Umbrelle, when she is here.
 var _shade: Node3D
 var _shade_ring: MeshInstance3D
+## Of Ossandra: the next step.
+var _step_mark: MeshInstance3D
 var _look_at := Vector3.ZERO
 var _time := 0.0
 
@@ -105,6 +107,7 @@ func show_state(delta: float, part: float) -> void:
 	_show_track()
 	_show_floes()
 	_show_prisms(delta)
+	_show_dance()
 	for tree: MeshInstance3D in _trees:  # a tree in front of the keeper bows
 		var off := Vector2(tree.position.x, tree.position.z) - spot
 		var low := absf(off.x) < 1.9 and off.y > 0.2 and off.y < 4.4
@@ -145,12 +148,19 @@ func _show_creature(c: LandSim.Creature, delta: float, part: float) -> void:
 				_chunks(to_3d(c.at - c.facing * 0.8, 0.2), Color("#6a4630"), 5, 4.0, 0.5, 0.16)
 		elif c.card == &"umbrelle":
 			_show_her_shade(c, part, delta)
+		elif c.card == &"sirrok":
+			_show_burrow(c, node)
+		elif c.card == &"tarkana":
+			pose.streak = c.row
+			_dizzy_stars(node, c.dazzled > 0.0)
+			small = Vector3.ONE * (1.0 + 0.12 * absf(sin(_time * 14.0))) if c.aiming > 0.0 and c.aiming < LandSim.BLINK else Vector3(1.06, 0.9, 1.06) if c.aiming > 0.0 else Vector3.ONE
 		elif c.card == &"basalda":
 			_show_cauldron(c, node, delta)
 		elif c.mood == LandSim.Mood.EAT:
 			small = Vector3(1.0, 0.9 + sin(_time * 14.0) * 0.05, 1.0)
 		node.scale = node.scale.lerp(small, 1.0 - exp(-10.0 * delta))
 	var sign_mark := _signs[c.id]
+	sign_mark.visible = not (c.card == &"sirrok" and c.running)
 	sign_mark.position = to_3d(c.at, 0.05)
 	var look := sign_mark.material_override as ShaderMaterial
 	look.set_shader_parameter("fill", c.progress)
@@ -206,6 +216,43 @@ func _show_cauldron(c: LandSim.Creature, node: Node3D, _delta: float) -> void:
 	var spot := to_3d(c.at - c.facing * 0.6, 1.7)
 	if int(_time * 60.0) % maxi(3, int(26.0 - c.heat * 22.0)) == 0:
 		_chunks(spot, Color("#ffb040") if c.heat > LandSim.GOOD.x else Color("#8a8090"), 2 if c.heat < LandSim.GOOD.y else 5, 1.5 + c.heat * 3.5, 0.8, 0.12 + c.heat * 0.1, Vector3.UP)
+
+
+## Under the sand only a ridge is seen.
+func _show_burrow(c: LandSim.Creature, node: Node3D) -> void:
+	node.visible = not c.running
+	if not c.running or int(_time * 60.0) % 4 != 0:
+		return
+	_chunks(to_3d(c.at, 0.25), Color("#e2b064"), 5, 3.0, 0.6, 0.2, Vector3.ZERO, Bits.Kind.DUST)
+	var lump := MeshInstance3D.new()
+	lump.mesh = HeroBody._cone(0.6, 0.14, 0.5, 6)
+	var look := StandardMaterial3D.new()
+	look.albedo_color = Color("#c8965a")
+	lump.material_override = look
+	lump.position = to_3d(c.at, -0.1)
+	lump.rotation.y = _dice.randf() * TAU
+	add_child(lump)
+	var tween := lump.create_tween()
+	tween.tween_property(lump, "position:y", 0.2, 0.1)
+	tween.tween_interval(1.4)
+	tween.tween_property(lump, "position:y", -0.4, 0.6)
+	tween.tween_callback(lump.queue_free)
+
+
+## The next step of the dance: a circle that fills while it waits.
+func _show_dance() -> void:
+	if _step_mark == null and sim.dance.is_finite():
+		_step_mark = _mark(LandSim.ON_STEP, Color("#c58aff"), 0)
+		add_child(_step_mark)
+	if _step_mark == null:
+		return
+	_step_mark.visible = sim.dance.is_finite()
+	if _step_mark.visible:
+		_step_mark.position = to_3d(sim.dance, 0.08)
+		_step_mark.scale = Vector3.ONE * (1.0 + 0.06 * sin(_time * 9.0))
+		var look := _step_mark.material_override as ShaderMaterial
+		look.set_shader_parameter("fill", 1.0 - sim.beat / LandSim.BEAT)
+		look.set_shader_parameter("strength", 1.5)
 
 
 ## Rimvald's ice: the weaker a floe is, the smaller and the redder at the edge.
@@ -434,6 +481,23 @@ func handle(event: Dictionary) -> void:
 			_chunks(to_3d(event["at"], 1.6), Color("#ff6a20"), 46, 7.0, 0.9, 0.24)
 			_ring(to_3d(event["at"], 0.2), Color("#ff7a2c"), LandSim.SPLASH, 0.5)
 			_flash_at(to_3d(event["at"], 2.0), Color("#ff7a2c"), 9.0)
+		"burrow", "surface":
+			_chunks(to_3d(event["at"], 0.4), Color("#e2b064"), 26, 5.0, 0.8, 0.35, Vector3.ZERO, Bits.Kind.DUST)
+			_chunks(to_3d(event["at"], 0.3), Color("#9a6a3a"), 16, 6.0, 0.7, 0.2)
+			_ring(to_3d(event["at"], 0.15), Color("#e2b064"), 2.4, 0.4)
+		"parried":
+			_ring(to_3d(event["at"], 0.3), Color("#ffb52e"), 2.6, 0.35)
+			_chunks(to_3d(event["at"], 1.6), Color("#ffe08a"), 26, 6.0, 0.6, 0.16)
+			_flash_at(to_3d(event["at"], 2.0), Color("#ffd060"), 8.0)
+		"punched":
+			_ring(to_3d(event["at"], 0.3), Color("#ff6a2a"), 2.0, 0.3)
+			_chunks(to_3d(event["at"], 1.0), Color("#ffb52e"), 18, 6.0, 0.5, 0.16)
+			for c: LandSim.Creature in sim.creatures:
+				if c.card == &"tarkana" and bodies.has(c.id):
+					(bodies[c.id] as HeroBody).strike(0.3, 0.6)
+		"step_made":
+			_ring(to_3d(event["at"], 0.15), Color("#c58aff"), 2.0, 0.35)
+			_chunks(to_3d(event["at"], 0.3), Color("#e8ccff"), 16, 4.0, 0.7, 0.14)
 		"prism_points":
 			_ring(to_3d(event["at"], 0.2), CrystalEffects.EMERALD, 1.6, 0.3)
 			_chunks(to_3d(event["at"], 1.4), Color("#e8fff6"), 12, 3.0, 0.5, 0.12)

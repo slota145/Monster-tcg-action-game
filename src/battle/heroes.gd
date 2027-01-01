@@ -41,7 +41,7 @@ class Hero:
 const LEVEL_HEALTH := 0.02
 const LEVEL_POWER := 0.0125
 
-const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"velmo", &"fulmi", &"kettlo", &"rootusk", &"umbrelle", &"basalda", &"rimvald", &"glimra"]
+const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"velmo", &"fulmi", &"kettlo", &"rootusk", &"umbrelle", &"basalda", &"rimvald", &"glimra", &"tarkana", &"sirrok", &"ossandra"]
 ## Live in the valley and can be scanned; the others only pass through (src/land/strangers.gd).
 const WILD: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"rootusk"]
 
@@ -155,3 +155,12 @@ static func _make_all() -> void:
 	_add(&"glimra", "Glimra", "Kradnie najpiękniejsze kryształy, żeby zobaczyć, jak błyszczą, gdy pękają.", [e.LIGHT, e.EARTH], r.EPIC, p.SPLIT, 2220.0, 5.2, 6.0,
 		[&"blyskotka", &"promien_switu", &"wstrzas", &"arcydzielo"],
 		{"title": "Odprysk", "about": "Szybki odłamek, który lubi kryształy", "kind": k.SHOT, "damage": 48.0, "cooldown": 0.47, "windup": 0.06, "reach": 8.5, "speed": 19.0, "radius": 0.35})
+	_add(&"tarkana", "Tarkana", "Mistrzyni areny ze słońcem w pięściach. Śmieje się najgłośniej wtedy, gdy oberwie.", [e.FIRE, e.LIGHT], r.RARE, p.CHEER, 2420.0, 5.1, 2.1,
+		[&"pokaz_co_potrafisz", &"slup_zaru", &"odlamki_blasku", &"upadek_slonca"],
+		{"title": "Złota pięść", "about": "Ciężki sierpowy", "kind": k.SLASH, "damage": 60.0, "cooldown": 0.62, "windup": 0.1, "reach": 2.9, "spread": 110.0, "knock": 2.0})
+	_add(&"sirrok", "Sirrok", "Kobra z piaskowca, starsza od pustyni. Nigdzie się nie spieszy, bo i tak wszystko w końcu do niej spływa.", [e.EARTH, e.AIR], r.COMMON, p.CRUMBLE, 2700.0, 4.9, 2.6,
+		[&"lotne_piaski", &"wir", &"wstrzas", &"gniew_gory"],
+		{"title": "Ukąszenie", "about": "Długi, wąski cios kłami", "kind": k.SLASH, "damage": 66.0, "cooldown": 0.68, "windup": 0.1, "reach": 3.5, "spread": 70.0})
+	_add(&"ossandra", "Ossandra", "Prowadzi bal, z którego nikt nie wraca sam. Ubiera się w to, co zostało po gościach.", [e.DARK, e.EARTH], r.RARE, p.LEFTOVERS, 2420.0, 5.1, 4.0,
+		[&"ostatni_taniec", &"kolec_nocy", &"toczacy_glaz", &"zacmienie"],
+		{"title": "Żebro", "about": "Ostra kość z wachlarza", "kind": k.SHOT, "damage": 50.0, "cooldown": 0.5, "windup": 0.07, "reach": 7.0, "speed": 18.0, "radius": 0.4})

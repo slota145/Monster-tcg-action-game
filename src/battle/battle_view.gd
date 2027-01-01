@@ -1,5 +1,5 @@
 class_name BattleView
-extends CrystalEffects
+extends SunSandBoneEffects
 ## Shows a BattleSim: the arena, heroes, shots and effects, and the camera above. Never changes the fight.
 
 const TILT := deg_to_rad(56.0)
@@ -115,7 +115,7 @@ func show_state(delta: float, part: float, real := delta) -> void:
 	for f: BattleSim.Fighter in sim.fighters:
 		var body := bodies[f.id]
 		var seen := sim.sees(me, f) or not f.alive() or sim.over
-		body.visible = seen
+		body.visible = seen and f.dive <= 0.0
 		body.position = to_3d(f.before.lerp(f.at, part))
 		if delta > 0.0:
 			body.animate(delta, f, (f.at - f.before) / BattleSim.STEP if picture <= 0.0 else Vector2.ZERO)
@@ -139,11 +139,16 @@ func show_state(delta: float, part: float, real := delta) -> void:
 	_show_helpers(sim.helpers, sim, part, delta)
 	_show_crystals(sim.crystals, _time, _is_mine, delta)
 	_show_rays(sim.rays, _time, _is_mine)
+	_show_bones(sim.bones, _is_mine)
 	for f: BattleSim.Fighter in sim.fighters:
 		var oil := sim.fighters.any(func(o: BattleSim.Fighter) -> bool: return o.team != f.team and o.has(Passives.Kind.OIL))
 		_show_run(f, bodies[f.id])
 		_show_shade(f, bodies[f.id], delta)
 		_show_cold(f, bodies[f.id])
+		_show_cheer(f, bodies[f.id])
+		_show_blind(f, bodies[f.id])
+		_show_sand(f, bodies[f.id])
+		_show_chain(f, bodies)
 		_show_passives(f, bodies[f.id], oil, f.has(Passives.Kind.ROCK) and sim.near_rock(f))
 	_flash.light_energy = maxf(0.0, _flash.light_energy - real * 30.0)
 	_shake = maxf(0.0, _shake - real * 2.6)
@@ -347,6 +352,27 @@ func handle(event: Dictionary) -> void:
 			_bits(LIGHT, to_3d(event["at"], 1.2), 16, 9.0, 0.6, 0.24)
 			_ring(to_3d(event["at"], 0.3), Elements.COLORS[LIGHT], 2.0, 0.35)
 			shake(0.25)
+		"cheer" when event["count"] > 0:
+			if bodies[event["who"]].visible:
+				_number(sim.fighters[event["who"]], "%d!" % event["count"], 48, SUN, Lane.WORDS)
+		"sunburst":
+			_sunburst(event["at"], event["radius"])
+			_number(sim.fighters[event["who"]], Lang.t(Passives.TITLES[Passives.Kind.CHEER]), 62, SUN, Lane.WORDS)
+			shake(0.6)
+		"answer":
+			bodies[event["who"]].strike(0.3, 0.5)
+			_flare(to_3d(sim.fighters[event["who"]].at + event["way"] * 0.9, 1.1), SUN, 1.4 + 2.2 * float(event["part"]), 0.3, 10)
+			shake(0.15 + 0.5 * float(event["part"]))
+		"dive":
+			_dived(event)
+		"surface":
+			bodies[event["who"]].strike(0.4, 0.2)
+		"tied":
+			_ring(to_3d(sim.fighters[event["who"]].at, 0.2), PLUM, 1.6, 0.35)
+		"untied":
+			_chain_ends(to_3d(sim.fighters[event["who"]].at), to_3d(sim.fighters[event["by"]].at), event["broken"])
+		"bones_called":
+			_ring(to_3d(sim.fighters[event["who"]].at, 0.4), PLUM, 2.0, 0.35)
 		"finale":
 			_wall(to_3d(event["at"], 0.1), Elements.COLORS[AIR], 1.0, float(event["radius"]) * 1.7, 2.6, 0.5, 0.4)
 			_ring(to_3d(event["at"], 0.3), Color.WHITE, float(event["radius"]) * 1.5, 0.4)

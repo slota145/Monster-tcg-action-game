@@ -60,7 +60,8 @@ func _ready() -> void:
 		elif trip.stranger:
 			hud.say(Lang.t({&"velmo": "Ktoś się tu skrada…", &"fulmi": "Ktoś tu pędzi jak burza!", &"kettlo": "Z głębi doliny słychać gwizd czajnika…",
 				&"umbrelle": "Ktoś spaceruje z parasolem. Cienie są dwa…", &"basalda": "Ziemia drży od ciężkich kroków. Pachnie lawą…",
-				&"rimvald": "Staw zamarzł w jednej chwili. Ktoś chodzi po lodzie…", &"glimra": "Coś błyska między drzewami. Ktoś rozstawił kryształy…"}[trip.stranger]), 5.0)
+				&"rimvald": "Staw zamarzł w jednej chwili. Ktoś chodzi po lodzie…", &"glimra": "Coś błyska między drzewami. Ktoś rozstawił kryształy…",
+				&"tarkana": "Ktoś śmieje się na całą dolinę i woła: kto następny?", &"sirrok": "Piasek szeleści, choć nie ma wiatru…", &"ossandra": "Słychać walca i cichy stukot kości…"}[trip.stranger]), 5.0)
 
 
 func _fit() -> void:
@@ -128,6 +129,22 @@ func _news() -> void:
 				UiSound.play("ice_shatter")
 				Settings.buzz(60)
 				hud.say(Lang.t("Kra pękła! Świeć krócej i idź cicho."))
+			"burrow": UiSound.play("sand_dive", -3.0)
+			"surface": UiSound.play("sand_burst", -3.0)
+			"swings": UiSound.play("hurt_tarkana", -4.0)
+			"parried":
+				UiSound.play("sun_fist", -2.0, 0.9 + 0.15 * event["count"])
+				Settings.buzz(40)
+				if event["count"] < LandSim.SPARS:
+					hud.say(Lang.t("Prosto w oczy! %d z %d.") % [event["count"], LandSim.SPARS])
+			"punched":
+				UiSound.play("heavy_1")
+				Settings.buzz(60)
+				hud.say(Lang.t("Za wcześnie! Zgaś latarnię i błyśnij tuż przed ciosem.") if event["early"] else Lang.t("Auć! Błyśnij latarnią tuż przed ciosem."))
+			"step_made": UiSound.play("crystal_split", -6.0, 0.7 + 0.08 * event["count"])
+			"step_missed":
+				UiSound.play("bone_chain", -8.0)
+				hud.say(Lang.t("Zgubiony krok! Zaraz zacznie od nowa."))
 			"prism_turns": UiSound.play("step")
 			"prism_points": UiSound.play("crystal_split", -3.0, 1.15 if event["her"] else 0.95)
 			"huff": UiSound.play("stolen")

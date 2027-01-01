@@ -22,6 +22,9 @@ func run() -> void:
 	_basalda()
 	_rimvald()
 	_glimra()
+	_tarkana()
+	_sirrok()
+	_ossandra()
 	_unique()
 
 
@@ -407,6 +410,97 @@ func _glimra() -> void:
 	check(rays[0] == BattleSim.RAYS_LEAST and rays[1] > rays[0], "Arcydzieło: more crystals, more light %s" % [rays])
 
 
+func _tarkana() -> void:
+	_duel(&"tarkana", &"iskrak", 2.0)
+	for i: int in 3:
+		check(_heard("sunburst") == 0, "Brawa!: not before the third hit")
+		a.waits[0] = 0.0
+		b.at = Vector2(1, 0)
+		sim.cast(a, 0, Vector2.RIGHT)
+		_go(0.4)
+	check(_heard("sunburst") == 1 and b.blind > 0.0 and not sim.sees(b, a) and a.streak == 0, "three in a row: the sun bursts and blinds")
+	_go(Passives.BLIND)
+	check(sim.sees(b, a), "but only for a moment")
+	_duel(&"tarkana", &"iskrak", 2.0)
+	sim.cast(a, 0, Vector2.RIGHT)
+	_go(0.3)
+	sim._hurt(a, b, b.hero.skills[0], Vector2.LEFT, 1.0)
+	check(a.streak == 1, "a basic attack does not break the row")
+	sim._hurt(a, b, b.hero.skills[1], Vector2.LEFT, 1.0)
+	check(a.streak == 0, "a skill does")
+	var answers: Array[float] = []
+	var taken: Array[float] = []
+	for blow: float in [0.0, 1.0]:
+		_duel(&"tarkana", &"glazomir", 3.0)
+		a.streak = 1
+		a.streak_left = 9.0
+		sim.cast(a, 1, Vector2.RIGHT)
+		_go(0.3)
+		check(a.dare > 0.0 and not sim.cast(a, 0, Vector2.RIGHT), "she waits with open arms")
+		if blow:
+			sim._hurt(a, b, Cards.get_card(&"slup_zaru").skill, Vector2.LEFT, 1.0)
+			check(a.streak == 1, "the row stays")
+		taken.append(_lost(a))
+		_go(1.8)
+		answers.append(_lost(b))
+	check(answers[0] > 0.0 and answers[1] > answers[0] * 1.6, "the harder the blow, the harder the answer %s" % [answers])
+
+
+func _sirrok() -> void:
+	var lost: Array[float] = []
+	for dodge: bool in [false, true]:
+		_duel(&"sirrok", &"iskrak", 6.0)
+		if dodge:
+			sim.cast(a, BattleSim.DODGE, Vector2.LEFT)
+		_go(0.6)
+		sim._hurt(a, b, b.hero.skills[1], Vector2.LEFT, 1.0)
+		lost.append(_lost(a))
+	check(is_equal_approx(lost[1], lost[0] * Passives.CRUMBLE), "Rozsypka: less after a dodge %s" % [lost])
+	_duel(&"sirrok", &"iskrak", 6.0)
+	sim.cast(a, 1, b.at - a.at)
+	_go(0.3)
+	check(a.dive > 0.0 and a.safe > 0.0, "Lotne piaski: under the ground nothing reaches him")
+	_go(0.5)
+	check(a.dive <= 0.0 and a.at.distance_to(Vector2(3, 0)) < 1.5 and b.part() < 1.0, "he comes up where he aimed, and it hurts")
+	b.at = a.at + Vector2(2.4, 0)
+	var before := b.at.distance_to(sim.pools[0].at)
+	_go(1.2)
+	check(b.at.distance_to(sim.pools[0].at) < before - 0.5, "the funnel draws in (%.1f -> %.1f)" % [before, b.at.distance_to(sim.pools[0].at)])
+
+
+func _ossandra() -> void:
+	_duel(&"ossandra", &"iskrak", 6.0)
+	sim.cast(a, 2, Vector2.UP * 5.0)
+	_go(2.0)
+	check(sim.bones.size() == 1 and _lost(b) == 0.0, "a skill that missed leaves a bone")
+	sim.cast(a, 0, Vector2.RIGHT)
+	_go(0.55)
+	var once := _lost(b)
+	check(sim.bones.is_empty() and once > 0.0, "the next hit calls it")
+	_go(1.5)
+	check(_lost(b) > once + 10.0, "and it goes through the enemy")
+	_duel(&"ossandra", &"iskrak", 5.0)
+	sim.cast(a, 2, Vector2.RIGHT * 5.0)
+	_go(2.0)
+	check(sim.bones.is_empty() and _lost(b) > 0.0, "a skill that hit leaves nothing")
+	_duel(&"ossandra", &"iskrak", 5.0)
+	sim.cast(a, 1, Vector2.RIGHT)
+	_go(0.6)
+	check(b.tied_to == a.id, "Ostatni taniec: a chain ties them")
+	b.move = Vector2.RIGHT
+	_go(1.2)
+	check(b.at.distance_to(a.at) < BattleSim.CHAIN + 0.3, "nobody goes farther than it is long")
+	sim.cast(b, BattleSim.DODGE, Vector2.RIGHT)
+	_go(0.1)
+	check(b.tied_to < 0 and _heard("untied") == 1, "a dodge breaks it")
+	_duel(&"ossandra", &"iskrak", 5.0)
+	sim.cast(a, 1, Vector2.RIGHT)
+	_go(0.6)
+	var held := _lost(b)
+	_go(3.0)
+	check(_lost(b) > held + 30.0, "else it closes at the end")
+
+
 func _unique() -> void:
 	var fine := true
 	var all: Array[StringName] = []
@@ -417,7 +511,7 @@ func _unique() -> void:
 		all.append(id)
 		for hero: StringName in Heroes.IDS:
 			fine = fine and Cards.fits(card, hero) == (hero == card.owner)
-	check(fine and all.size() == 20, "unique cards are only for their heroes %s" % [all])
+	check(fine and all.size() == 23, "unique cards are only for their heroes %s" % [all])
 	var game := {}
 	Collection.prepare(game)
 	var news := Collection.add(game, &"fulmi")

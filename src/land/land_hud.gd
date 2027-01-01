@@ -177,9 +177,13 @@ func _draw_creature(c: LandSim.Creature) -> void:
 				words = Lang.t("za daleko") if c.lit and not sim.open(c) else ""
 			elif c.card == &"glimra":
 				words = Lang.t("ładne…") if c.colours == 1 else Lang.t("jeszcze jeden kolor!") if c.colours == 2 else Lang.t("nuda") if c.colours == 0 and c.lit else ""
+			elif c.card == &"tarkana":
+				words = Lang.t("błyśnij!") if c.aiming > 0.0 and c.aiming < LandSim.BLINK else Lang.t("czekaj…") if c.aiming > 0.0 else Lang.t("ha!") if c.dazzled > 0.0 else ""
+			elif c.card == &"ossandra":
+				words = "%d / %d" % [c.row, LandSim.STEPS] if sim.dance.is_finite() else ""
 			elif c.card in [&"zgliszcz", &"kettlo"]:
 				words = "" if c.willing else "?"
-	if words in ["!", Lang.t("zamknięte"), Lang.t("zaraz wykipi!")]:
+	if words in ["!", Lang.t("zamknięte"), Lang.t("zaraz wykipi!"), Lang.t("błyśnij!")]:
 		tint = UiTheme.RED
 	if words:
 		_words(UiTheme.TITLE_FONT, at + Vector2(-160, 9 if c.progress <= 0.0 else -34), words, 30, tint, 320.0)

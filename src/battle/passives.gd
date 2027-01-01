@@ -18,12 +18,16 @@ enum Kind {
 	CRUST,    ## Basalda: her fire cools down into a small rock
 	FROZEN,   ## Rimvald: half of every blow freezes and hurts later, unless he lands a skill first
 	SPLIT,    ## Glimra: a hit with a skill leaves a crystal; her shot or ray that goes through it splits
+	CHEER,    ## Tarkana: three hits in a row and the sun bursts around her; only a skill of the enemy breaks the row
+	CRUMBLE,  ## Sirrok: falls apart into sand with a dodge, so blows right after it hurt less
+	LEFTOVERS, ## Ossandra: a skill that missed leaves a bone; the next hit calls all bones back, through the enemy
 	SHADE,    ## Umbrelle: her shadow stays where she used a skill and repeats the next one from there
 }
 
 const TITLES: Dictionary[Kind, String] = {Kind.OIL: "Dolewanie oliwy", Kind.ROCK: "Plecy z kamienia", Kind.WIND: "Drugi wiatr", Kind.SPILL: "Z górką",
 	Kind.FAR: "Dalekowidz", Kind.RISE: "Jeszcze nie popiół", Kind.POCKET: "Kieszonkowiec", Kind.PARCELS: "Paczka pod drzwi", Kind.KETTLE: "Zagotowało się!",
-	Kind.RUNNING: "Z rozpędu", Kind.SHADE: "Cień ma swoje zdanie", Kind.CRUST: "Stygnie!", Kind.FROZEN: "Zimna krew", Kind.SPLIT: "Rozszczepienie"}
+	Kind.RUNNING: "Z rozpędu", Kind.SHADE: "Cień ma swoje zdanie", Kind.CRUST: "Stygnie!", Kind.FROZEN: "Zimna krew", Kind.SPLIT: "Rozszczepienie",
+	Kind.CHEER: "Brawa!", Kind.CRUMBLE: "Rozsypka", Kind.LEFTOVERS: "Nic się nie marnuje"}
 const ABOUT: Dictionary[Kind, String] = {
 	Kind.OIL: "Zwykły atak boli o 25% mocniej kogoś, kto się pali.",
 	Kind.ROCK: "Stojąc przy skale, obrywa o jedną czwartą słabiej.",
@@ -39,6 +43,9 @@ const ABOUT: Dictionary[Kind, String] = {
 	Kind.CRUST: "Gdy jej ogień na ziemi gaśnie, zostaje po nim skała (najwyżej dwie naraz). Skała zasłania, a lawa umie ją stopić.",
 	Kind.FROZEN: "Połowa każdego ciosu zamarza w pancerzu i boli dopiero po 4 s. Jeśli wcześniej trafi umiejętnością, lód pęka, odłamki lecą we wroga, a ten ból znika.",
 	Kind.SPLIT: "Trafienie umiejętnością zostawia na arenie kryształ (najwyżej trzy). Zwykły atak albo promień, który przez niego przejdzie, dzieli się na trzy.",
+	Kind.CHEER: "Trzy trafienia z rzędu i wokół niej wybucha słońce: parzy i na chwilę oślepia. Serię przerywa tylko trafienie umiejętnością.",
+	Kind.CRUMBLE: "Przy uniku rozsypuje się w piasek i przez półtorej sekundy obrywa o 30% słabiej.",
+	Kind.LEFTOVERS: "Umiejętność, która chybiła, zostawia kość (najwyżej trzy). Następne trafienie przyciąga wszystkie z powrotem, a po drodze tną wroga.",
 }
 
 const OIL := 1.25
@@ -95,6 +102,21 @@ const GEM_NEAR := 0.85
 const SPLIT_MIDDLE := 0.7
 const SPLIT_SIDE := 0.5
 const SPLIT_FIVE := 0.35
+## Hits in a row, for how long the row waits for the next one, and the burst at its end.
+const CHEER := 3
+const CHEER_TIME := 4.5
+## What hits many times at once counts once.
+const CHEER_GAP := 0.25
+const CHEER_DAMAGE := 50.0
+const CHEER_RADIUS := 3.6
+const BLIND := 1.1
+const CRUMBLE := 0.7
+const CRUMBLE_TIME := 1.5
+const BONES := 3
+const BONE_TIME := 14.0
+const BONE_DAMAGE := 36.0
+## On the way back from the enemy to her.
+const BONE_BACK := 16.0
 
 
 static func title(kind: Kind) -> String:

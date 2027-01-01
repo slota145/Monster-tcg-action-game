@@ -1,6 +1,6 @@
 # Bohaterowie: pasywki, kombinacje i rzadkości
 
-Pasywki całej czternastki, karty unikalne, nowa trójka, druga i trzecia fala oraz Glimra są w grze. Reszta to plan. „Ustalone” = decyzja autora. „Propozycja” = szczegóły do sprawdzenia w praniu.
+Pasywki całej siedemnastki, karty unikalne, nowa trójka, druga i trzecia fala, Glimra oraz pierwsza fala „Siódemki” (Tarkana, Sirrok, Ossandra) są w grze. Reszta to plan. „Ustalone” = decyzja autora. „Propozycja” = szczegóły do sprawdzenia w praniu.
 
 ## Ustalone
 
@@ -93,6 +93,9 @@ Podział na rzadkości i nowa trójka są ustalone. Nazwy i liczby pasywek pierw
 | **Basalda** | ogień + ziemia (Lawa) | rzadka | Stygnie! (niżej) |
 | **Rimvald** | woda + powietrze (Lód) | epicka | Zimna krew (niżej) |
 | **Glimra** | światło + ziemia (Kryształ) | epicka | Rozszczepienie (niżej) |
+| **Tarkana** | ogień + światło (Słońce) | rzadka | Brawa! („Siódemka”, niżej) |
+| **Sirrok** | ziemia + powietrze (Piach) | zwykła | Rozsypka („Siódemka”, niżej) |
+| **Ossandra** | ciemność + ziemia (Kość) | rzadka | Nic się nie marnuje („Siódemka”, niżej) |
 
 Liczby i opisy pasywek: `src/battle/passives.gd`, działanie w `battle_sim.gd`, obraz w `fx/hero_effects.gd`, testy w `tests/test_passives.gd`.
 
@@ -202,7 +205,7 @@ Daleki i średni dystans, krucha, gra „w bilard”.
 Ryzyka do sprawdzenia: trzy promienie w jednego wroga z bliska nie mogą boleć trzy razy mocniej; dużo promieni nie może zasłonić ostrzeżeń na ziemi;
 AI musi umieć strzelać przez kryształ i schodzić z linii; rywal musi mieć na nią sposób (np. podejść blisko); zagadka w dolinie ma być krótka i czytelna na telefonie.
 
-## Siódemka: po jednym bohaterze na kombinację (zaakceptowana, w planie)
+## Siódemka: po jednym bohaterze na kombinację (pierwsza fala w grze, reszta w planie)
 
 Cel autora: każda kombinacja żywiołów ma bohatera. Postacie i pasywki są zaakceptowane, karty i liczby to propozycje.
 Wchodzą w trzech falach, żeby było wiadomo, która pasywka psuje balans. Imiona sprawdzone tylko szybkim szukaniem
@@ -210,7 +213,7 @@ Wchodzą w trzech falach, żeby było wiadomo, która pasywka psuje balans. Imio
 
 | Fala | Bohater | Kombinacja | Rzadkość | Pasywka |
 |---|---|---|---|---|
-| 1 | **Tarkana** | ogień + światło (Słońce) | rzadka | Brawa!: trzy trafienia z rzędu bez oberwania i wokół niej wybucha słońce, które rani i oślepia |
+| 1 | **Tarkana** | ogień + światło (Słońce) | rzadka | Brawa!: trzy trafienia z rzędu (serię przerywa dopiero oberwanie umiejętnością; zwykłe ciosy przerywały ją za często) i wokół niej wybucha słońce, które rani i oślepia |
 | 1 | **Sirrok** | ziemia + powietrze (Piach) | zwykła | Rozsypka: po uniku przez 1,5 s obrywa o 30% słabiej |
 | 1 | **Ossandra** | ziemia + ciemność (Kość) | rzadka | Nic się nie marnuje: chybiona umiejętność zostawia kość; następne trafienie ściąga wszystkie kości do niej, przez wroga |
 | 2 | **Benthra** | woda + ciemność (Głębina) | zwykła | Ostatnia aria: wróg poniżej 40% życia obrywa o 20% mocniej |
@@ -221,6 +224,9 @@ Wchodzą w trzech falach, żeby było wiadomo, która pasywka psuje balans. Imio
 Charaktery: Tarkana to głośna, radosna mistrzyni areny. Sirrok to olbrzymi, leniwy i majestatyczny wąż z piaskowca (bez rasy). Ossandra to elegancka tancerka
 w zbroi z kości kolosów. Benthra to syrena z dna i diwa operowa. Aurelin to spokojny malarz nieba, perfekcjonista. Morvane to cichy, skrzydlaty potwór z ptasią czaszką.
 Mirello to próżny aktor z płynnego lustra.
+
+W dolinie (pierwsza fala): Tarkana chce sparingu: błyśnij jej latarnią w oczy tuż przed ciosem, trzy razy z rzędu. Sirrok sunie pod piaskiem z miejsca na miejsce:
+biegnij za śladem i świeć, kiedy się wygrzewa. Ossandra prosi do tańca: siedem kroków po zapalających się kręgach.
 
 Karty unikalne pierwszej fali (obrazki: `docs/FALA4_PROMPTY.md`):
 

@@ -31,7 +31,7 @@ func _ready() -> void:
 	if args[2].begins_with("land"):
 		_trip(args[2])
 	if args[2] == "cards":
-		for id: StringName in [&"velmo", &"fulmi", &"kettlo", &"zgliszcz", &"switka", &"perlosz", &"rootusk", &"umbrelle", &"basalda", &"rimvald", &"glimra", &"krag_ognia", &"mlot_dzwonnika", &"echo", &"lyk_z_targu"]:
+		for id: StringName in [&"velmo", &"fulmi", &"kettlo", &"zgliszcz", &"switka", &"perlosz", &"rootusk", &"umbrelle", &"basalda", &"rimvald", &"glimra", &"tarkana", &"sirrok", &"ossandra", &"krag_ognia", &"mlot_dzwonnika", &"echo", &"lyk_z_targu"]:
 			Collection.add(Session.game, id)
 		Collection.set_hero(Session.game, 0, &"zgliszcz")
 		Collection.set_hero(Session.game, 1, &"kettlo")
@@ -346,6 +346,19 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 			foe.at = me.at + Vector2(8.6, -1.0)
 		elif s.trick == Skill.Trick.MASTERPIECE:
 			times = [end - 0.12, end + 0.3, end + 1.3, end + BattleSim.RAYS_END + 0.06]
+	if s.trick == Skill.Trick.DARE:  # he takes the challenge; her answer is the third hit in a row
+		me.streak = 2
+		me.streak_left = 9.0
+		times = [0.24, 0.5, 0.64, 0.95]
+	if s.trick == Skill.Trick.DANCE:  # bones of skills that missed come back through him
+		for spot: Vector2 in [Vector2(-0.5, 5.2), Vector2(4.8, 5.0), Vector2(3.0, -0.6)]:
+			var bone := BattleSim.Bone.new()
+			bone.id = 9000 + sim.bones.size()
+			bone.by = me.id
+			bone.at = spot
+			bone.left = 9.0
+			sim.bones.append(bone)
+		times = [s.windup + 0.12, s.windup + 0.4, s.windup + 1.1, s.windup + s.lasts + 0.35]
 	if s.trick == Skill.Trick.EXPRESS:
 		times = [0.05, end + 0.04, end + 0.15, end + 0.35]
 	if s.trick in [Skill.Trick.BILL, Skill.Trick.FISTS]:
@@ -365,7 +378,7 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 		while now < times[i]:
 			now += BattleSim.STEP
 			get_viewport().disable_3d = times[i] - now > 1.5 * BattleSim.STEP
-			if s.trick == Skill.Trick.ANSWER and sim.ready(foe, 0):
+			if s.trick in [Skill.Trick.ANSWER, Skill.Trick.DARE] and sim.ready(foe, 0):
 				sim.cast(foe, 0, me.at - foe.at)
 			if s.trick == Skill.Trick.ZERO and absf(now - 0.8) < BattleSim.STEP * 0.5:
 				for off: float in [-1.6, 1.4]:
@@ -430,6 +443,14 @@ func _land(land: Node, shot: String) -> void:
 			sim.at = sim.prisms[0].at + (sim.prisms[0].at - c.at).normalized() * 2.6
 			sim.aim = sim.prisms[0].at - sim.at
 			sim.beam = sim.aim.normalized()
+		elif id == &"tarkana":
+			sim.at = c.at + Vector2(-2.4, 1.6)
+			c.aiming = 0.9
+			c.row = 1
+		elif id == &"ossandra":
+			sim.light(false)
+			sim.at = c.at + Vector2(-2.6, 1.6)
+			c.row = 3
 		elif id == &"rimvald":
 			sim.at = sim.floes[8].at
 			sim.floes[3].broken = 5.0

@@ -36,6 +36,8 @@ var _offsets: Array[Transform3D] = []
 var _crystal: ShaderMaterial
 var _looks: Array[StandardMaterial3D] = []
 var _colors: Array[Color] = []
+## Trick.DARE: how wide the arms are open.
+var _open := 0.0
 var _walk := 0.0
 var _pace := 0.0
 ## Time of the flames.
@@ -160,11 +162,13 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 			_parts[part].rotation.y = sin(turn) * 0.38 * _pace
 			_parts[part].rotation.x = maxf(0.0, cos(turn)) * side * 0.35 * _pace
 		elif part.begins_with("leg"):
-			_parts[part].rotation.z = step * side * (0.8 if "front" not in part else -0.8)
+			_parts[part].rotation.z = step * side * (0.35 if _parts.has("gown_f") else 1.0) * (0.8 if "front" not in part else -0.8)
 		elif part.begins_with("arm"):
 			var strike := sin(_swing * PI)
 			_parts[part].rotation.z = -step * side * 0.6 + strike * 2.0 + _lean.length() * 2.2  # a blow throws them up
 			_parts[part].rotation.y = strike * side * -0.5
+			_open = lerpf(_open, 1.0 if fighter.dare > 0.0 else 0.0, 1.0 - exp(-14.0 * delta))
+			_parts[part].rotation.x = -side * 1.25 * _open  # arms wide open: hit me
 		elif part.begins_with("shin"):  # a knee bends when its leg swings forward
 			_parts[part].rotation.z = -maxf(0.0, cos(_walk) * side) * _pace * 1.1
 		elif part.begins_with("fore"):
@@ -194,6 +198,30 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 		elif part == "umbrella":  # swings down in front with an attack
 			_parts[part].rotation.z = -1.3 * sin(_swing * PI) + 0.14 * _pace + sin(_fire * 1.7) * 0.03
 			_parts[part].rotation.x = sin(_fire * 1.1) * 0.03
+		elif part == "halo":  # a ring of light behind the shoulders
+			_parts[part].rotation.x += delta * (0.5 + 2.5 * fighter.streak)
+			_parts[part].scale = Vector3.ONE * (1.0 + sin(_fire * 2.6) * 0.03 + 0.1 * fighter.streak + 0.25 * _open)
+		elif part.begins_with("gown"):  # a long dress: each side sways out on its own, the back flies when she runs
+			var which := part.trim_prefix("gown_")
+			var sway := sin(_walk * 1.2 + i * 1.7) * (0.03 + 0.07 * _pace)
+			_parts[part].rotation.z = {"f": 0.10 * _pace + absf(step) * 0.22 + sway * 0.5, "b": -0.30 * _pace - absf(sway)}.get(which, -0.16 * _pace)
+			_parts[part].rotation.x = {"l": -0.05 - sway, "r": 0.05 - sway}.get(which, sway * 0.6)
+		elif part.begins_with("coil"):  # a serpent: rolled up when it stands, a running wave when it goes
+			var at := part.trim_prefix("coil_").to_int()
+			var rolled := -1.35 if at == 0 else 0.62
+			var wave := sin(_walk * 1.1 - at * 0.85) * (0.34 + at * 0.045)
+			_parts[part].rotation.y = lerpf(rolled + sin(_fire * 1.1 - at * 0.5) * 0.03, wave, clampf(_pace * 1.6, 0.0, 1.0))
+		elif part.begins_with("neck"):  # draws back and strikes
+			var at := part.trim_prefix("neck_").to_int()
+			var bite := sin(_swing * PI)
+			_parts[part].rotation.z = [0.25, -0.55, -0.75, 0.2][mini(at, 3)] * bite + sin(_fire * 1.5 - at * 0.8) * 0.035 - _lean.length() * 0.3 - 0.08 * _pace
+			_parts[part].rotation.y = sin(_fire * 1.1 - at * 0.7) * 0.05
+			_parts[part].rotation.x = 0.0
+			if _down > 0.0 and _last_way:  # the last blow throws the neck over, the coils stay
+				var over := Vector3.UP.cross(_last_way.rotated(Vector3.UP, -rotation.y)).normalized()
+				_parts[part].basis = Basis(over, 0.5 * (1.0 - (1.0 - _down) * (1.0 - _down))) * _parts[part].basis
+		elif part == "hood":  # opens before a bite
+			_parts[part].scale = Vector3(1.0, 1.0 + 0.10 * sin(_swing * PI), 1.0 + 0.03 * sin(_fire * 1.8) + 0.28 * sin(_swing * PI))
 		elif part == "shards":  # Passives.FROZEN: the more pain waits in the ice, the bigger they are
 			var size := 0.72 + 0.75 * clampf(fighter.frozen / 200.0, 0.0, 1.3)
 			_parts[part].scale = _parts[part].scale.lerp(Vector3.ONE * size, 1.0 - exp(-9.0 * delta))
@@ -211,6 +239,9 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 	_parts["body"].position.y = _parts["body"].get_meta("rest") + absf(cos(_walk)) * 0.10 * _pace + sin(_walk * 0.5) * 0.03
 	var stunned := fighter.stun > 0.0
 	_tilt.rotation.z = -_pace * 0.16 - sin(_swing * PI) * (0.25 if _lunge > 0.0 else -0.12)
+	if _parts.has("coil_0"):  # a serpent stays on the ground, only its neck leans
+		_tilt.rotation.z = 0.0
+		_parts["body"].position.y = _parts["body"].get_meta("rest")
 	_tilt.position.x = sin(_swing * PI) * _lunge
 	_feel(delta, fighter.alive())
 	_tilt.rotation.x = sin(_walk * 3.0) * 0.12 if stunned else 0.0
@@ -315,6 +346,9 @@ func _feel(delta: float, alive: bool) -> void:
 		var part := 1.0 - (1.0 - _down) * (1.0 - _down)  # quick at first: the blow goes on into the fall
 		lean = _lean.lerp(to * 1.5, part)
 		away = _pushed.lerp(to * 0.7 + Vector3.UP * 0.4, part)  # lies on the ground, not in it
+	if _parts.has("coil_0"):
+		lean = _lean * 0.35
+		away = _pushed.lerp(_last_way * 0.6, 1.0 - (1.0 - _down) * (1.0 - _down))
 	var turn := Basis(Vector3.UP, -rotation.y)  # from the world to the hero
 	lean = turn * lean
 	_place = turn * away + Vector3.UP * _hop

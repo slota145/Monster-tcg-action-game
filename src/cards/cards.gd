@@ -239,6 +239,12 @@ static func _skills() -> void:
 	_only_for(&"glimra", &"blyskotka", e.EARTH)
 	_ultimate(&"arcydzielo", e.LIGHT, r.EPIC, "Arcydzieło", "Z nieba spada olbrzymi kryształ. Światło biegnie z niego do wroga i przez każdy Twój kryształ, tnie arenę, a na koniec wszystko pęka naraz.", {"kind": k.BLAST, "trick": t.MASTERPIECE, "damage": 170.0, "extra": 260.0, "windup": 0.35, "reach": 8.5, "radius": 2.9, "delay": 0.75, "knock": 4.0})
 	_only_for(&"glimra", &"arcydzielo", e.EARTH)
+	_skill(&"pokaz_co_potrafisz", e.FIRE, r.RARE, "Pokaż, co potrafisz!", "Rozkładasz ręce i czekasz na cios. Zaboli słabiej i nie przerwie serii, a Ty oddasz pięścią ze słońca: im mocniej oberwiesz, tym mocniej. Jeśli nikt nie uderzy, pięść jest słaba.", {"kind": k.SHIELD, "trick": t.DARE, "damage": 84.0, "extra": 170.0, "cooldown": 6.5, "windup": 0.05, "lasts": 1.2, "reach": 7.5, "radius": 0.9, "speed": 20.0, "knock": 9.0})
+	_only_for(&"tarkana", &"pokaz_co_potrafisz", e.LIGHT)
+	_skill(&"lotne_piaski", e.EARTH, r.COMMON, "Lotne piaski", "Nurkujesz w ziemię i wynurzasz się tam, gdzie celujesz. Zostaje lej, który wciąga. Uwaga: ślad na piasku zdradza drogę.", {"kind": k.BLINK, "trick": t.QUICKSAND, "damage": 105.0, "cooldown": 7.0, "windup": 0.08, "reach": 7.5, "radius": 2.1, "pull": 3.3, "pool": 2.8, "pool_radius": 2.9, "pool_damage": 20.0})
+	_only_for(&"sirrok", &"lotne_piaski", e.AIR)
+	_skill(&"ostatni_taniec", e.DARK, r.RARE, "Ostatni taniec", "Łańcuch kręgów wiąże Cię z wrogiem. Żadne nie odejdzie dalej, niż on pozwala, a na koniec się zaciska. Wróg zerwie go tylko unikiem.", {"kind": k.SHOT, "trick": t.DANCE, "damage": 80.0, "extra": 75.0, "cooldown": 7.0, "windup": 0.12, "reach": 7.5, "speed": 18.0, "radius": 0.5, "lasts": 2.8})
+	_only_for(&"ossandra", &"ostatni_taniec", e.EARTH)
 	# weapons
 	_add(&"widly_mgiel", Type.WEAPON, r.RARE, [e.NONE], "Widły mgieł", "Strzelcy wypuszczają dwa słabsze pociski naraz. Walczący z bliska sięgają dalej.").weapon = {"twin": true}
 	_add(&"mlot_dzwonnika", Type.WEAPON, r.RARE, [e.NONE], "Młot dzwonnika", "Atak podstawowy jest wolniejszy, ale mocny i odpycha.").weapon = {"damage": 1.48, "cooldown": 1.5, "knock": 5.0}

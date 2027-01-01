@@ -36,6 +36,8 @@ Pilnuje tego `tests/test_skills.gd`.
   Ani dzień, ani noc to krąg z dwóch połówek: dzień, noc, dzień.
   Dokładka topi skały, a każda stopiona też wybucha lawą. Cienki lód odbiera wrogowi hamulce. Zero absolutne zawiesza pociski w powietrzu i odsyła je.
   Błyskotka zostaje na arenie i dzieli strzał na pięć. Arcydzieło puszcza światło przez wszystkie kryształy, a potem wszystko pęka naraz.
+  Pokaż, co potrafisz! to czekanie na cios z otwartymi ramionami: im mocniejszy, tym mocniejsza odpowiedź. Lotne piaski to nurkowanie pod ziemią i lej, który wciąga.
+  Ostatni taniec wiąże dwoje łańcuchem; zerwie go tylko unik wroga.
 
 ## Zasady wspólne
 

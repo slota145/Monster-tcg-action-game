@@ -360,6 +360,7 @@ func _strangers() -> void:
 	_cauldron()
 	_ice()
 	_prisms()
+	_sand_spar_dance()
 	for id: StringName in Strangers.IDS:
 		var got := 0
 		for i: int in 30:
@@ -372,7 +373,7 @@ func _strangers() -> void:
 			got += int(sim.creatures[0].mood == LandSim.Mood.SCANNED)
 		check(got >= 15, "%s: a new player catches %d%%" % [id, got * 100 / 30])
 	# how long it takes to meet them
-	var first := {&"velmo": 0.0, &"fulmi": 0.0, &"kettlo": 0.0, &"umbrelle": 0.0, &"basalda": 0.0, &"rimvald": 0.0, &"glimra": 0.0}
+	var first := {&"velmo": 0.0, &"fulmi": 0.0, &"kettlo": 0.0, &"umbrelle": 0.0, &"basalda": 0.0, &"rimvald": 0.0, &"glimra": 0.0, &"tarkana": 0.0, &"sirrok": 0.0, &"ossandra": 0.0}
 	var count := 30
 	for i: int in count:
 		seed(i + 1)
@@ -466,6 +467,30 @@ func _prisms() -> void:
 		sim.aim = sim.prisms[0].at - sim.at
 		sim.light(true)
 		check(_go(sim, 6.0) != short and (c.progress == 0.0) == short, "glimra: %s" % ("one colour is not enough" if short else "light through all three wins her"))
+
+
+func _sand_spar_dance() -> void:
+	var sim := _alone(&"sirrok")
+	var c := sim.creatures[0]
+	_place(sim, Vector2(-4, 0))
+	sim.light(true)
+	var home := c.at
+	check(not _go(sim, LandSim.BASKS + 4.0) and c.at.distance_to(home) > 4.0 and _heard(sim, "burrow") and _heard(sim, "surface"), "sirrok: goes elsewhere under the sand before he is won")
+	check(c.progress > 0.4, "and does not forget the light he had (%.2f)" % c.progress)
+	sim = _alone(&"tarkana")
+	c = sim.creatures[0]
+	_place(sim, Vector2(-2.8, 0))
+	sim.light(true)
+	check(not _go(sim, 6.0) and _heard(sim, "punched") and c.row == 0, "tarkana: light all the time does nothing")
+	sim = _alone(&"tarkana")
+	c = sim.creatures[0]
+	_place(sim, Vector2(-2.8, 0))
+	check(_go(sim, 15.0, func() -> void: sim.light(c.aiming > 0.0 and c.aiming < 0.5)), "tarkana: three flashes at the last moment win her")
+	sim = _alone(&"ossandra")
+	c = sim.creatures[0]
+	_place(sim, Vector2(-3, 0))
+	check(not _go(sim, 6.0) and _heard(sim, "step_missed"), "ossandra: who stands loses the step")
+	check(_go(sim, 20.0, func() -> void: sim.move = sim.dance - sim.at if sim.dance.is_finite() else Vector2.ZERO), "ossandra: seven steps win her")
 
 
 ## Kettlo against a whole team in the hands of a person: a hard fight, not a hopeless one.

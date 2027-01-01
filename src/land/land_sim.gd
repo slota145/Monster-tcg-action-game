@@ -40,6 +40,7 @@ const NEEDS: Dictionary[StringName, float] = {
 	&"iskrak": 5.0, &"szkwalia": 5.6, &"glazomir": 6.5, &"perlosz": 5.5, &"switka": 5.0, &"zgliszcz": 3.0,
 	&"velmo": 5.5, &"fulmi": 3.5, &"kettlo": 4.0, &"rootusk": 5.0, &"umbrelle": 4.5,
 	&"basalda": 6.0, &"rimvald": 5.0, &"glimra": 3.5,
+	&"sirrok": 4.8, &"tarkana": 3.0, &"ossandra": 3.0,
 }
 const HINTS: Dictionary[StringName, String] = {
 	&"iskrak": "Lubi się bawić w berka: goni tego, kto ucieka. Odejdź od niego, a potem stań i zaświeć.",
@@ -55,6 +56,9 @@ const HINTS: Dictionary[StringName, String] = {
 	&"basalda": "Ogień jej przygasa. Podgrzej kocioł światłem i utrzymaj żar na zielonym polu. Za dużo i lawa wykipi!",
 	&"rimvald": "Lód trzyma tylko chwilę, a światło go topi. Wejdź za nim na staw, idź cicho, świeć krótko i zmieniaj krę.",
 	&"glimra": "Zwykłe światło ją nudzi. Podejdź do kryształu, a obróci się do następnego celu. Poprowadź promień przez wszystkie trzy aż do niej.",
+	&"sirrok": "Gdy znudzi mu się jedno miejsce, sunie pod piaskiem w inne. Biegnij za śladem i świeć, kiedy się wygrzewa.",
+	&"tarkana": "Chce się sprawdzić! Zgaś latarnię, podejdź i błyśnij jej w oczy tuż przed ciosem. Trzy razy z rzędu.",
+	&"ossandra": "Zaprasza do tańca. Stawaj na fioletowych kręgach, zanim zgasną. Siedem kroków i karta jest Twoja.",
 	&"kettlo": "Legenda doliny. Ma dużo zdrowia, więc walczy z nim cała drużyna, bohater po bohaterze.",
 }
 const WISP_NEEDS := 2.6
@@ -96,6 +100,19 @@ const PRISMS_FAR := 3.5
 const TOUCH := 1.9
 const PRISM_TURN := 1.9
 const POINTS := 0.05
+## Sirrok: how long he lies in one place, how fast and far he goes under the sand.
+const BASKS := 3.4
+const BURROWS := 5.3
+const BURROWS_FAR := 9.5
+## Tarkana: blows to answer in a row, how long before a blow the light has to come on, and how near she wants to be.
+const SPARS := 3
+const BLINK := 0.8
+const SPAR_NEAR := 3.2
+## Ossandra: steps to make, seconds for each, how far from her they are and how near is on it.
+const STEPS := 7
+const BEAT := 2.0
+const DANCE_FAR := 3.1
+const ON_STEP := 1.25
 const PARCELS := 3
 const DELIVERY := 40.0
 
@@ -139,6 +156,8 @@ class Creature:
 	var warming := 0.0
 	## Glimra: through how many crystals the light that reaches her has gone.
 	var colours := 0
+	## Tarkana: blows answered in a row. Ossandra: steps made.
+	var row := 0
 
 	func here() -> bool:
 		return mood != Mood.SCANNED and mood != Mood.GONE
@@ -200,6 +219,11 @@ var energy := ENERGY
 var spent := false
 ## Seconds since the lantern last shone.
 var rested := 0.0
+## And for how long it has been shining now.
+var shining := 0.0
+## Ossandra: where the next step is (INF = none), and how long it waits.
+var dance := Vector2.INF
+var beat := 0.0
 var baits_left := BAITS
 var noise := 0.0
 var push := Vector2.ZERO
@@ -227,11 +251,13 @@ func _init(heroes: Array[StringName], wisps: Array[StringName], random_seed := 0
 	_dice.seed = random_seed if random_seed else randi()
 	_build()
 	for id: StringName in heroes:
-		_creature(id, PLACES[id] if PLACES.has(id) else Vector2(POND.x, POND.y) if id == &"rimvald" else _clearing() if id == &"glimra" else _free_spot(15.0))
+		_creature(id, PLACES[id] if PLACES.has(id) else Vector2(POND.x, POND.y) if id == &"rimvald" else _clearing() if id in [&"glimra", &"ossandra", &"tarkana"] else _free_spot(15.0))
 		if id == &"fulmi":
 			_lose_parcels()
 		elif id == &"rimvald":
 			_freeze_pond()
+		elif id == &"sirrok":
+			creatures[-1].left = BASKS
 		elif id == &"glimra":
 			_set_prisms(creatures[-1])
 	for id: StringName in wisps:
@@ -362,6 +388,113 @@ func _glimra(c: Creature) -> void:
 	c.facing = Vector2.from_angle(rotate_toward(c.facing.angle(), look.angle(), 5.0 * STEP))
 
 
+## Too lazy to run away: lies for a while, then goes under the sand to another warm place. A trace shows the way.
+func _sirrok(c: Creature) -> void:
+	if c.running:
+		c.pace = BURROWS
+		if c.at.distance_to(c.goal) < 0.4 or c.left <= 0.0:
+			c.running = false
+			c.goal = c.at
+			c.left = BASKS
+			_tell("surface", {"at": c.at})
+			if at.distance_to(c.at) < 1.6:
+				push = (at - c.at if at != c.at else Vector2.RIGHT).normalized() * 12.0
+		return
+	c.pace = 0.0
+	c.goal = c.at
+	if at.distance_to(c.at) > REACH + 1.0:  # nobody there: why hurry
+		c.left = maxf(c.left, BASKS * 0.6)
+	elif c.left <= 0.0:
+		var way := (c.at - at).normalized().rotated(_dice.randf_range(-1.1, 1.1))
+		for i: int in 12:
+			var to := c.at + way * BURROWS_FAR
+			if absf(to.x) < HALF.x - 1.5 and absf(to.y) < HALF.y - 1.5 and to.distance_to(Vector2(POND.x, POND.y)) > POND.z + 1.0 and keep_in(to, 0.8, false).distance_to(to) < 0.1:
+				break
+			way = way.rotated(0.53)
+		c.goal = keep_in((c.at + way * BURROWS_FAR).clamp(-HALF + Vector2.ONE, HALF - Vector2.ONE), 0.8, false)
+		c.running = true
+		c.left = 3.5
+		_tell("burrow", {"at": c.at, "to": c.goal})
+
+
+## An honest sparring: she says when she will strike; a flash in her eyes at the last moment beats her.
+func _tarkana(c: Creature) -> void:
+	var to := at - c.at
+	var far := to.length()
+	c.goal = c.at
+	c.dazzled = maxf(0.0, c.dazzled - STEP)
+	c.facing = Vector2.from_angle(rotate_toward(c.facing.angle(), to.angle(), 7.0 * STEP))
+	if c.aiming > 0.0:
+		c.pace = 0.0
+		c.aiming -= STEP
+		if far > SPAR_NEAR + 3.0:  # who steps back does not lose, only waits
+			c.aiming = 0.0
+			c.left = 1.0
+		elif c.aiming <= 0.0:
+			_spar(c, c.lit and shining <= BLINK)
+		return
+	if far > 9.0 or c.dazzled > 0.0:
+		return
+	if far > SPAR_NEAR:
+		c.goal = at - to.normalized() * (SPAR_NEAR - 0.3)
+		c.pace = 3.4
+	elif c.left <= 0.0:
+		c.aiming = _dice.randf_range(1.15, 1.9)
+		_tell("swings", {"at": c.at})
+
+
+func _spar(c: Creature, flashed: bool) -> void:
+	c.left = 1.3
+	if flashed:
+		c.row += 1
+		c.dazzled = 0.9
+		_tell("parried", {"at": c.at, "count": c.row})
+	else:
+		push = (at - c.at).normalized() * 17.0
+		_tell("punched", {"at": at, "early": light_on, "had": c.row})
+		c.row = 0
+	c.progress = float(c.row) / SPARS
+	if c.row >= SPARS:
+		_won(c)
+
+
+## She leads: one step after another lights up around her.
+func _ossandra(c: Creature) -> void:
+	c.pace = 0.0
+	c.goal = c.at
+	var far := at.distance_to(c.at)
+	c.turn += STEP * (2.2 if dance.is_finite() else 0.5)
+	c.facing = Vector2.from_angle(c.turn)
+	if far > 9.0:
+		dance = Vector2.INF
+		return
+	if not dance.is_finite():
+		if c.left <= 0.0 and far < 7.0:
+			_next_step(c)
+		return
+	beat -= STEP
+	if at.distance_to(dance) < ON_STEP:
+		c.row += 1
+		c.progress = float(c.row) / STEPS
+		_tell("step_made", {"at": dance, "count": c.row})
+		if c.row >= STEPS:
+			_won(c)
+		else:
+			_next_step(c)
+	elif beat <= 0.0:
+		_tell("step_missed", {"at": dance})
+		c.row = maxi(0, c.row - 1)
+		c.progress = float(c.row) / STEPS
+		dance = Vector2.INF
+		c.left = 0.9
+
+
+func _next_step(c: Creature) -> void:
+	var from := (at - c.at).angle()
+	dance = c.at + Vector2.from_angle(from + _dice.randf_range(0.9, 1.7) * (1.0 if _dice.randf() < 0.65 else -1.0)) * DANCE_FAR
+	beat = BEAT
+
+
 ## Nineteen floes: one in the middle and two rings.
 func _freeze_pond() -> void:
 	var middle := Vector2(POND.x, POND.y)
@@ -489,6 +622,7 @@ func _step_keeper() -> void:
 	beam = Vector2.from_angle(rotate_toward(beam.angle(), wanted.angle(), TURN * STEP))
 	if light_on:
 		rested = 0.0
+		shining += STEP
 		energy = maxf(0.0, energy - STEP)
 		if energy <= 0.0:
 			light_on = false
@@ -496,6 +630,7 @@ func _step_keeper() -> void:
 			_tell("dark", {})
 	else:
 		rested += STEP
+		shining = 0.0
 		if rested > REST:
 			energy = minf(ENERGY, energy + (WAKE + GROWTH * (rested - REST)) * STEP)
 		if energy >= ENERGY * RELIGHT:
@@ -578,6 +713,8 @@ func open(c: Creature) -> bool:
 		return shines_on(c.shade)
 	if c.card == &"glimra":
 		return c.colours >= PRISMS
+	if c.card in [&"tarkana", &"ossandra"]:  # light alone is not what they came for
+		return false
 	if c.card == &"rimvald":
 		return at.distance_to(c.at) < ICE_NEAR
 	return not c.running and c.mood != Mood.HIDE and c.mood != Mood.AWAKE
@@ -596,7 +733,7 @@ func keep_in(spot: Vector2, body: float, bodies: bool) -> Vector2:
 				spot = prism.at + off.normalized() * (0.6 + body)
 		for c: Creature in creatures:
 			var off := spot - c.at
-			if c.here() and not c.wisp and off.length() < body + 0.7 and off.length() > 0.01:
+			if c.here() and not c.wisp and not (c.card == &"sirrok" and c.running) and off.length() < body + 0.7 and off.length() > 0.01:
 				spot = c.at + off.normalized() * (body + 0.7)
 	return spot.clamp(-HALF, HALF)
 
@@ -630,6 +767,9 @@ func _step_creature(c: Creature) -> void:
 			&"basalda": _basalda(c)
 			&"rimvald": _rimvald(c)
 			&"glimra": _glimra(c)
+			&"sirrok": _sirrok(c)
+			&"tarkana": _tarkana(c)
+			&"ossandra": _ossandra(c)
 	var to := c.goal - c.at
 	if to.length() > 0.1 and c.pace > 0.0:
 		var flies := c.wisp or c.card == &"switka"
@@ -641,15 +781,20 @@ func _step_creature(c: Creature) -> void:
 	if (cooks(c) if c.card == &"basalda" else c.colours > 0 if c.card == &"glimra" else c.lit) and open(c) and c.mood != Mood.FLEE:
 		c.progress += STEP / (WISP_NEEDS if c.wisp else NEEDS[c.card])
 		if c.progress >= 1.0:
-			c.progress = 1.0
-			c.mood = Mood.SCANNED
-			if c.card == &"rimvald":  # the pond thaws without him
-				floes.clear()
-			elif c.card == &"glimra":  # she takes them along
-				prisms.clear()
-			_tell("scanned", {"who": c.id, "card": c.card, "at": c.at})
-	elif c.card != &"perlosz":
+			_won(c)
+	elif c.card not in [&"perlosz", &"sirrok", &"tarkana", &"ossandra"]:
 		c.progress = maxf(0.0, c.progress - 0.05 * STEP)
+
+
+func _won(c: Creature) -> void:
+	c.progress = 1.0
+	c.mood = Mood.SCANNED
+	dance = Vector2.INF
+	if c.card == &"rimvald":  # the pond thaws without him
+		floes.clear()
+	elif c.card == &"glimra":  # she takes them along
+		prisms.clear()
+	_tell("scanned", {"who": c.id, "card": c.card, "at": c.at})
 
 
 ## Loudness that reaches it: 0 = nothing, 1 = right beside it.

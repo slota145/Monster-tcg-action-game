@@ -119,6 +119,26 @@ func step() -> bool:
 		&"glimra":
 			_lead_light()
 			return true
+		&"sirrok":  # after the trace, a little late
+			stop = 4.0
+			shine = far < 7.0 and not _target.running
+		&"tarkana":
+			stop = 3.0
+			shine = _target.aiming > 0.0 and _target.aiming < _wait
+			if _target.aiming <= 0.0:  # the word "flash!" is seen late, and not always equally
+				_wait = LandSim.BLINK - _dice.randf_range(0.25, 0.95)
+		&"ossandra":
+			if _sim.dance.is_finite():
+				_wait -= LandSim.STEP
+				if _wait <= 0.0:
+					_walk(_sim.dance - _sim.at)
+				else:
+					_sim.move = Vector2.ZERO
+				if _sim.dance.distance_to(_sim.at) < LandSim.ON_STEP + 0.1:
+					_wait = _dice.randf_range(0.25, 0.8)
+				return true
+			stop = 4.5
+			shine = false
 		&"kettlo":
 			stop = 3.5
 			if _target.asked and not _target.willing:

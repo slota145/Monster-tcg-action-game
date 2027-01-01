@@ -1676,3 +1676,114 @@ msgstr "Plain light bores her. Walk up to a crystal and it turns to the next tar
 
 msgid "„Ktoś obłupał kolosa z najładniejszych kryształów! Glimra, a któż by inny. Zwykłym światłem jej nie skusisz, tylko kolorowym.”"
 msgstr "“Somebody has chipped the prettiest crystals off the colossus! Glimra, who else. Plain light won't tempt her, only the colourful kind.”"
+
+msgid "Pokaż, co potrafisz!"
+msgstr "Show me what you've got!"
+
+msgid "Rozkładasz ręce i czekasz na cios. Zaboli słabiej i nie przerwie serii, a Ty oddasz pięścią ze słońca: im mocniej oberwiesz, tym mocniej. Jeśli nikt nie uderzy, pięść jest słaba."
+msgstr "You spread your arms and wait for a blow. It hurts less and does not break your streak, and you answer with a fist of sunlight: the harder the blow, the harder the answer. If nobody strikes, the fist is weak."
+
+msgid "Lotne piaski"
+msgstr "Quicksand"
+
+msgid "Nurkujesz w ziemię i wynurzasz się tam, gdzie celujesz. Zostaje lej, który wciąga. Uwaga: ślad na piasku zdradza drogę."
+msgstr "You dive into the ground and come up where you aim. You leave a funnel that pulls enemies in. Careful: the trail in the sand gives you away."
+
+msgid "Ostatni taniec"
+msgstr "Last Dance"
+
+msgid "Łańcuch kręgów wiąże Cię z wrogiem. Żadne nie odejdzie dalej, niż on pozwala, a na koniec się zaciska. Wróg zerwie go tylko unikiem."
+msgstr "A chain of bones binds you to the enemy. Neither can go farther than it allows, and at the end it snaps tight. Only a dodge breaks it."
+
+msgid "Nic się nie marnuje"
+msgstr "Waste Not"
+
+msgid "Mistrzyni areny ze słońcem w pięściach. Śmieje się najgłośniej wtedy, gdy oberwie."
+msgstr "Champion of the arena with the sun in her fists. She laughs loudest when she gets hit."
+
+msgid "Złota pięść"
+msgstr "Golden Fist"
+
+msgid "Ciężki sierpowy"
+msgstr "A heavy hook"
+
+msgid "Kobra z piaskowca, starsza od pustyni. Nigdzie się nie spieszy, bo i tak wszystko w końcu do niej spływa."
+msgstr "A sandstone cobra, older than the desert. He never hurries, because everything flows down to him in the end."
+
+msgid "Ukąszenie"
+msgstr "Bite"
+
+msgid "Długi, wąski cios kłami"
+msgstr "A long, narrow strike with the fangs"
+
+msgid "Prowadzi bal, z którego nikt nie wraca sam. Ubiera się w to, co zostało po gościach."
+msgstr "She hosts a ball that nobody leaves alone. She wears whatever her guests left behind."
+
+msgid "Żebro"
+msgstr "Rib"
+
+msgid "Ostra kość z wachlarza"
+msgstr "A sharp bone from her fan"
+
+msgid "Brawa!"
+msgstr "Encore!"
+
+msgid "Rozsypka"
+msgstr "Crumble"
+
+msgid "Trzy trafienia z rzędu i wokół niej wybucha słońce: parzy i na chwilę oślepia. Serię przerywa tylko trafienie umiejętnością."
+msgstr "Three hits in a row and the sun bursts around her: it burns and blinds for a moment. Only a hit from a skill breaks the streak."
+
+msgid "Przy uniku rozsypuje się w piasek i przez półtorej sekundy obrywa o 30% słabiej."
+msgstr "Crumbles into sand when dodging and takes 30% less damage for a second and a half."
+
+msgid "Umiejętność, która chybiła, zostawia kość (najwyżej trzy). Następne trafienie przyciąga wszystkie z powrotem, a po drodze tną wroga."
+msgstr "A skill that misses leaves a bone (three at most). The next hit calls them all back, and they cut the enemy on the way."
+
+msgid "Ktoś śmieje się na całą dolinę i woła: kto następny?"
+msgstr "Somebody laughs across the whole valley and shouts: who's next?"
+
+msgid "Piasek szeleści, choć nie ma wiatru…"
+msgstr "The sand rustles, though there is no wind…"
+
+msgid "Słychać walca i cichy stukot kości…"
+msgstr "You can hear a waltz and the soft clatter of bones…"
+
+msgid "Prosto w oczy! %d z %d."
+msgstr "Right in the eyes! %d of %d."
+
+msgid "Za wcześnie! Zgaś latarnię i błyśnij tuż przed ciosem."
+msgstr "Too early! Put out the lantern and flash it just before the blow."
+
+msgid "Auć! Błyśnij latarnią tuż przed ciosem."
+msgstr "Ouch! Flash the lantern just before the blow."
+
+msgid "Zgubiony krok! Zaraz zacznie od nowa."
+msgstr "Missed a step! She will start again in a moment."
+
+msgid "błyśnij!"
+msgstr "flash!"
+
+msgid "czekaj…"
+msgstr "wait…"
+
+msgid "ha!"
+msgstr "ha!"
+
+msgid "Gdy znudzi mu się jedno miejsce, sunie pod piaskiem w inne. Biegnij za śladem i świeć, kiedy się wygrzewa."
+msgstr "When he gets bored of one spot, he glides under the sand to another. Run after the trail and shine while he basks."
+
+msgid "Chce się sprawdzić! Zgaś latarnię, podejdź i błyśnij jej w oczy tuż przed ciosem. Trzy razy z rzędu."
+msgstr "She wants a challenge! Put out the lantern, come closer and flash it in her eyes just before she strikes. Three times in a row."
+
+msgid "Zaprasza do tańca. Stawaj na fioletowych kręgach, zanim zgasną. Siedem kroków i karta jest Twoja."
+msgstr "She invites you to dance. Step onto the violet circles before they fade. Seven steps and the card is yours."
+
+msgid "„Tarkana szuka w dolinie kogoś, kto jej odda! Czeka na cios i śmieje się na cały głos. Błyśnij jej w oczy w ostatniej chwili.”"
+msgstr "“Tarkana is looking for somebody in the valley who can hit back! She waits for a blow and laughs out loud. Flash the light in her eyes at the last moment.”"
+
+msgid "„Piasek w dolinie sam się przesuwa. To Sirrok zmienia leżak. Ma czas, Ty lepiej biegnij za śladem.”"
+msgstr "“The sand in the valley moves by itself. That's Sirrok changing his sunbed. He has time; you had better run after the trail.”"
+
+msgid "„Ossandra znów szuka partnera do tańca. Poprzedni? Nie pytaj. Tylko pilnuj kroku!”"
+msgstr "“Ossandra is looking for a dance partner again. The last one? Don't ask. Just mind your step!”"

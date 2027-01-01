@@ -62,6 +62,9 @@ enum Trick {
 	ZERO,      ## frost stops shots in the air and slows; the cut at the end breaks it all
 	GEM,       ## a big crystal stays there; a shot through it splits into five (Passives.SPLIT)
 	MASTERPIECE, ## a giant crystal sends rays through all the others, then they all break
+	DARE,      ## waits for a blow with open arms, takes it weaker and answers with a fist, the harder the blow
+	QUICKSAND, ## dives into the ground and comes out at the chosen spot; a funnel stays there and draws in
+	DANCE,     ## a chain ties the enemy to the hero; only a dodge breaks it, and its end hurts
 	HALVES,    ## one half of the circle goes off, then the other, then the first again
 }
 
