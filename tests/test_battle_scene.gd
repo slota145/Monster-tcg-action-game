@@ -52,8 +52,18 @@ func run() -> void:
 	check(hud.move == Vector2.ZERO, "the joystick lets go")
 
 	_pass(battle, 0.6)
+	# from here on the rival (who plays by chance) only walks: a stun would rightly stop what is checked below
+	foe.waits.fill(99.0)
+	foe.casting = -1
+	foe.rush_left = 0.0
+	foe.next_slot = -1
+	sim.shots.clear()
+	sim.zones.clear()
+	sim.pools.clear()
+	battle.get("_feel").stop = 0.0  # a blow just before would hold the picture back for a moment
 	me.charge = 100.0
 	me.stun = 0.0
+	me.rush_left = 0.0
 	me.casting = -1
 	hud.finger(_touch(3, hud.spot(4), true))
 	hud.finger(_touch(3, hud.spot(4), false))
