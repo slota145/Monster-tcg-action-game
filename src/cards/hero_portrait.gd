@@ -14,18 +14,22 @@ static func get_folk(id: StringName) -> Texture2D:
 
 
 ## The player in this coat and with this flame.
-static func get_keeper(coat: Color, flame: Color) -> Texture2D:
-	var key := StringName("keeper_%s_%s" % [coat.to_html(), flame.to_html()])
-	for old: StringName in _made.keys():  # only the last one is worth keeping
-		if old.begins_with("keeper_") and old != key:
+static func get_keeper(coat: Color, flame: Color, who: StringName) -> Texture2D:
+	var mine := "keeper_%s_" % who
+	var key := StringName(mine + "%s_%s" % [coat.to_html(), flame.to_html()])
+	for old: StringName in _made.keys():  # only the last one of each is worth keeping
+		if old.begins_with(mine) and old != key:
 			_made[old].queue_free()
 			_made.erase(old)
-	return _take(key, func() -> Node3D: return HeroBody.keeper(coat, flame))
+	return _take(key, func() -> Node3D: return HeroBody.keeper(coat, flame, who))
 
 
 static func _take(key: StringName, make: Callable) -> Texture2D:
 	if not _made.has(key):
 		var portrait := HeroPortrait.new(make.call(), key == &"zgliszcz")
+		if key.begins_with("keeper_"):  # from the front: the staff stands beside them
+			portrait.get_child(0).rotation.y = deg_to_rad(-78.0)
+			portrait.get_child(0).position.x = 0.14
 		_made[key] = portrait
 		Session.add_child(portrait)
 	return _made[key].get_texture()

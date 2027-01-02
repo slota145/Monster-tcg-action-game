@@ -189,9 +189,16 @@ def planes(hero):
     layer = mesh.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
     corner = np.repeat(np.arange(len(faces)), [len(f) for f in faces])
     layer.data.foreach_set("color", np.hstack([np.clip(colours, 0, 1)[corner], np.ones((len(corner), 1))]).astype(F).ravel())
-    for name in ("paint", "glow"):
+    look = glows.astype(np.int32)
+    names, dyed = ["paint", "glow"], getattr(G, "DYED", {})  # {part: material} of what the game paints in a colour of its own
+    for part, a, b in parts:
+        if part in dyed:
+            if dyed[part] not in names:
+                names.append(dyed[part])
+            look[[i for i, f in enumerate(faces) if a <= f[0] < b]] = names.index(dyed[part])
+    for name in names:
         mesh.materials.append(bpy.data.materials.new(name))
-    mesh.polygons.foreach_set("material_index", glows.astype(np.int32))
+    mesh.polygons.foreach_set("material_index", look)
     # bones and weights
     joints, parents = G.skeleton()
     size = getattr(G, "SIZE", 1.0)  # the whole hero a little bigger or smaller

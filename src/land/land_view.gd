@@ -17,7 +17,8 @@ const GROUND := Color("#35605f")
 var sim: LandSim
 var keeper: HeroBody
 ## Bought at the market.
-var coat := Color("#7a3f5c")
+var who := Trade.KEEPERS[0]
+var coat := Color("#2596a0")
 var flame := Color("#ffc65a")
 var bodies: Dictionary[int, Node3D] = {}
 var _things: Dictionary[String, Mesh] = {}
@@ -99,10 +100,11 @@ func show_state(delta: float, part: float) -> void:
 	keeper.position = to_3d(spot)
 	_me.facing = sim.beam if sim.light_on else sim.facing
 	keeper.animate(delta, _me, (sim.at - sim.before) / LandSim.STEP)
-	_spot.position = to_3d(spot + sim.beam * 0.5, 1.7)
+	var lamp := keeper.lantern()
+	_spot.position = lamp
 	_spot.look_at(to_3d(spot + sim.beam * 7.0, 0.3))
 	_spot.light_energy = lerpf(_spot.light_energy, 14.0 if sim.light_on else 0.0, 1.0 - exp(-14.0 * delta))
-	_glow_light.position = to_3d(spot, 1.9)
+	_glow_light.position = lamp + Vector3.UP * 0.25
 	_glow_light.light_energy = (0.5 if sim.spent else lerpf(1.0, 2.2, sim.energy / LandSim.ENERGY)) + sin(_time * 9.0) * 0.12
 	_cone_mark.visible = sim.light_on
 	_cone_mark.position = to_3d(spot, 0.07)
@@ -1015,7 +1017,7 @@ func _creature(c: LandSim.Creature) -> void:
 
 
 func _keeper() -> void:
-	keeper = HeroBody.keeper(coat, flame)
+	keeper = HeroBody.keeper(coat, flame, who)
 	_me.health = 1.0
 	add_child(keeper)
 	_spot.light_color = flame.lerp(Color.WHITE, 0.25)

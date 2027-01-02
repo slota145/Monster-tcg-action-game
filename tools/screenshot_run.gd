@@ -643,18 +643,24 @@ func _model(menu: Node) -> void:
 	if OS.has_environment("NEAR"):
 		camera.size = 2.75
 		camera.position = Vector3(0, 3.4, 12)
+	var face := OS.has_environment("FACE")  # only the head and the shoulders: from five sides
+	if face:
+		camera.size = 1.35
+		camera.position = Vector3(0, 3.78, 12)
 	var giant := OS.has_environment("LOOK")  # another look of this hero (kettlo_olbrzym) takes more room
 	if giant:
 		camera.size *= 1.75
 		camera.position.y *= 1.1
 	var sim := BattleSim.new()
 	var id := StringName(OS.get_environment("HERO")) if OS.has_environment("HERO") else &"iskrak"
-	var f := sim.add(Heroes.get_hero(id), 0, Vector2.ZERO)
+	var f := sim.add(Heroes.get_hero(id if id not in Trade.KEEPERS else &"iskrak"), 0, Vector2.ZERO)
 	for i: int in 10:
 		var low := i >= 5
+		if face and low:
+			break
 		if OS.has_environment("NEAR") and i not in [0, 1, 3]:
 			continue
-		var body := HeroBody.new(Heroes.get_hero(id), Color.WHITE, Color.WHITE, StringName(OS.get_environment("LOOK")))
+		var body := HeroBody.keeper(Trade.look(StringName(OS.get_environment("COAT"))).color if OS.has_environment("COAT") else Trade.looks(true)[0].color, Trade.look(StringName(OS.get_environment("FLAME"))).color if OS.has_environment("FLAME") else Trade.looks(false)[0].color, id) if id in Trade.KEEPERS else HeroBody.new(Heroes.get_hero(id), Color.WHITE, Color.WHITE, StringName(OS.get_environment("LOOK")))
 		world.add_child(body)
 		var angle: float = ([0.9, 0.0, 1.57, 3.14, -2.2] as Array[float])[i % 5]
 		f.facing = Vector2.from_angle(angle)
@@ -667,6 +673,11 @@ func _model(menu: Node) -> void:
 			body.position.x = [-1.55, 0.0, 0.0, 1.55][i]
 		if giant:
 			body.position *= 1.75
+		if face:
+			body.position.x = (i - 2) * 0.47
+			if body._parts.has("lantern"):  # it would hang in front of the next face
+				body._parts["fore_r"].scale = Vector3.ONE * 0.001
+				body._bend()
 		if low:
 			body.rotate_x(0.75)
 	for i: int in 3:

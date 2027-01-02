@@ -8,6 +8,7 @@ func run() -> void:
 	_errands()
 	_rivals()
 	_saves()
+	_keepers()
 	_economy()
 
 
@@ -120,11 +121,36 @@ func _saves() -> void:
 	var copy: Dictionary = JSON.parse_string(JSON.stringify(old))
 	_prepare(copy)
 	check(Trade.sparks(copy) == Trade.sparks(old) and Trade.stall(copy) == Trade.stall(old) and Errands.words(copy["errands"][0]) == Errands.words(old["errands"][0]), "everything survives saving")
-	var bad := {"sparks": -50, "stall": ["nie_ma", 7], "looks": ["zloto", "zloto", null], "coat": "bursztyn", "flame": 3, "stars": {"mruk": 99, "obcy": 2, "pyl": "x"},
+	check(old["keeper"] == "latarniczka" and old["coat"] == "morski" and Trade.has_look(old, &"sliwka"), "the old plum coat becomes the new plain one and stays in the wardrobe")
+	var chosen := {"keeper": "latarnik", "coat": "sliwka", "looks": ["sliwka"]}
+	_prepare(chosen)
+	check(Trade.keeper(chosen) == &"latarnik" and chosen["coat"] == "sliwka", "what the player chose stays")
+	var bad := {"keeper": "kot", "sparks": -50, "stall": ["nie_ma", 7], "looks": ["zloto", "zloto", null], "coat": "bursztyn", "flame": 3, "stars": {"mruk": 99, "obcy": 2, "pyl": "x"},
 		"errands": [5, {"kind": "hero", "what": "smok", "need": 1, "have": 0, "pay": 5}, {"kind": "round", "what": "99", "need": 1, "have": 0, "pay": 5}, {"kind": "scan"}]}
 	_prepare(bad)
-	check(Trade.sparks(bad) == 0 and Trade.stall(bad).is_empty() and bad["looks"].size() == 3 and bad["coat"] == "sliwka" and bad["flame"] == "bursztyn"
+	check(Trade.sparks(bad) == 0 and Trade.stall(bad).is_empty() and bad["looks"].size() == 4 and bad["keeper"] == "latarniczka" and bad["coat"] == "morski" and bad["flame"] == "bursztyn"
 		and Rivals.stars(bad, &"mruk") == 4 and not bad["stars"].has("obcy") and bad["errands"].size() == 3, "a damaged one is repaired")
+
+
+## Both models can be dyed, hold the lantern high and keep it away from the body.
+func _keepers() -> void:
+	for who: StringName in Trade.KEEPERS:
+		var body := HeroBody.keeper(Color.RED, Color.BLUE, who)
+		root.add_child(body)
+		var dyed: Array[Color] = []
+		for node: Node in body.find_children("skin", "MeshInstance3D", true, false):
+			for k: int in (node as MeshInstance3D).mesh.get_surface_count():
+				dyed.append(((node as MeshInstance3D).get_surface_override_material(k) as StandardMaterial3D).albedo_color)
+		check(Color.RED in dyed and dyed.any(func(c: Color) -> bool: return c.r == 0.0 and c.g == 0.0 and c.b > 1.0), "%s: the coat and the flame take their colours" % who)
+		var pose := BattleSim.Fighter.new()
+		pose.health = 1.0
+		var least := Vector2(9, 9)
+		for i: int in 120:
+			body.animate(1.0 / 60.0, pose, Vector2(6, 0))
+			var at := body.lantern() - body.global_position
+			least = least.min(Vector2(Vector2(at.x, at.z).length(), at.y))
+		check(least.x > 0.35 and least.y > 1.1, "%s: the lantern stays away from the body (%.2f m) and high (%.2f m) on the run" % [who, least.x, least.y])
+		body.queue_free()
 
 
 ## An ordinary player: trip, match (two of three won), errands, the stall. When is everything bought? Average of many.

@@ -31,6 +31,7 @@ func _ready() -> void:
 	sim.move = Vector2.ZERO
 	sim.light(false)
 	view = LandView.new(sim)
+	view.who = Trade.keeper(Session.game)
 	view.coat = Trade.coat_color(Session.game)
 	view.flame = Trade.flame_color(Session.game)
 	add_child(view)

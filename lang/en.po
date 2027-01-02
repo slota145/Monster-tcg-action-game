@@ -2120,3 +2120,12 @@ msgstr "“A lady in black invites you to dinner in the valley. Come without a l
 
 msgid "„Coś wielkiego i zębatego pływa po dolinie, a na tym ktoś stoi i się śmieje! Tidara szuka kogoś do wyścigu.”"
 msgstr "“Something big and toothy is swimming about the valley, and somebody stands on it, laughing! Tidara is looking for somebody to race.”"
+
+msgid "Morska toń"
+msgstr "Deep sea"
+
+msgid "Latarniczka"
+msgstr "Keeper (she)"
+
+msgid "Latarnik"
+msgstr "Keeper (he)"

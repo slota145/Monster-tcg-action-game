@@ -1,9 +1,9 @@
 class_name HeroBody
 extends Node3D
-## A hero moved in code: a model from tools/blender/make_planes.py, and the keeper from simple solids.
+## A hero moved in code: a model from tools/blender/make_planes.py. The player too: see keeper().
 ## Forward is +X. The parts called here: "body", "head", "arm_*", "leg_*", "spin"; models also have
 ## "fore_*" (elbows), "shin_*" (knees), "cloth_*" (loose cloth), "hair_*" (flames), "float_*" (hovering things),
-## "brumbo" and "ray_*" (a beast under a rider, see _ride), "mirror_*" (mirrors of Mirello: face forward and grow when he has a role), "umbrella", "frog", "shards", "tail_*", "wing_*", "hang_*" (legs in the air), "claw_*" and "leg_<number>_*" (legs of a crab).
+## "brumbo" and "ray_*" (a beast under a rider, see _ride), "mirror_*" (mirrors of Mirello: face forward and grow when he has a role), "lantern" (swings on the staff of the keeper), "umbrella", "frog", "shards", "tail_*", "wing_*", "hang_*" (legs in the air), "claw_*" and "leg_<number>_*" (legs of a crab).
 
 const MODELS := "res://assets/models/heroes/%s.glb"
 
@@ -35,7 +35,6 @@ var _follow: Array[Node3D] = []
 var _offsets: Array[Transform3D] = []
 var _crystal: ShaderMaterial
 var _looks: Array[StandardMaterial3D] = []
-var _colors: Array[Color] = []
 ## Trick.DARE: how wide the arms are open.
 var _open := 0.0
 var _walk := 0.0
@@ -54,7 +53,7 @@ var _plates := Node3D.new()
 var _shell := Props.shell()
 
 
-## Clothes of the keeper being built.
+## The keeper: their materials "coat" and "flame" are painted in greys and get these colours.
 var _coat: Color
 var _flame: Color
 
@@ -66,18 +65,15 @@ var _spun := false
 var _only := ""
 
 
-func _init(hero: Heroes.Hero, coat := Color("#7a3f5c"), flame := Color("#ffc65a"), model := &"") -> void:
+func _init(hero: Heroes.Hero, coat := Color("#2596a0"), flame := Color("#ffc65a"), model := &"") -> void:
 	_coat = coat
 	_flame = flame
 	_hero = hero
 	add_child(_react)
 	_react.add_child(_tilt)
 	var file := MODELS % (model if model else hero.id)
-	if ResourceLoader.exists(file):
-		var made := (load(file) as PackedScene).instantiate()
-		_take_sculpture(made, made.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D)
-	else:
-		_make_latarnik()
+	var made := (load(file) as PackedScene).instantiate()
+	_take_sculpture(made, made.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D)
 	_make_aura(hero.level)
 	_shield = Props.bubble(Color.WHITE, 1.35)
 	_shield.position.y = 1.1
@@ -105,21 +101,19 @@ static func _glowing() -> StandardMaterial3D:
 func _take_sculpture(model: Node, bones: Skeleton3D) -> void:
 	_tilt.add_child(model)
 	_bones = bones
-	var skin := _look(Color.WHITE)
-	_colors[-1] = Color.BLACK
-	skin.emission = Color.BLACK
-	skin.metallic_specular = 0.2
-	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
-	skin.vertex_color_use_as_albedo = true
-	skin.vertex_color_is_srgb = true
+	var skin := _look()
 	var glow := _glowing()
+	var fire := _glowing()
+	fire.albedo_color *= _flame
+	var dyed := {"glow": glow, "coat": _look(_coat), "flame": fire}
 	_crystal = ShaderMaterial.new()
 	_crystal.shader = preload("res://src/battle/fx/crystal.gdshader")
+	dyed["crystal"] = _crystal
 	tall = 0.0
 	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var part := node as MeshInstance3D
 		for k: int in part.mesh.get_surface_count():
-			part.set_surface_override_material(k, {"crystal": _crystal, "glow": glow}.get(part.mesh.surface_get_material(k).resource_name, skin) as Material)
+			part.set_surface_override_material(k, dyed.get(part.mesh.surface_get_material(k).resource_name, skin) as Material)
 		if part.name == "skin":
 			tall = part.get_aabb().end.y + 0.35
 	for i: int in bones.get_bone_count():
@@ -190,12 +184,17 @@ func _ride() -> void:
 		_parts["foot_" + side].rotation = Vector3(0.0, 0.0, -down)
 
 
-## The player with their lantern.
-static func keeper(coat: Color, flame: Color) -> HeroBody:
+## The player with their lantern; who = one of Trade.KEEPERS.
+static func keeper(coat: Color, flame: Color, who: StringName) -> HeroBody:
 	var hero := Heroes.Hero.new()
-	hero.id = &"latarnik"
+	hero.id = who
 	hero.speed = 6.0
 	return HeroBody.new(hero, coat, flame)
+
+
+## Where the lantern of the keeper hangs now.
+func lantern() -> Vector3:
+	return _parts["lantern"].global_position + Vector3.DOWN * 0.35
 
 
 ## Moves the parts. `moving` = meters per second, along the ground.
@@ -222,10 +221,17 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 			_parts[part].rotation.y = strike * side * -0.5
 			_open = lerpf(_open, 1.0 if fighter.dare > 0.0 else 0.0, 1.0 - exp(-14.0 * delta))
 			_parts[part].rotation.x = -side * 1.25 * _open  # arms wide open: hit me
+			if side < 0.0 and _parts.has("lantern"):  # the staff stays upright
+				_parts[part].rotation.z *= 0.22
 		elif part.begins_with("shin"):  # a knee bends when its leg swings forward
 			_parts[part].rotation.z = -maxf(0.0, cos(_walk) * side) * _pace * 1.1
 		elif part.begins_with("fore"):
 			_parts[part].rotation.z = _pace * 0.35 - sin(_swing * PI) * 0.5
+			if side < 0.0 and _parts.has("lantern"):
+				_parts[part].rotation.z = -_parts["arm_r"].rotation.z + _pace * 0.10
+		elif part == "lantern":  # hangs straight down, a little late
+			_parts[part].rotation.z = 0.16 * _pace + sin(_walk * 1.0 - 0.9) * (0.03 + 0.12 * _pace) + sin(_fire * 1.6) * 0.03
+			_parts[part].rotation.x = sin(_walk * 0.5 - 0.6) * 0.10 * _pace + sin(_fire * 1.2) * 0.03
 		elif part.begins_with("cloth"):
 			var back := 1.0 if part.trim_prefix("cloth_").begins_with("b") else 0.35
 			_parts[part].rotation.z = -back * (_pace * 0.55 + sin(_walk * 2.0 + side) * (0.03 + 0.10 * _pace)) - (maxf(0.0, step * side) * -0.5 if back < 1.0 else 0.0)
@@ -366,8 +372,8 @@ func show_only(part: String) -> void:
 ## Lit up by a hit.
 func _shine() -> void:
 	for i: int in _looks.size():
-		_looks[i].emission = _colors[i].lerp(Color.WHITE, _hit)
-		_looks[i].emission_energy_multiplier = lerpf(_looks[i].get_meta("glow"), 1.6, _hit)
+		_looks[i].emission = Color.BLACK.lerp(Color.WHITE, _hit)
+		_looks[i].emission_energy_multiplier = 1.6 * _hit
 	if _crystal:
 		_crystal.set_shader_parameter("hit", _hit * 0.8)
 
@@ -456,26 +462,19 @@ func fade(amount: float) -> void:
 		(node as MeshInstance3D).transparency = amount
 
 
-func _look(color: Color, glow := 0.0) -> StandardMaterial3D:
+## Painted by the colours of the model, and dyed; a hit lights it up.
+func _look(dye := Color.WHITE) -> StandardMaterial3D:
 	var look := StandardMaterial3D.new()
-	look.albedo_color = color
+	look.albedo_color = dye
 	look.roughness = 0.9
+	look.metallic_specular = 0.2
+	look.cull_mode = BaseMaterial3D.CULL_DISABLED
+	look.vertex_color_use_as_albedo = true
+	look.vertex_color_is_srgb = true
 	look.emission_enabled = true
-	look.emission = color
-	look.emission_energy_multiplier = glow
-	look.set_meta("glow", glow)
+	look.emission = Color.BLACK
 	_looks.append(look)
-	_colors.append(color)
 	return look
-
-
-func _joint(part: String, at: Vector3, parent := "") -> Node3D:
-	var node := Node3D.new()
-	node.position = at
-	node.set_meta("rest", at.y)
-	(_parts[parent] if parent else _tilt).add_child(node)
-	_parts[part] = node
-	return node
 
 
 func _solid(where: Node3D, mesh: Mesh, at: Vector3, look: Material, turn := Vector3.ZERO, size := Vector3.ONE) -> void:
@@ -531,31 +530,3 @@ func _make_aura(level: int) -> void:
 		_solid(_aura, ring, Vector3(0, 0.12, 0), gold)
 	for node: Node in _aura.get_children():
 		(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
-## The player on an expedition: a small figure in a wide hooded coat, with a lantern on a hooked stick.
-func _make_latarnik() -> void:
-	var coat := _look(_coat)
-	var lining := _look(Color("#3a2a4c"))
-	var scarf := _look(Color("#e0a04a"))
-	var skin := _look(Color("#e8c0a0"))
-	var glow := _look(_flame, 2.6)
-	var body := _joint("body", Vector3(0, 0.6, 0))
-	_solid(body, _cone(0.52, 0.2, 0.95, 7), Vector3(0, 0.22, 0), coat)
-	_solid(body, _cone(0.27, 0.21, 0.16, 8), Vector3(0, 0.66, 0), scarf)
-	_solid(body, _box(0.12, 0.34, 0.1), Vector3(-0.26, 0.5, 0.12), scarf, Vector3(0, 0, -0.5))
-	var head := _joint("head", Vector3(0, 0.92, 0), "body")
-	_solid(head, _ball(0.24, 8), Vector3(0.05, 0, 0), skin)
-	_solid(head, _cone(0.36, 0.02, 0.62, 7), Vector3(-0.08, 0.16, 0), coat, Vector3(0, 0, 0.35))
-	for z: float in [-0.09, 0.09]:
-		_solid(head, _box(0.04, 0.09, 0.05), Vector3(0.27, 0.0, z), lining)
-	var arm := _joint("arm_r", Vector3(0.05, 0.5, 0.3), "body")
-	_solid(arm, _cone(0.08, 0.11, 0.45, 5), Vector3(0.16, -0.08, 0), coat, Vector3(0, 0, 1.1))
-	_solid(arm, _cone(0.035, 0.03, 1.5, 5), Vector3(0.42, 0.15, 0), lining, Vector3(0, 0, -0.25))
-	_solid(arm, _cone(0.13, 0.16, 0.26, 6), Vector3(0.78, 0.62, 0), glow)
-	_solid(arm, _cone(0.19, 0.02, 0.14, 6), Vector3(0.78, 0.82, 0), lining)
-	var other := _joint("arm_l", Vector3(0, 0.5, -0.3), "body")
-	_solid(other, _cone(0.08, 0.11, 0.5, 5), Vector3(0, -0.2, -0.05), coat)
-	for s: String in ["l", "r"]:
-		var leg := _joint("leg_" + s, Vector3(0, 0.38, -0.15 if s == "l" else 0.15))
-		_solid(leg, _cone(0.1, 0.08, 0.38, 5), Vector3(0.02, -0.19, 0), lining)

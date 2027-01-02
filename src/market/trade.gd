@@ -1,8 +1,11 @@
 class_name Trade
 extends RefCounted
 ## Sparks, the money of the market, and what they buy: cards from the stall and looks of the keeper.
-## In the save: "sparks", "stall" = ids of cards for sale, "looks" = bought looks, "coat" and "flame" = worn ones.
+## In the save: "sparks", "stall" = ids of cards for sale, "looks" = bought looks, "coat" and "flame" = worn ones,
+## "keeper" = who the player is, one of KEEPERS.
 
+## Models of the player: a woman and a man in the same clothes.
+const KEEPERS: Array[StringName] = [&"latarniczka", &"latarnik"]
 const GIFT := 100
 ## By rarity of the card.
 const PRICES: Array[int] = [100, 180, 300, 450]
@@ -36,10 +39,11 @@ class Look:
 static var _looks: Array[Look] = []
 
 
-## The first one of each kind is the one everybody has.
+## Those for nothing belong to everybody; the first one of each kind is worn at the start.
 static func looks(coats: bool) -> Array[Look]:
 	if _looks.is_empty():
 		_looks = [
+			Look.new(&"morski", true, "Morska toń", Color("#2596a0"), 0),
 			Look.new(&"sliwka", true, "Śliwkowy", Color("#7a3f5c"), 0),
 			Look.new(&"granat", true, "Nocny granat", Color("#2f4a8c"), 120),
 			Look.new(&"mech", true, "Leśny mech", Color("#3f7a4a"), 120),
@@ -74,11 +78,16 @@ static func prepare(game: Dictionary) -> void:
 	for id: Variant in game["looks"] if game.get("looks") is Array else []:
 		if look(StringName(str(id))) and str(id) not in owned:
 			owned.append(str(id))
+	for one: Look in looks(true) + looks(false):
+		if one.price == 0 and String(one.id) not in owned:
+			owned.append(String(one.id))
+	if StringName(str(game.get("keeper", ""))) not in KEEPERS:
+		game["keeper"] = String(KEEPERS[0])
+		if str(game.get("coat", "")) == "sliwka":  # the plain coat of the old keeper
+			game.erase("coat")
 	for coats: bool in [true, false]:
 		var plain := String(looks(coats)[0].id)
 		var key := "coat" if coats else "flame"
-		if plain not in owned:
-			owned.append(plain)
 		var worn := look(StringName(str(game.get(key, ""))))
 		if worn == null or worn.coat != coats or String(worn.id) not in owned:
 			game[key] = plain
@@ -149,8 +158,16 @@ static func wear(game: Dictionary, id: StringName) -> bool:
 	return true
 
 
+static func keeper(game: Dictionary) -> StringName:
+	return StringName(str(game.get("keeper", KEEPERS[0])))
+
+
+static func keeper_title(who: StringName) -> String:
+	return Lang.t("Latarnik") if who == &"latarnik" else Lang.t("Latarniczka")
+
+
 static func coat_color(game: Dictionary) -> Color:
-	return look(StringName(str(game.get("coat", "sliwka")))).color
+	return look(StringName(str(game.get("coat", "morski")))).color
 
 
 static func flame_color(game: Dictionary) -> Color:

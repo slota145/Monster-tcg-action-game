@@ -50,7 +50,7 @@ Ustalone:
 
 Kolejność:
 
-1. Postać gracza.
+1. Postać gracza (gotowe: latarniczka i latarnik, do wyboru przy nowej grze i u Mistrza Igiełki).
 2. Kolos i hub do chodzenia.
 3. Jedno królestwo na próbę, dopracowane do końca. Autor sprawdza na telefonie rozmiar i płynność.
 4. Pozostałe pięć, po jednym.

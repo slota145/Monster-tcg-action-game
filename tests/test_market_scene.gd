@@ -36,9 +36,12 @@ func run() -> void:
 	for b: Node in current_scene.find_children("*", "Button", true, false):
 		if b.get_meta("look", &"") in [&"granat", &"lod"]:
 			(b as Button).pressed.emit()
-	check(game["coat"] == "sliwka" and Trade.sparks(game) == before, "trying on is free")
+	check(game["coat"] == "morski" and Trade.sparks(game) == before, "trying on is free")
+	_press("Latarnik")
+	check(game["keeper"] == "latarniczka", "the other keeper is only tried on")
 	_press("Biorę za %d" % (Trade.look(&"granat").price + Trade.look(&"lod").price))
 	check(game["coat"] == "granat" and game["flame"] == "lod" and SaveFiles.newest()["coat"] == "granat", "clothes are bought and saved")
+	check(SaveFiles.newest()["keeper"] == "latarnik", "and so is the other keeper")
 	_press("Wróć")
 	await wait_frames(2)
 	change_scene_to_file("res://scenes/land.tscn")

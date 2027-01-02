@@ -35,8 +35,9 @@ func _notification(what: int) -> void:
 		save()
 
 
-func start_new(player: String) -> bool:
+func start_new(player: String, who := Trade.KEEPERS[0]) -> bool:
 	game = SaveFiles.new_game(player)
+	game["keeper"] = String(who)
 	_prepare()
 	if save():
 		return true
