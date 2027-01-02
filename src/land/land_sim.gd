@@ -271,6 +271,15 @@ class Bait:
 	var left := 14.0
 
 
+## The shape of this land; another kingdom (cyndra_sim.gd) has its own.
+var half := HALF
+var start := START
+var ladder := LADDER
+var pond := POND
+var homes := PLACES
+## Carried over something: one sees the keeper this high, and they cannot steer.
+var air := 0.0
+
 ## What Fulmi lost, how much of it the keeper already has, and the time that is left.
 var parcels: Array[Vector2] = []
 var carried := 0
@@ -331,8 +340,10 @@ var _dice := RandomNumberGenerator.new()
 func _init(heroes: Array[StringName], wisps: Array[StringName], random_seed := 0) -> void:
 	_dice.seed = random_seed if random_seed else randi()
 	_build()
+	at = start
+	before = start
 	for id: StringName in heroes:
-		_creature(id, PLACES[id] if PLACES.has(id) else Vector2(POND.x, POND.y) if id in [&"rimvald", &"benthra"] else _clearing() if id in [&"glimra", &"ossandra", &"tarkana", &"aurelin", &"mirello", &"carmesine"] else _free_spot(15.0))
+		_creature(id, _home(id))
 		if id == &"fulmi":
 			_lose_parcels()
 		elif id == &"rimvald":
@@ -349,6 +360,14 @@ func _init(heroes: Array[StringName], wisps: Array[StringName], random_seed := 0
 		_creature(id, _free_spot(9.0)).wisp = true
 
 
+func _home(id: StringName) -> Vector2:
+	if homes.has(id):
+		return homes[id]
+	if id in [&"rimvald", &"benthra"]:
+		return Vector2(pond.x, pond.y)
+	return _clearing() if id in [&"glimra", &"ossandra", &"tarkana", &"aurelin", &"mirello", &"carmesine"] else _free_spot(15.0)
+
+
 func _build() -> void:
 	# the land is always the same, only its guests change
 	rocks = [Vector3(0, -3.6, 2.4), Vector3(18.5, -15.5, 1.7), Vector3(26.5, -13.5, 2.0), Vector3(25.5, -6.5, 1.3), Vector3(17.0, -7.5, 1.2),
@@ -363,9 +382,9 @@ func _build() -> void:
 	for i: int in 400:
 		if trees.size() >= 46:
 			break
-		var spot := Vector2(fixed.randf_range(-1, 1), fixed.randf_range(-1, 1)) * (HALF - Vector2.ONE)
-		var ok := spot.distance_to(START) > 6.0 and spot.distance_to(Vector2(POND.x, POND.y)) > POND.z + 1.5
-		for home: Vector2 in PLACES.values():
+		var spot := Vector2(fixed.randf_range(-1, 1), fixed.randf_range(-1, 1)) * (half - Vector2.ONE)
+		var ok := spot.distance_to(start) > 6.0 and spot.distance_to(Vector2(pond.x, pond.y)) > pond.z + 1.5
+		for home: Vector2 in homes.values():
 			ok = ok and spot.distance_to(home) > 5.5
 		for list: Array[Vector3] in [rocks, bushes, lamps, trees]:
 			for o: Vector3 in list:
@@ -403,8 +422,8 @@ func _lose_parcels() -> void:
 func _clearing() -> Vector2:
 	var far := PRISMS_FAR + 1.5
 	for i: int in 300:
-		var spot := _free_spot(13.0).clamp(-HALF + Vector2.ONE * far, HALF - Vector2.ONE * far)
-		if spot.distance_to(Vector2(POND.x, POND.y)) > POND.z + far and spot.distance_to(START) > 10.0 and (rocks + lamps).all(func(o: Vector3) -> bool: return spot.distance_to(Vector2(o.x, o.y)) > o.z + far):
+		var spot := _free_spot(13.0).clamp(-half + Vector2.ONE * far, half - Vector2.ONE * far)
+		if spot.distance_to(Vector2(pond.x, pond.y)) > pond.z + far and spot.distance_to(start) > 10.0 and (rocks + lamps).all(func(o: Vector3) -> bool: return spot.distance_to(Vector2(o.x, o.y)) > o.z + far):
 			trees = trees.filter(func(o: Vector3) -> bool: return spot.distance_to(Vector2(o.x, o.y)) > far)
 			return spot
 	trees = trees.filter(func(o: Vector3) -> bool: return Vector2(-21, 0).distance_to(Vector2(o.x, o.y)) > far)
@@ -493,10 +512,10 @@ func _sirrok(c: Creature) -> void:
 		var way := (c.at - at).normalized().rotated(_dice.randf_range(-1.1, 1.1))
 		for i: int in 12:
 			var to := c.at + way * BURROWS_FAR
-			if absf(to.x) < HALF.x - 1.5 and absf(to.y) < HALF.y - 1.5 and to.distance_to(Vector2(POND.x, POND.y)) > POND.z + 1.0 and keep_in(to, 0.8, false).distance_to(to) < 0.1:
+			if absf(to.x) < half.x - 1.5 and absf(to.y) < half.y - 1.5 and to.distance_to(Vector2(pond.x, pond.y)) > pond.z + 1.0 and keep_in(to, 0.8, false).distance_to(to) < 0.1:
 				break
 			way = way.rotated(0.53)
-		c.goal = keep_in((c.at + way * BURROWS_FAR).clamp(-HALF + Vector2.ONE, HALF - Vector2.ONE), 0.8, false)
+		c.goal = keep_in((c.at + way * BURROWS_FAR).clamp(-half + Vector2.ONE, half - Vector2.ONE), 0.8, false)
 		c.running = true
 		c.left = 3.5
 		_tell("burrow", {"at": c.at, "to": c.goal})
@@ -832,7 +851,7 @@ func _as_bats(c: Creature) -> void:
 	c.left = SWARM
 	for i: int in 60:
 		var spot := keep_in(c.at + Vector2.from_angle(_dice.randf() * TAU) * _dice.randf_range(7.0, 9.0), BATS_FAR * 0.5, false)
-		if spot.distance_to(at) > 6.0 and absf(spot.x) < HALF.x - 3.0 and absf(spot.y) < HALF.y - 3.0 and spot.distance_to(Vector2(POND.x, POND.y)) > POND.z and (rocks + trees).all(func(o: Vector3) -> bool: return spot.distance_to(Vector2(o.x, o.y)) > o.z + 2.2):
+		if spot.distance_to(at) > 6.0 and absf(spot.x) < half.x - 3.0 and absf(spot.y) < half.y - 3.0 and spot.distance_to(Vector2(pond.x, pond.y)) > pond.z and (rocks + trees).all(func(o: Vector3) -> bool: return spot.distance_to(Vector2(o.x, o.y)) > o.z + 2.2):
 			c.at = spot
 			break
 	c.home = c.at
@@ -866,9 +885,9 @@ func _tidara(c: Creature) -> void:
 	# wide turns, and away from the edges, rocks and trees
 	c.turn += STEP * _dice.randf_range(0.5, 1.5)
 	var wish := c.goal_way.rotated(sin(c.turn * 1.3) * 1.1)
-	var edge := (c.at / HALF).abs()
+	var edge := (c.at / half).abs()
 	if maxf(edge.x, edge.y) > 0.7:
-		wish += (-c.at / HALF) * 3.0 * (maxf(edge.x, edge.y) - 0.5)
+		wish += (-c.at / half) * 3.0 * (maxf(edge.x, edge.y) - 0.5)
 	for list: Array[Vector3] in [rocks, trees]:
 		for o: Vector3 in list:
 			var off := c.at - Vector2(o.x, o.y)
@@ -896,7 +915,7 @@ func _tidara(c: Creature) -> void:
 
 
 func _freeze_pond() -> void:
-	var middle := Vector2(POND.x, POND.y)
+	var middle := Vector2(pond.x, pond.y)
 	for ring: int in 3:
 		for i: int in maxi(1, ring * 6):
 			var floe := Floe.new()
@@ -906,7 +925,7 @@ func _freeze_pond() -> void:
 
 ## The floe under this spot, or null on dry land.
 func floe_at(spot: Vector2) -> Floe:
-	if floes.is_empty() or spot.distance_to(Vector2(POND.x, POND.y)) > POND.z - 0.1:
+	if floes.is_empty() or spot.distance_to(Vector2(pond.x, pond.y)) > pond.z - 0.1:
 		return null
 	var best := floes[0]
 	for floe: Floe in floes:
@@ -934,7 +953,7 @@ func _step_ice(pace: float) -> void:
 	if under.strong <= 0.0 or under.broken > 0.0:
 		under.strong = 0.0
 		under.broken = OPEN_WATER
-		var out := at - Vector2(POND.x, POND.y)
+		var out := at - Vector2(pond.x, pond.y)
 		push = (out.normalized() if out.length() > 0.3 else Vector2.LEFT) * 21.0
 		energy = maxf(0.0, energy - ENERGY * 0.2)
 		for c: Creature in creatures:
@@ -982,7 +1001,7 @@ func _step_keeper() -> void:
 	if not floes.is_empty():
 		_step_ice(pace)
 	noise = 0.0 if pace < 0.2 else (1.4 if pace <= QUIET_SPEED + 0.05 else lerpf(3.0, 8.0, inverse_lerp(QUIET_SPEED, SPEED, pace)))
-	if at.distance_to(Vector2(POND.x, POND.y)) < POND.z:
+	if at.distance_to(Vector2(pond.x, pond.y)) < pond.z:
 		noise *= 1.5
 	if in_bush():
 		noise *= 0.5
@@ -1014,6 +1033,10 @@ func _step_keeper() -> void:
 		if not light_on or _target == null or not _target.here() or not _shows(_target) or _target.at.distance_to(at) > REACH + 3.0:
 			_target = _choose()
 		wanted = _target.at - at if _target else facing
+		var thing := _thing_to_light()
+		if thing.is_finite() and (_target == null or thing.distance_to(at) < _target.at.distance_to(at)):
+			wanted = thing - at
+			_target = null
 		if _target and _target.card == &"glimra":  # by itself the lantern looks for a crystal, not for her
 			var best := INF
 			for prism: Prism in prisms:
@@ -1153,7 +1176,7 @@ func keep_in(spot: Vector2, body: float, bodies: bool) -> Vector2:
 			var off := spot - c.at
 			if c.here() and not c.wisp and not (c.card in [&"sirrok", &"morvane", &"carmesine", &"tidara"] and c.running) and off.length() < body + 0.7 and off.length() > 0.01:
 				spot = c.at + off.normalized() * (body + 0.7)
-	return spot.clamp(-HALF, HALF)
+	return spot.clamp(-half, half)
 
 
 func _step_creature(c: Creature) -> void:
@@ -1196,9 +1219,7 @@ func _step_creature(c: Creature) -> void:
 			&"tidara": _tidara(c)
 	var to := c.goal - c.at
 	if to.length() > 0.1 and c.pace > 0.0:
-		var flies := c.wisp or c.card == &"switka"
-		var next := c.at + to.limit_length(c.pace * STEP)
-		c.at = next.clamp(-HALF, HALF) if flies else keep_in(next, 0.6, false)
+		c.at = _walk(c, c.at + to.limit_length(c.pace * STEP))
 		c.facing = to.normalized()
 	elif (c.lit and c.dazzled <= 0.0) or c.mood == Mood.AWAKE or c.asked or c.aiming > 0.0:
 		c.facing = (at - c.at).normalized()
@@ -1208,6 +1229,21 @@ func _step_creature(c: Creature) -> void:
 			_won(c)
 	elif c.card not in [&"perlosz", &"sirrok", &"tarkana", &"ossandra", &"benthra", &"aurelin", &"morvane", &"mirello", &"carmesine", &"tidara"]:
 		c.progress = maxf(0.0, c.progress - 0.05 * STEP)
+
+
+## Where a creature gets to when it wants to be at `next`.
+func _walk(c: Creature, next: Vector2) -> Vector2:
+	return next.clamp(-half, half) if c.wisp or c.card == &"switka" else keep_in(next, 0.6, false)
+
+
+## Something else than a creature that the lantern should find by itself, or INF.
+func _thing_to_light() -> Vector2:
+	return Vector2.INF
+
+
+## What the keeper stands by, for the sign at the top: {"title", "words", "color"} or {}.
+func thing_near() -> Dictionary:
+	return {}
 
 
 func _won(c: Creature) -> void:
@@ -1244,9 +1280,9 @@ func _run_away(c: Creature, far := 11.0) -> void:
 	c.left = 2.5
 	c.progress *= 0.6
 	var way := (c.at - at).normalized().rotated(_dice.randf_range(-0.6, 0.6))
-	if absf((c.at + way * far).x) > HALF.x or absf((c.at + way * far).y) > HALF.y:
+	if absf((c.at + way * far).x) > half.x or absf((c.at + way * far).y) > half.y:
 		way = (c.home - c.at).normalized().rotated(_dice.randf_range(-0.5, 0.5)) if c.at.distance_to(c.home) > 3.0 else way.rotated(PI * 0.5)
-	c.goal = (c.at + way * far).clamp(-HALF + Vector2.ONE, HALF - Vector2.ONE)
+	c.goal = (c.at + way * far).clamp(-half + Vector2.ONE, half - Vector2.ONE)
 	_tell("alarm", {"who": c.id, "at": c.at})
 
 
@@ -1262,7 +1298,7 @@ func _wisp(c: Creature) -> void:
 	c.goal = c.home + Vector2(cos(c.turn), sin(c.turn * 1.7)) * 2.5
 	if c.lit:  # shy: drifts away from the light
 		c.pace = 3.4
-		c.goal = (c.at + (c.at - at).normalized() * 3.0).clamp(-HALF, HALF)
+		c.goal = (c.at + (c.at - at).normalized() * 3.0).clamp(-half, half)
 		c.home = c.at
 
 
@@ -1452,7 +1488,7 @@ func _fulmi(c: Creature) -> void:
 		if c.at.distance_to(c.goal) < 1.0 or c.left <= 0.0:
 			c.left = 6.0
 			c.turn += _dice.randf_range(0.9, 1.9)
-			c.goal = keep_in(Vector2(cos(c.turn) * HALF.x, sin(c.turn) * HALF.y) * 0.72, 0.7, false)
+			c.goal = keep_in(Vector2(cos(c.turn) * half.x, sin(c.turn) * half.y) * 0.72, 0.7, false)
 		return
 	var far := c.at.distance_to(at)
 	c.goal = at + (c.at - at).normalized() * 4.0 if far > 5.0 else c.at
@@ -1479,7 +1515,7 @@ func _rootusk(c: Creature) -> void:
 			c.rest = 2.5
 			_tell("rammed", {"at": at})
 		elif keep_in(next, 0.6, false).distance_to(next) > 0.01:
-			var wall := absf(next.x) > HALF.x or absf(next.y) > HALF.y
+			var wall := absf(next.x) > half.x or absf(next.y) > half.y
 			c.charge = Vector2.ZERO
 			c.dazzled = DIZZY * (0.5 if wall else 1.0)
 			_tell("crash", {"at": next})
@@ -1509,8 +1545,8 @@ func _rootusk(c: Creature) -> void:
 		_tell("snort", {"at": c.at})
 		return
 	c.pace = 2.2
-	if c.rest <= 0.0 and c.left <= 0.0 and c.at.distance_to(PLACES[&"rootusk"]) > 5.0:
-		c.home = PLACES[&"rootusk"]  # back to his mud
+	if c.rest <= 0.0 and c.left <= 0.0 and c.at.distance_to(homes[&"rootusk"]) > 5.0:
+		c.home = homes[&"rootusk"]  # back to his mud
 	_stroll(c, 3.5)
 	if c.lit:
 		c.goal = c.at
@@ -1529,7 +1565,7 @@ func _umbrelle(c: Creature) -> void:
 		c.rest = _dice.randf_range(0.5, 0.9)
 		_tell("huff", {"at": c.shade})
 	c.turn += STEP * (1.0 if c.willing else -1.0) * (2.6 if c.rest > 0.0 else 0.16)
-	var spot := (c.at + Vector2.from_angle(c.turn) * SHADE_FAR).clamp(-HALF, HALF)
+	var spot := (c.at + Vector2.from_angle(c.turn) * SHADE_FAR).clamp(-half, half)
 	c.shade = c.shade.move_toward(spot, 9.0 * STEP)
 	c.pace = 1.5
 	if far < 2.0:
@@ -1567,7 +1603,7 @@ func _basalda(c: Creature) -> void:
 ## Goes round the pond without hurry; where he steps the water freezes at once.
 func _rimvald(c: Creature) -> void:
 	c.turn += STEP * 0.42
-	c.goal = Vector2(POND.x, POND.y) + Vector2.from_angle(c.turn) * 2.0
+	c.goal = Vector2(pond.x, pond.y) + Vector2.from_angle(c.turn) * 2.0
 	c.pace = 1.3 if c.at.distance_to(c.goal) < 1.5 else 3.0
 	var under := floe_at(c.at)
 	if under:
@@ -1585,8 +1621,8 @@ func duel_result(won: bool, who: StringName = &"zgliszcz") -> void:
 
 func _free_spot(from_start: float) -> Vector2:
 	for i: int in 60:
-		var spot := Vector2(_dice.randf_range(-1, 1), _dice.randf_range(-1, 1)) * (HALF - Vector2(4, 4))
-		var ok := spot.distance_to(START) > from_start
+		var spot := Vector2(_dice.randf_range(-1, 1), _dice.randf_range(-1, 1)) * (half - Vector2(4, 4))
+		var ok := spot.distance_to(start) > from_start
 		for c: Creature in creatures:
 			ok = ok and spot.distance_to(c.home) > 7.0
 		if ok:

@@ -2300,3 +2300,129 @@ msgstr "The colossus is the slowest wave I've ever stood on. But so tall!"
 
 msgid "Przerwa"
 msgstr "Paused"
+
+msgid "Dokąd idzie kolos?"
+msgstr "Where is the colossus going?"
+
+msgid "Tam kolos nie zna jeszcze drogi:"
+msgstr "The colossus doesn't know the way there yet:"
+
+msgid "Mam dwie kuźnie i jedne nogi. Dlatego chodzę szybko."
+msgstr "Two forges, one pair of legs. That's why I walk fast."
+
+msgid "Kolos pozwolił mi rozpalić piec. Pod warunkiem, że nie będę kuć, gdy śpi."
+msgstr "The colossus let me light a furnace. On one condition: no hammering while he sleeps."
+
+msgid "Te rakiety? Testowe. Ta większa też. Cofnij się o krok. Jeszcze o krok."
+msgstr "Those rockets? Just tests. The bigger one too. Take a step back. One more."
+
+msgid "Ashorn wpada tu się ogrzać. Ja przy nim też."
+msgstr "Ashorn drops by to warm up. So do I, next to him."
+
+msgid "kuźnia z Cyndry"
+msgstr "a forge from Cyndra"
+
+msgid "Kuźnia Brasy"
+msgstr "Brasa's forge"
+
+msgid "Stare paleniska Cyndry: %d / 3"
+msgstr "Old hearths of Cyndra: %d / 3"
+
+msgid "Wszystkie trzy paleniska płoną. Żar Cyndry jest Twój, znajdziesz go u Igiełki."
+msgstr "All three hearths are burning. The Ember of Cyndra is yours, look for it at Needle's tent."
+
+msgid "Puść fajerwerki!"
+msgstr "Launch the fireworks!"
+
+msgid "Kolos rusza: %s"
+msgstr "The colossus sets off: %s"
+
+msgid "Lawa oddycha. Gdy ciemnieje, biegnij przez płyty. Gdy biją dzwony, już nie biegnij."
+msgstr "The lava breathes. When it goes dark, run across the plates. When the bells ring, don't."
+
+msgid "Nie chce Ci się czekać? Poświeć na dzwon. Lawa się go słucha, ja zresztą też."
+msgstr "Tired of waiting? Shine on a bell. The lava listens to it. So do I, come to think of it."
+
+msgid "Gorąca para nosi lepiej niż schody. Stań na otworze i nie patrz w dół."
+msgstr "Hot steam beats stairs. Stand on a vent and don't look down."
+
+msgid "Trzy stare paleniska zgasły, zanim się urodziłam. Zapal je, a dam Ci płomień, jakiego nie ma nikt."
+msgstr "Three old hearths went out before I was born. Light them and I'll give you a flame nobody else has."
+
+msgid "Ignik? Buszuje w rakietach na zachodzie. W moich rakietach, żeby było jasne."
+msgstr "Ignik? He's digging through the rockets in the west. My rockets, to be clear."
+
+msgid "Młot trzymam dla żelaza. Dla gości mam herbatę. Też parzy."
+msgstr "The hammer is for iron. Guests get tea. It burns too."
+
+msgid "Stare palenisko"
+msgstr "Old hearth"
+
+msgid "Płonie jak za dawnych lat."
+msgstr "It burns like in the old days."
+
+msgid "Zgasło wieki temu. Oświetl je latarnią, aż znów zapłonie."
+msgstr "It went out ages ago. Shine your lantern on it until it burns again."
+
+msgid "Gorąca para"
+msgstr "Hot steam"
+
+msgid "Stań na otworze, a przerzuci Cię nad lawą."
+msgstr "Stand on the vent and it will throw you over the lava."
+
+msgid "Dzwon Embari"
+msgstr "Embari bell"
+
+msgid "Lawa już stygnie. Biegnij przez płyty!"
+msgstr "The lava has cooled. Run across the plates!"
+
+msgid "Oświetl go latarnią, a lawa ostygnie od razu."
+msgstr "Shine your lantern on it and the lava cools at once."
+
+msgid "Spokojna kraina u stóp kolosa. Zagląda tu każdy, kto akurat przechodzi."
+msgstr "A quiet land at the feet of the colossus. Anyone passing by may drop in."
+
+msgid "Królestwo ognia. Lawa oddycha: gdy stygnie, otwiera przejścia. Żyją tu bohaterowie ognia."
+msgstr "The kingdom of fire. The lava breathes: when it cools, ways open. Heroes of fire live here."
+
+msgid "Lawa Cię wyrzuciła! Gdy biją dzwony, zejdź z płyt."
+msgstr "The lava threw you out! When the bells ring, get off the plates."
+
+msgid "Wszystkie paleniska płoną! Nowy płomień latarni czeka u Mistrza Igiełki."
+msgstr "All the hearths are burning! A new lantern flame awaits you at Master Needle's."
+
+msgid "Palenisko znów płonie! %d z 3, a w kieszeni nowe iskierki."
+msgstr "The hearth burns again! %d of 3, and new sparks in your pocket."
+
+msgid "Lawa oddycha. Biegnij, gdy ciemnieje."
+msgstr "The lava breathes. Run when it goes dark."
+
+msgid "Gdzieś między lawą gwiżdże czajnik…"
+msgstr "Somewhere among the lava a kettle is whistling…"
+
+msgid "Cyndra, królestwo ognia"
+msgstr "Cyndra, the kingdom of fire"
+
+msgid "Lawa oddycha. Gdy płynie, nikt przez nią nie przejdzie. Gdy stygnie, na brodach pojawiają się płyty i możesz przebiec."
+msgstr "The lava breathes. While it flows, nobody can cross. When it cools, plates appear at the fords and you can run across."
+
+msgid "Dzwony ostrzegają, że zaraz znów popłynie. Kto zostanie na płytach, tego lawa wyrzuci na brzeg i zabierze mu trochę światła."
+msgstr "The bells warn you that it is about to flow again. If you stay on the plates, the lava throws you ashore and takes some of your light."
+
+msgid "Nie chcesz czekać? Oświetl latarnią dzwon, a lawa ostygnie od razu. Są też kamienne mosty i otwory z gorącą parą."
+msgstr "Don't want to wait? Shine your lantern on a bell and the lava cools at once. There are also stone bridges and vents of hot steam."
+
+msgid "W kuźni na środku mieszka Brasa. Zagląda tu głównie ogień: Ignik, Ashorn i ich gorący znajomi."
+msgstr "Brasa lives in the forge in the middle. Mostly fire comes here: Ignik, Ashorn and their hot-headed friends."
+
+msgid "%s: tego nie uszyję. Podobno płonie gdzieś w Cyndrze."
+msgstr "%s: that I can't sew. They say it burns somewhere in Cyndra."
+
+msgid "Tego się nie kupi"
+msgstr "Not for sale"
+
+msgid "Żar Cyndry"
+msgstr "Ember of Cyndra"
+
+msgid "Brasa"
+msgstr "Brasa"

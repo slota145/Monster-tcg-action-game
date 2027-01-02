@@ -41,6 +41,9 @@ func _ready() -> void:
 	var places := {"market": Session.MARKET, "stall": Session.MARKET, "tailor": Session.MARKET, "errands": Session.MARKET, "rivals": Session.MARKET, "arena": Session.MARKET, "cards": Session.CARDS, "versus": Session.VERSUS, "reward": Session.VERSUS, "levels": Session.CARDS}
 	if args[2].begins_with("hub"):
 		places[args[2]] = Session.MARKET
+		Session.game["trips"] = 1
+		if OS.has_environment("CYNDRA"):  # it has been visited, its forge stands here
+			Lands.visit(Session.game, Lands.CYNDRA)
 	get_tree().change_scene_to_file(Session.BATTLE if fight else Session.LAND if args[2].begins_with("land") else places.get(args[2], Session.MENU))
 	for i: int in 3:
 		await get_tree().process_frame
@@ -101,6 +104,8 @@ func _ready() -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(args[0].path_join(args[2] + args[1] + ".png"))
+	if OS.has_environment("STATS"):  # what the phone has to draw
+		print("saved stats: %d objects, %d triangles, %d draw calls" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 	print("saved ", args[2])
 	get_tree().quit()
 
@@ -129,6 +134,12 @@ func _hub(market: Node, shot: String) -> void:
 	RenderingServer.render_loop_enabled = true
 	(market.get("hud") as HubHud).touch = OS.has_environment("TOUCH")
 	(market.get("hud") as Control).visible = true
+	if shot == "hub_map":
+		market.call("_set_out")
+	elif OS.has_environment("FIREWORKS"):
+		view.fireworks()
+		for i: int in 75:
+			await get_tree().process_frame
 
 
 ## fight_1 (touch buttons), fight_2 (a storm), fight_picture, fight_sun, fight_boom, fight_spikes: plays by AI until the moment.
@@ -478,6 +489,13 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 func _trip(shot: String) -> void:
 	if shot != "land_welcome":
 		Session.game["trips"] = 1
+	if shot.begins_with("land_cyndra"):
+		if shot != "land_cyndra_welcome":
+			Lands.visit(Session.game, Lands.CYNDRA)
+		Session.game["land"] = "cyndra"
+		Expedition.current = Expedition.new(Session.game, 3)
+		Expedition.current.sim = CyndraSim.new([&"iskrak", &"zgliszcz", &"basalda", &"tarkana", &"fulmi"], [&"echo", &"gejzer"], 6, [0] if OS.has_environment("FOUND") else [])
+		return
 	Expedition.current = Expedition.new(Session.game, 3)
 	Expedition.current.sim = LandSim.new(Heroes.WILD, [&"echo", &"gejzer"], 6)
 	if shot == "land_track":
@@ -493,7 +511,11 @@ func _land(land: Node, shot: String) -> void:
 	var view: LandView = land.get("view")
 	var hud: LandHud = land.get("hud")
 	hud.touch = true
+	hud.visible = not OS.has_environment("BARE")
 	land.set_process(false)
+	if sim is CyndraSim:  # land_cyndra (the arrival), land_cyndra_<x>,<y>; COLD=1: the lava has just cooled
+		await _cyndra(land, sim as CyndraSim, view as CyndraView, hud, shot.trim_prefix("land_cyndra").trim_prefix("_"))
+		return
 	var id := {"land_start": &"", "land_track": &"", "land_boss": &"kettlo", "land_caught": &"switka", "land_duel": &"zgliszcz", "land_dark": &"iskrak"}.get(shot, StringName(shot.trim_prefix("land_"))) as StringName
 	if id:
 		var c := sim.creatures[maxi(0, Heroes.WILD.find(id)) if id not in Strangers.IDS else 0]
@@ -588,6 +610,35 @@ func _land(land: Node, shot: String) -> void:
 			land.call("_news")
 			view.show_state(LandSim.STEP, 1.0)
 			land.call("_show_prize")
+		await get_tree().process_frame
+
+
+func _cyndra(land: Node, sim: CyndraSim, view: CyndraView, hud: LandHud, where: String) -> void:
+	var ahead := 0.0
+	if "," in where:
+		sim.at = Vector2(float(where.get_slice(",", 0)), float(where.get_slice(",", 1)))
+		sim.before = sim.at
+		sim.facing = Vector2.UP
+		sim.beam = Vector2.UP
+		view.set("_flight", 0.0)
+		view._move_camera(1.0)
+		if OS.has_environment("COLD"):
+			sim._breathe(true)
+			sim.breath = float(OS.get_environment("COLD"))
+		sim.light(OS.has_environment("LIGHT"))
+	elif where != "welcome":
+		ahead = float(OS.get_environment("AHEAD")) if OS.has_environment("AHEAD") else 0.2
+	RenderingServer.render_loop_enabled = false
+	for i: int in 24 + int(ahead * 60.0):
+		if i == 20 + int(ahead * 60.0):
+			RenderingServer.render_loop_enabled = true
+		if where == "welcome":
+			view.set("_flight", 0.0)
+		if land.get("_window") == null:
+			sim.step()
+			land.call("_news")
+			view.show_state(LandSim.STEP, 1.0)
+			hud.active = not view.flying()
 		await get_tree().process_frame
 
 
@@ -712,5 +763,7 @@ func _model(menu: Node) -> void:
 				body._bend()
 		if low:
 			body.rotate_x(0.75)
+		if OS.has_environment("FADE"):  # as in a bush
+			body.fade(float(OS.get_environment("FADE")))
 	for i: int in 3:
 		await get_tree().process_frame

@@ -4,6 +4,11 @@ extends RefCounted
 
 const HEROES := 4
 const WISPS := 2
+## In a kingdom there is more room.
+const KINGDOM_WISPS := 3
+## Who can be met in Cyndra: those who live there, and those of whom one or two come.
+const CYNDRA: Array[StringName] = [&"iskrak", &"zgliszcz"]
+const CYNDRA_GUESTS: Array[StringName] = [&"basalda", &"tarkana", &"fulmi"]
 
 ## The trip going on, or null.
 static var current: Expedition
@@ -25,10 +30,32 @@ func _init(game: Dictionary, random_seed := 0) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = random_seed if random_seed else randi()
 	stranger = Strangers.who(game)
+	if Lands.here(game) == Lands.CYNDRA:
+		_to_cyndra(game, dice)
+		return
 	var heroes := _heroes(game, dice, &"perlosz" if stranger == &"rimvald" else &"")  # his pond is frozen
 	if stranger:
 		heroes.append(stranger)
 	sim = LandSim.new(heroes, _wisps(game, dice), dice.randi())
+	if Strangers.has_track(game):
+		sim.leave_track()
+
+
+func _to_cyndra(game: Dictionary, dice: RandomNumberGenerator) -> void:
+	var heroes := CYNDRA.duplicate()
+	stranger = &"kettlo" if stranger == &"kettlo" else &""
+	if stranger:
+		heroes.append(stranger)
+	else:  # the same ones until a trip ends with something caught, like the strangers of the valley
+		var luck := RandomNumberGenerator.new()
+		luck.seed = int(game["strangers"]["luck"])
+		var ids := CYNDRA_GUESTS.duplicate()
+		for i: int in (2 if luck.randf() < 0.5 else 1):
+			var weights := PackedFloat32Array()
+			for id: StringName in ids:
+				weights.append(6.0 if not Collection.owns(game, id) else 1.0 if not Strangers.finished(game, id) else 0.3)
+			heroes.append(ids.pop_at(luck.rand_weighted(weights)))
+	sim = CyndraSim.new(heroes, _wisps(game, dice, KINGDOM_WISPS, Elements.Kind.FIRE), dice.randi(), Lands.secrets(game, Lands.CYNDRA))
 	if Strangers.has_track(game):
 		sim.leave_track()
 
@@ -52,10 +79,16 @@ static func _heroes(game: Dictionary, dice: RandomNumberGenerator, without: Stri
 
 
 ## Skills not owned yet; first those that somebody in the collection can use.
-static func _wisps(game: Dictionary, dice: RandomNumberGenerator) -> Array[StringName]:
+## In a kingdom two of them are of its element, when there are any.
+static func _wisps(game: Dictionary, dice: RandomNumberGenerator, count := WISPS, element := Elements.Kind.NONE) -> Array[StringName]:
 	var useful := Collection.missing(game, [Cards.Type.SKILL])
 	var out: Array[StringName] = []
-	while out.size() < WISPS and not useful.is_empty():
+	if element != Elements.Kind.NONE:
+		var near := useful.filter(func(id: StringName) -> bool: return element in Cards.get_card(id).elements)
+		while out.size() < count - 1 and not near.is_empty():
+			out.append(near.pop_at(dice.randi() % near.size()))
+			useful.erase(out[-1])
+	while out.size() < count and not useful.is_empty():
 		out.append(useful.pop_at(dice.randi() % useful.size()))
 	return out
 

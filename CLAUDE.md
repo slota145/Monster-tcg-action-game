@@ -60,13 +60,23 @@
 - Każda istota wymaga innego podejścia. Po zmianie liczb uruchom `tests/test_land.gd`: gra tam też gracz
   ze spóźnionym refleksem (`casual_keeper.gd`). W dolinie żyją tylko `Heroes.WILD`; reszta czasem tędy przechodzi (`strangers.gd`: Velmo kradnie, Fulmi gubi paczki, Kettlo to boss po tropach, Umbrelle chodzi z cieniem, Basalda gotuje, Rimvald zamraża staw, Glimra chce światła przez trzy kryształy, Tarkana chce błysku tuż przed ciosem, Sirrok ucieka pod piaskiem, Ossandra prowadzi taniec po kręgach, Benthra chce światła długiego jak jej nuta, Aurelin chce światła w swoim kolorze, Morvane skrada się w ciemności, Mirello zamienia się miejscami z odbiciami, Carmesine chce ciemności i pilnują jej nietoperze, Tidara ściga się, a jej fala niesie). Rośliny i skały: `tools/blender/make_land.py`.
 
+## Królestwa (Cyndra)
+
+- `src/land/lands.gd` to lista krain i zapis (gdzie stoi kolos, co odkryto), `src/hub/map_window.gd` to mapa przy pomoście.
+- `cyndra_sim.gd` dziedziczy po `LandSim`: **jedyne miejsce z planem Cyndry** (między `# --- PLAN` a `# --- END OF PLAN`) i zasady lawy.
+  `cyndra_view.gd` dziedziczy po `LandView`: lawa (`src/world/lava.gdshader`), płyty na brodach, para, dzwony, przylot nad wulkanem.
+- Model robi `tools/blender/make_cyndra.py` (ok. 15 s; przy okazji kuźnię na kolosie, `cyndra_district.glb`). Ziemia jest w kafelkach, bo telefon liczy najwyżej 8 świateł na siatkę.
+  Po zmianie planu zbuduj model od nowa i uruchom `tests/test_cyndra.gd` i `tests/test_cyndra_scene.gd`.
+- Podgląd: `tools/screenshot.sh [folder] [WxH] land_cyndra` (przylot; `AHEAD=3` = trzy sekundy później), `land_cyndra_<x>,<y>` (`COLD=7` = lawa ostygła, `LIGHT=1`, `BARE=1` = bez przycisków), `hub_map`, `CYNDRA=1 ... hub_24,6.5`.
+- Brasa (Embari, kowalka) to model z `merchants.py`, jak kupcy.
+
 ## Miasto na kolosie
 
 - `src/hub/`: `hub_sim.gd` to zasady chodzenia i **jedyne miejsce z planem miasta** (stałe między `# --- PLAN` a `# --- END OF PLAN`),
   `hub_view.gd` obraz, `hub_hud.gd` dotyk, `talk.gd` kwestie bohaterów (każdy bohater musi mieć co najmniej dwie). Scena: `src/ui/market.gd`.
 - Plan czyta też `tools/blender/make_hub.py` (model `hub.glb`, ok. 15 s). Po zmianie planu zbuduj model od nowa i uruchom `tests/test_hub.gd`.
   Kolosa w menu robi `make_colossus.py`. Wspólne klocki: `town_kit.py` (domy, latarnie, skały, drzewa, poroże); materiały daje `src/world/stone_look.gd`.
-- Sześć pustych tarasów czeka na dzielnice królestw. Podgląd: `tools/screenshot.sh [folder] [WxH] hub`, `hub_<miejsce>` albo `hub_<x>,<y>` (`TOUCH=1` = z joystickiem, `QUALITY=0` = niska jakość grafiki).
+- Sześć tarasów to miejsca na dzielnice królestw; taras ognia zabudowuje Brasa po pierwszej wizycie w Cyndrze. Podgląd: `tools/screenshot.sh [folder] [WxH] hub`, `hub_<miejsce>` albo `hub_<x>,<y>` (`TOUCH=1` = z joystickiem, `QUALITY=0` = niska jakość grafiki).
 - Kupcy (Fela, Igiełka, Plotka) to modele z `tools/blender/merchants.py`, podgląd jak u bohaterów: `HERO=fela ... model`.
 
 ## Targ

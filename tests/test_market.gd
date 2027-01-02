@@ -168,7 +168,7 @@ func _evenings() -> Vector3:
 	var first := -1
 	var cards := -1
 	var all := -1
-	var wanted := Trade.looks(true) + Trade.looks(false)
+	var wanted := (Trade.looks(true) + Trade.looks(false)).filter(func(l: Trade.Look) -> bool: return l.price != Trade.FOUND)
 	for i: int in 300:
 		var trip := Expedition.new(game, i + 1)
 		for c: LandSim.Creature in trip.sim.creatures:

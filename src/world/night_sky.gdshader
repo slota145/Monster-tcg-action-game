@@ -1,6 +1,8 @@
 shader_type sky;
 // Night: a violet glow over the horizon, stars and a big moon.
 uniform vec3 moon_dir = vec3(0.35, 0.3, -1.0);
+// Over Cyndra the lava lights the sky from below.
+uniform float ember = 0.0;
 
 float hash(vec3 p) {
 	p = fract(p * 0.3183 + 0.1);
@@ -30,5 +32,6 @@ void sky() {
 	marks -= 0.09 * smoothstep(0.12, 0.09, length(p - vec2(0.5, 0.5)));
 	c = mix(c, vec3(0.86, 0.74, 0.52) * marks * marks, moon);
 	c += vec3(0.22, 0.14, 0.16) * exp(-max(d - 0.09, 0.0) * 8.0) * (1.0 - moon) * 0.55;
+	c += vec3(0.34, 0.07, 0.03) * ember * exp(-h * 3.5);
 	COLOR = c;
 }

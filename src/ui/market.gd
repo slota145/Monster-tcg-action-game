@@ -12,6 +12,14 @@ const PEOPLE: Array[Array] = [
 const RIVALS_AT: Array[Vector2] = [Vector2(9.0, -1.3), Vector2(8.4, 3.2), Vector2(9.7, 3.9)]
 const ARENA_AT := Vector2(9.6, 1.1)
 const DOCK_AT := Vector2(13.4, 14.2)
+## Brasa and her forge, once Cyndra has been visited.
+const BRASA_AT := Vector2(25.0, 6.5)
+const BRASA_SAYS: Array[String] = [
+	"Mam dwie kuźnie i jedne nogi. Dlatego chodzę szybko.",
+	"Kolos pozwolił mi rozpalić piec. Pod warunkiem, że nie będę kuć, gdy śpi.",
+	"Te rakiety? Testowe. Ta większa też. Cofnij się o krok. Jeszcze o krok.",
+	"Ashorn wpada tu się ogrzać. Ja przy nim też.",
+]
 const TREE_AT := Vector2(-11.3, -0.9)
 ## How many heroes walk here besides the team.
 const GUESTS := 2
@@ -34,6 +42,8 @@ var _near := &""
 var _left_over := 0.0
 var _step_wait := 0.0
 var _window: WindowPanel
+## The colossus is walking to another land: nothing else can be done.
+var _way_there := false
 
 
 func _ready() -> void:
@@ -46,6 +56,7 @@ func _ready() -> void:
 		sim.before = sim.at
 	view = HubView.new(sim, not _left_at.is_finite())
 	_left_at = sim.at
+	view.over_lava = Lands.here(Session.game) == Lands.CYNDRA
 	view.who = Trade.keeper(Session.game)
 	view.coat = Trade.coat_color(Session.game)
 	view.flame = Trade.flame_color(Session.game)
@@ -140,7 +151,14 @@ func _place_people() -> void:
 	_sign(&"arena", ARENA_AT + Vector2(0.9, 0.0), 4.4, Lang.t("Arena"), Lang.t("trening"), func() -> void: open(ArenaWindow.new()), ARENA_AT)
 	_sign(&"dock", DOCK_AT, 3.4, Lang.t("Pomost"), Lang.t("wyprawa z latarnią"), _set_out)
 	_sign(&"tree", TREE_AT, 2.9, Lang.t("Stare drzewo"), Lang.t("Twoje karty"), func() -> void: _go(Session.CARDS))
-	for i: int in HubSim.TERRACES.size():
+	var forge := Lands.visited(Session.game, Lands.CYNDRA)
+	if forge:
+		view.add_forge()
+		_stand(&"brasa", &"brasa", BRASA_AT, -130.0)
+		_sign(&"brasa", BRASA_AT, 2.55, Lang.t("Brasa"), Lang.t("kuźnia z Cyndry"), func() -> void: open(_forge()))
+		for off: Vector2 in [Vector2(1.15, -1.75), Vector2(2.05, 0.0), Vector2(-0.75, -2.25)]:
+			sim.add_solid(HubSim.TERRACES[0] + off)
+	for i: int in range(1 if forge else 0, HubSim.TERRACES.size()):
 		sim.add_spot(StringName("terrace_%d" % i), HubSim.TERRACES[i], 2.6)
 
 
@@ -173,7 +191,7 @@ func _paint(plate: Button, near: bool) -> void:
 func _process(delta: float) -> void:
 	_time.text = SavesWindow.play_time(float(Session.game.get("seconds", 0.0)))
 	delta = minf(delta, 0.1)
-	sim.move = Vector2.ZERO if _window else _way()
+	sim.move = Vector2.ZERO if _window or _way_there else _way()
 	if sim.move != Vector2.ZERO:
 		view.skip_flight()
 	_left_over += delta
@@ -186,7 +204,7 @@ func _process(delta: float) -> void:
 	if sim.at != sim.before and _step_wait <= 0.0:
 		_step_wait = 0.34
 		UiSound.play("step", -6.0)
-	_signs.visible = _window == null and view.landed()
+	_signs.visible = _window == null and view.landed() and not _way_there
 	_front.visible = _signs.visible
 	_show_near()
 	var taken: Array[Rect2] = []
@@ -231,7 +249,7 @@ func _show_near() -> void:
 		_act.visible = near != &""
 		_act.text = _act_words(near)
 	var walker := _walker(near)
-	view.mark(walker.at if walker else _places[near][0] if _places.has(near) else Vector2.ZERO, walker != null or near in [&"fela", &"igielka", &"plotka", &"rywale"])
+	view.mark(walker.at if walker else _places[near][0] if _places.has(near) else Vector2.ZERO, walker != null or near in [&"fela", &"igielka", &"plotka", &"rywale", &"brasa"])
 
 
 func _act_words(id: StringName) -> String:
@@ -266,6 +284,22 @@ func act() -> void:
 		open(_terrace(int(String(_near).trim_prefix("terrace_"))))
 
 
+func _forge() -> WindowPanel:
+	var window := WindowPanel.new(Lang.t("Kuźnia Brasy"), 640.0)
+	var words := UiTheme.label("„%s”" % Lang.t(BRASA_SAYS.pick_random()), 24)
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	window.body.add_child(words)
+	var found := Lands.secrets(Session.game, Lands.CYNDRA).size()
+	window.body.add_child(UiTheme.label(Lang.t("Stare paleniska Cyndry: %d / 3") % found if found < 3 else Lang.t("Wszystkie trzy paleniska płoną. Żar Cyndry jest Twój, znajdziesz go u Igiełki."), 20, UiTheme.SOFT))
+	var fire := UiTheme.button(Lang.t("Puść fajerwerki!"), true)
+	fire.pressed.connect(func() -> void:
+		window.close()
+		view.fireworks())
+	window.body.add_child(fire)
+	window.add_back()
+	return window
+
+
 func _terrace(i: int) -> WindowPanel:
 	var kind := (Elements.Kind.FIRE + i) as Elements.Kind
 	var window := WindowPanel.new(Lang.t("Pusty taras: %s") % Elements.title(kind), 620.0)
@@ -295,9 +329,46 @@ func _fit() -> void:
 		_front.add_theme_constant_override("margin_" + sides[i], roundi(free[i]))
 
 
+## The player says where the colossus should go; the first trip always leads to the valley.
 func _set_out() -> void:
+	if not Lands.open(Session.game):
+		_travel(Lands.VALLEY)
+		return
+	var map := MapWindow.new()
+	map.picked.connect(_travel)
+	open(map)
+
+
+func _travel(land: StringName) -> void:
 	Expedition.current = null
-	_go(Session.LAND)
+	var far := land != Lands.here(Session.game)
+	Session.game["land"] = String(land)
+	if not far:
+		_go(Session.LAND)
+		return
+	# a few heavy steps in the dark, and it is there
+	_way_there = true
+	if _window:
+		_window.close()
+	var night := ColorRect.new()
+	night.color = Color("#0d0a1c", 0.0)
+	night.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(night)
+	var words := UiTheme.title(Lang.t("Kolos rusza: %s") % Lands.get_land(land).title, 46)
+	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	words.modulate.a = 0.0
+	night.add_child(words)
+	var tween := create_tween()
+	tween.tween_property(night, "color:a", 1.0, 0.5)
+	tween.parallel().tween_property(words, "modulate:a", 1.0, 0.5)
+	for i: int in 3:
+		tween.tween_callback(func() -> void:
+			UiSound.play("huge", -8.0, 0.55)
+			Settings.buzz(40))
+		tween.tween_interval(0.45)
+	tween.tween_callback(_go.bind(Session.LAND))
 
 
 func _go(scene: String) -> void:
@@ -346,6 +417,9 @@ func open(window: WindowPanel) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _way_there:
+		get_viewport().set_input_as_handled()
+		return
 	if _window:
 		return
 	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
@@ -381,6 +455,8 @@ func _notification(what: int) -> void:
 
 
 func _back() -> void:
+	if _way_there:
+		return
 	if _window:
 		_window.close()
 	else:

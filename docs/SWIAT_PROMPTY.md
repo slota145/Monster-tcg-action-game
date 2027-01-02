@@ -2,7 +2,7 @@
 
 Postać gracza, kolos, hub i sześć królestw. Razem 11 obrazków, każdy prompt wklej w całości.
 
-Stan: wszystkie obrazki są w `art/koncepty/`. W grze są już postać gracza, kolos, hub i kupcy. Królestwa czekają na swoją kolej, pierwsza Cyndra.
+Stan: wszystkie obrazki są w `art/koncepty/`. W grze są już postać gracza, kolos, hub, kupcy i Cyndra. Pozostałe królestwa czekają na swoją kolej.
 To koncepty, z których powstaną modele i krainy, a nie obrazki na karty. Kolejność jest według ważności: gdy skończy się limit, przerwij w dowolnym miejscu.
 
 Plan i zasady: `docs/WIZJA.md` („Nowy świat”). Nazwy królestw i szczegóły to propozycja.

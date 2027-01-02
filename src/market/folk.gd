@@ -3,10 +3,11 @@ extends Node3D
 ## People of the market. The merchants have models like the heroes (tools/blender/merchants.py), the rivals are still built
 ## from simple solids. Forward is +X. They breathe, look around and sometimes wave.
 
-const SCULPTED: Array[StringName] = [&"fela", &"igielka", &"plotka"]
+const SCULPTED: Array[StringName] = [&"fela", &"igielka", &"plotka", &"brasa"]
 
 ## coat, trim, skin, size, hat, hold, beard, hair
 const LOOKS: Dictionary[StringName, Dictionary] = {
+	&"brasa": {"coat": "#8a3038", "trim": "#d8a040", "skin": "#70686e", "hat": "fire", "hair": "#ff7a20", "hold": "", "wide": 1.1},
 	&"szprot": {"coat": "#28406e", "trim": "#f0e8d0", "skin": "#e0a888", "hat": "captain", "hair": "#e8e8f0", "beard": true, "hold": "", "wide": 1.1},
 	&"cesia": {"coat": "#e8c04a", "trim": "#fff4d0", "skin": "#f4d0b0", "hat": "braids", "hair": "#f0a040", "hold": "lamp", "wide": 0.85, "tall": 0.85},
 	&"mruk": {"coat": "#5c6068", "trim": "#7a5a3c", "skin": "#b88a70", "hat": "fur", "hair": "#a8a4a0", "beard": true, "hold": "", "wide": 1.4, "tall": 1.15},

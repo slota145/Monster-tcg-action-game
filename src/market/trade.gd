@@ -4,6 +4,8 @@ extends RefCounted
 ## In the save: "sparks", "stall" = ids of cards for sale, "looks" = bought looks, "coat" and "flame" = worn ones,
 ## "keeper" = who the player is, one of KEEPERS.
 
+## The price of what nobody sells: it has to be found in the world.
+const FOUND := -1
 ## Models of the player: a woman and a man in the same clothes.
 const KEEPERS: Array[StringName] = [&"latarniczka", &"latarnik"]
 const GIFT := 100
@@ -56,6 +58,7 @@ static func looks(coats: bool) -> Array[Look]:
 			Look.new(&"roza", false, "Różany", Color("#ff8fb8"), 220),
 			Look.new(&"fiolet", false, "Wróżebny fiolet", Color("#b98cff"), 220),
 			Look.new(&"gwiazda", false, "Światło gwiazd", Color("#fff6e0"), 400),
+			Look.new(&"zar", false, "Żar Cyndry", Color("#ff5a24"), FOUND),
 		]
 	return _looks.filter(func(l: Look) -> bool: return l.coat == coats)
 

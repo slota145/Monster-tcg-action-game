@@ -35,6 +35,7 @@ var _follow: Array[Node3D] = []
 var _offsets: Array[Transform3D] = []
 var _crystal: ShaderMaterial
 var _looks: Array[StandardMaterial3D] = []
+var _faded := 0.0
 ## Trick.DARE: how wide the arms are open.
 var _open := 0.0
 var _walk := 0.0
@@ -466,8 +467,17 @@ func _feel(delta: float, alive: bool) -> void:
 
 ## In a bush: the player still sees their own hero, only paler.
 func fade(amount: float) -> void:
-	for node: Node in _tilt.find_children("*", "MeshInstance3D", true, false):
-		(node as MeshInstance3D).transparency = amount
+	if is_equal_approx(amount, _faded):
+		return
+	_faded = amount
+	for node: Node in _tilt.find_children("*", "MeshInstance3D", true, false):  # each hero has materials of their own; the mobile renderer knows no other way
+		var part := node as MeshInstance3D
+		for k: int in part.mesh.get_surface_count() if part.mesh else 0:
+			var look := part.get_active_material(k) as BaseMaterial3D
+			if look:
+				look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if amount > 0.0 else BaseMaterial3D.TRANSPARENCY_DISABLED
+				look.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS if amount > 0.0 else BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+				look.albedo_color.a = 1.0 - amount
 
 
 ## Painted by the colours of the model, and dyed; a hit lights it up.

@@ -60,6 +60,7 @@ func _prepare() -> void:
 	Trade.prepare(game)
 	Errands.prepare(game)
 	Strangers.prepare(game)
+	Lands.prepare(game)
 
 
 func save() -> bool:

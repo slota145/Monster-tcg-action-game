@@ -1,9 +1,9 @@
-"""The three merchants of the town in clean planes, drawn after art/koncepty/kupcy.jpg: Fela (Gorrun, cards), Master Needle (Lumeni,
-clothes) and Aunt Gossip (Averi, letters). They stand on the body of the keeper. Used by fela_, igielka_ and plotka_planes.py."""
+"""The merchants of the town in clean planes, drawn after art/koncepty/kupcy.jpg: Fela (Gorrun, cards), Master Needle (Lumeni,
+clothes) and Aunt Gossip (Averi, letters). Brasa (Embari, the smith of Cyndra) after embari.jpg. They stand on the body of the keeper. Used by fela_, igielka_ and plotka_planes.py."""
 import math
 import numpy as np
 from keeper import BRASS, DARK, GOLD, LEATHER, SHINE, TAN, UP, WHITE, Keeper
-from planes_kit import Head, Piece, Rock, boot, buckle, button, cloth, ear, feather, free, grin, grip, hand, hew, hoop, limb_weights, leg_weights, lock, pouch, rope, shade, strand
+from planes_kit import Head, Piece, Rock, boot, buckle, button, cloth, ear, feather, free, gash, grin, grip, hand, hew, hoop, limb_weights, leg_weights, lock, pouch, rope, shade, strand
 from sculpt import F, Shape, ball, loft, mix, rgb, smooth, tube, unit, vec
 
 PAPER, PAPER_L = rgb("#c9ab78"), rgb("#f4e6c4")
@@ -733,4 +733,169 @@ class Gossip(Merchant):
     def colour(self, part, p, n):
         if part == "trousers":
             return shade(rgb("#3a2c24"), rgb("#6e5844"), n)
+        return super().colour(part, p, n)
+
+
+class Brasa(Merchant):
+    """The smith of Cyndra, an Embari: stone-grey skin with embers in its cracks, hair that burns at its ends, a wide smile for good steel."""
+    HELD = {}
+    CLOTH = (rgb("#5a1c20"), rgb("#b04a40"))
+    BOOT = (rgb("#33221c"), rgb("#7a5640"))
+    HAIR = [rgb("#1c1416"), rgb("#3a2826"), rgb("#8a3a20")]
+    FIRE = [rgb("#8a2c12"), rgb("#ff6a18"), rgb("#ffc850")]
+    lips, lashes, brows = "#6a3a40", "#141014", "#1c1618"
+    iris = ("#c83a08", "#ffb030")
+
+    def __init__(self):
+        super().__init__(True)
+        self.H = Head(0.332, (0.042, 0, 1.672))
+        self.H.set_eyes((0.222, 0.128, 0.0), 0.094, 0.043, 0.032, 0.020)
+        self.torso = [(0.88, 0.118, 0.172, -0.006), (0.98, 0.106, 0.154, -0.002), (1.08, 0.090, 0.124, 0.002), (1.22, 0.106, 0.154, 0.008), (1.34, 0.110, 0.188, 0.004), (1.43, 0.084, 0.166, -0.008), (1.49, 0.058, 0.092, -0.012)]
+        self.skin, self.neck, self.wide = (rgb("#5a5660"), rgb("#aaa4ac")), 0.048, 0.212
+        self.waist, self.sleeve, self.palm, self.low_skin = 1.055, 0.070, 1.14, 1.33
+        w = self.wide
+        self.arms = {"l": (vec(-0.004, w, 1.400), vec(-0.020, w + 0.130, 1.170), vec(0.075, w + 0.190, 0.965)),
+                     "r": (vec(-0.004, -w, 1.400), vec(-0.105, -w - 0.175, 1.185), vec(0.050, -w - 0.030, 1.045))}
+        self.open = {"l": ((0.24, 0.10, -1), (0.10, -1, 0.0), ((0.16, 0.20, 0.14), (0.22, 0.26, 0.18), (0.28, 0.32, 0.2), (0.34, 0.36, 0.3)), (0.22, 0.07, 0.07, 0.24), 1),
+                     "r": ((0.75, 0.55, -0.35), (-0.25, 0.85, 0.35), ((0.20, 0.30, 0.2), (0.22, 0.32, 0.2), (0.26, 0.34, 0.2), (0.32, 0.36, 0.2)), (0.16, 0.06, 0.06, 0.2), 1)}
+
+    def shirt(self):
+        s = Shape("coat", step=0.0040)
+        s.add(loft(self.torso, 0.018))
+        for y in (1, -1):
+            s.add(ball((0.060, y * 0.074, 1.292), (0.090, 0.086, 0.086)), 0.035)
+            a, e, w = self.arms["l" if y > 0 else "r"]
+            s.add(tube([(-0.006, y * 0.08, 1.460, 0.046), (*a, 0.068), (*(a + (e - a) * 0.5), 0.066), (*(a + (e - a) * 0.88), 0.060)], 5), 0.025)
+        def neck(p):
+            return np.maximum(1.372 + 1.5 * np.abs(p[:, 1]) - p[:, 2], 0.02 - p[:, 0]) * 0.5
+        s.cut((neck, vec(0, -0.2, 1.3), vec(0.3, 0.2, 1.7)), 0.0)
+        s.cut(tube([(-0.014, 0, 1.44, 0.070), (-0.010, 0, 1.60, 0.078)], 1), 0.0)
+        return s
+
+    def face(self, skin):
+        teeth, _ = grin(self.H, skin, 0.074, -0.214, -0.246, 0.008, 6)
+        front = self.H.front(skin)
+        made = teeth + self.eyes(skin) + self.H.lashes(front, self.lashes, 1.15, 0.038)
+        made += self.H.line(front, [(0.042, 0.112, 0.013), (0.095, 0.140, 0.019), (0.160, 0.158, 0.015), (0.236, 0.128, 0.003)], self.brows, 0.55, 4, 0.004)
+        return made + self.smile(skin, front, self.lips, 0.082, -0.230)
+
+    def tail(self):
+        """Dark hair pulled up from every side into a high tail that burns."""
+        out, rng = [], np.random.default_rng(6)
+        for i in range(22):
+            a = i / 22 * 360 + 4
+            front = math.cos(math.radians(a))
+            low = 0.335 if front > 0.80 else 0.20 if front > 0.35 else 0.02 if front > -0.2 else -0.27
+            j = rng.uniform(-1, 1, 3)
+            rows = [(a, low, 0.98, 0.046), (a + 4 * j[0], low + 0.07, 1.03, 0.080), (a + 6 * j[1], (low + 0.50) / 2 + 0.02, 1.05, 0.092), (a + 8 * j[2], 0.475, 1.03, 0.084), (a, 0.540, 0.66, 0.050)]
+            looks = self.HAIR if i % 4 else [self.HAIR[0], rgb("#7a2c18"), rgb("#d05a1c")]
+            out.append(self.falling(rows, looks, 0.88 + 0.09 * (i % 3)))
+        c = vec(-0.200, 0, 0.500)
+        out.append(Piece("hair", *rope([(*self.H.h(-0.13, 0, 0.43), 0.052), (*self.H.h(-0.17, 0, 0.53), 0.040), (*self.H.h(-0.22, 0, 0.61), 0.036)], 8)[:2], self.HAIR[0]))
+        out.append(hoop("hair", self.H.h(-0.18, 0, 0.545), (-0.45, 0, 1), 0.040, 0.012, 9, 5, TAN, False, 1.5))
+        for i in range(24):  # fans out behind, dark at its root and fire at its end
+            q = (i * 0.618) % 1 * 2 - 1
+            layer = i % 3
+            j = rng.uniform(-1, 1, 3)
+            far, high, drop = 0.30 + 0.14 * layer + 0.07 * j[0], 0.17 - 0.06 * layer + 0.10 * j[1] - 0.10 * abs(q), 0.36 + 0.16 * layer + 0.20 * j[2]
+            y = q * (0.27 - 0.03 * layer) + 0.04 * j[1]
+            pts = [(-0.18, y * 0.15, 0.555, 0.046), (-0.24 - far * 0.25, y * 0.55, 0.61 + high * 0.70, 0.090), (-0.25 - far * 0.66, y * 1.00, 0.60 + high * 0.85, 0.098), (-0.25 - far, y * 1.25, 0.57 - drop * 0.18, 0.090), (-0.20 - far, y * 1.30, 0.56 - drop * 0.62, 0.070), (-0.26 - far, y * 1.45, 0.54 - drop, 0.042), (-0.40 - far, y * 1.70, 0.56 - drop * 1.18, 0.003)]
+            hot = i % 3 != 1
+            made = lock(self.H, c, pts, self.FIRE if hot else [self.HAIR[0], rgb("#6a2414"), rgb("#ff8a24")], "hair", (0.62, 1.0, 0.80, 1.12)[i % 4], 0.8)
+            made.glow = hot
+            out.append(made)
+        for s, a, high, long in ((1, 40, 0.38, 0.60), (-1, 36, 0.40, 0.48), (-1, 62, 0.26, 0.62)):  # some got away
+            rows = [(s * (a + 14 * t + 7 * math.sin(i * 1.9)), high - long * t, 1.10 + 0.09 * math.cos(i * 1.9) + 0.06 * t, 0.022 * (1 - 0.5 * t) if i < 7 else 0.003) for i, t in enumerate(np.linspace(0, 1, 8))]
+            out.append(self.falling(rows, [self.HAIR[1], rgb("#e0521a"), rgb("#ffb040")], 1.0, True, "hair", 0.7))
+        return out
+
+    def leather(self, shirt):
+        dark, back, hem = rgb("#574e46"), rgb("#2c2624"), rgb("#8a7256")
+        torn = lambda u: 0.018 * np.maximum(0, np.sin(u * 21.0)) + 0.045 * np.maximum(0, np.cos(u * 8.0 + 1.5)) ** 6
+        made = [self.gown("apron", 66, -66, 1.060, 0.545, 0.085, 0.036, 16, (0, 0.10, 0.28, 0.46, 0.64, 0.82, 0.95, 1), (dark, back, hem), 0.014, torn, 0.014, 0.03)]
+        x = lambda y, z: shirt.front(y, z, start=0.5)
+        def bib(u, v):
+            z = 1.352 - (1.352 - 1.050) * v
+            y = (0.5 - u) * 2 * (0.108 + 0.018 * v)
+            return np.stack([np.maximum(x(y, z), 0.108 - 0.20 * np.abs(y)) + 0.013, y, z], 1)
+        made.append(cloth("apron", bib, 10, (0, 0.06, 0.25, 0.45, 0.65, 0.85, 1), 0.012, dark * 1.06, back, hem, False, 0.05))
+        for s in (1, -1):
+            line = [(float(x(s * 0.090, 1.340)[0]) + 0.018, s * 0.090, 1.335), (float(x(s * 0.100, 1.40)[0]) + 0.012, s * 0.100, 1.405), (0.030, s * 0.108, 1.486), (-0.030, s * 0.108, 1.494), (-0.104, s * 0.094, 1.440), (-0.140, s * 0.060, 1.320), (-0.136, 0.0, 1.170)]
+            made.append(strand("apron", [(*p, 0.017) for p in line], [LEATHER * 1.3, TAN * 0.85], 4, 0.35, (1, 0, 0.9)))
+            made += buckle("apron", (line[0][0] + 0.013, s * 0.091, 1.350), (1, 0, 0.4), UP, 0.020, GOLD, 0.005)
+            # the open collar
+            root = vec(0.070, s * 0.050, 1.455)
+            made.append(strand("coat", [(*(root + vec(-0.065, s * 0.028, 0.030)), 0.016), (*root, 0.030), (*(root + vec(0.030, s * 0.030, -0.050)), 0.024), (*(root + vec(0.034, s * 0.052, -0.082)), 0.002)], [self.CLOTH[1] * 0.9, self.CLOTH[1] * 1.15], 4, 0.30, (0.8, s * 0.3, 0.5)))
+        front = lambda deg, z, more: self.ring(np.array([math.radians(deg)]), np.array([max(z, self.torso[0][0])]), more)[0] * vec(1, 1, 0) + UP * z
+        made.append(self.strap(lambda a: 1.045 + 0.0 * a, 0.027, 0.054, 0.030, LEATHER * 1.45, LEATHER * 1.9))
+        made += buckle("belt", front(0, 1.045, 0.066), (1, 0, 0), UP, 0.034, GOLD, 0.008)
+        o = vec(math.cos(0.45), math.sin(0.45), 0)
+        p = front(26, 1.02, 0.066)
+        made.append(strand("belt", [(*p, 0.016), (*(p + o * 0.030 - UP * 0.10), 0.017), (*(p + o * 0.046 - UP * 0.17), 0.016)], [TAN * 0.8, TAN], 4, 0.25, tuple(o)))
+        made.append(button("belt", p + o * 0.046 - UP * 0.175, (o[0], o[1], 0.2), 0.016, GOLD, 0.012, 5))
+        # a hammer in a loop on her left side
+        deg = 62
+        o = vec(math.cos(math.radians(deg)), math.sin(math.radians(deg)), 0)
+        side = np.cross(UP, o)
+        m = front(deg, 0.955, 0.074)
+        made.append(strand("belt", [(*(m + side * 0.02 + UP * 0.10 - o * 0.020), 0.014), (*(m + o * 0.030 + UP * 0.03), 0.014), (*(m + o * 0.026 - UP * 0.03), 0.014), (*(m - o * 0.02 - UP * 0.05), 0.012)], [LEATHER * 1.5, TAN * 0.9], 4, 0.3, tuple(side)))
+        made.append(Piece("belt", *rope([(*(m + UP * 0.115 + o * 0.004), 0.014), (*(m - UP * 0.17 + o * 0.022), 0.017)], 6)[:2], TAN * 0.9))
+        h = m + UP * 0.115 + o * 0.004
+        v, f, _ = rope([(*(h - side * 0.062), 0.027), (*(h - side * 0.052), 0.034), (*(h + side * 0.050), 0.034), (*(h + side * 0.062), 0.027)], 4, 1, 1.0, tuple(o), 0.5)
+        made.append(Piece("belt", v, f, rgb("#a8aab8")))
+        made.append(Piece("belt", *rope([(*(h - side * 0.012), 0.037), (*(h + side * 0.012), 0.037)], 4, 1, 1.0, tuple(o), 0.5)[:2], GOLD * 0.9))
+        o = vec(math.cos(math.radians(-58)), math.sin(math.radians(-58)), 0)
+        made += pouch("belt", front(-52, 0.965, 0.070), o, 0.044, 0.052, 0.040, TAN * 0.75, mix(LEATHER, TAN, 0.3), GOLD)
+        return made
+
+    def parts(self):
+        skin, shirt = self.head(), self.shirt()
+        face = self.face(skin)
+        shapes = [(skin, 1900, True), (self.scalp(), 420, True), (shirt, 1250, False), (self.trousers(), 460, True), (self.boots(), 900, True), (self.limbs(0.0, 1.10, 0.040), 2000, False)]
+        made = face + self.tail() + self.leather(shirt)
+        for name in ("l", "r"):
+            a, e, w = self.arms[name]
+            d, up = unit(w - e), unit(e - a)
+            made.append(hoop("arm_" + name, a + (e - a) * 0.90, up, 0.060, 0.019, 10, 5, self.CLOTH[1] * 1.05, False, 1.5))
+            g = e + (w - e) * 0.42  # the wide edge of a glove
+            made.append(Piece("fore_" + name, *rope([(*(g - d * 0.006), 0.052), (*(g + d * 0.006), 0.060), (*(g + d * 0.055), 0.048), (*(w - d * 0.01), 0.036)], 9)[:2], mix(LEATHER, TAN, 0.55)))
+            made.append(hoop("fore_" + name, g + d * 0.004, d, 0.057, 0.006, 9, 4, TAN * 1.05))
+        for s in (1, -1):
+            made.append(hoop("shin_" + ("l" if s > 0 else "r"), (0.0, s * 0.106, 0.405), (0, 0, 1), 0.070, 0.014, 9, 4, mix(LEATHER, TAN, 0.6), False, 2.0))
+            made.append(hoop("shin_" + ("l" if s > 0 else "r"), (-0.004, s * 0.106, 0.215), (0.1, 0, 1), 0.068, 0.009, 9, 4, LEATHER * 1.7, False, 1.4))
+
+        def cracks(near):
+            h = self.H.h
+            lines = [("skin", [h(0.24, 0.075, 0.300), h(0.27, 0.105, 0.235), h(0.27, 0.090, 0.185)], 0.0050), ("skin", [h(0.20, 0.215, -0.075), h(0.24, 0.180, -0.125), h(0.25, 0.165, -0.190)], 0.0048),
+                ("skin", [h(0.20, -0.225, -0.060), h(0.22, -0.205, -0.120)], 0.0042), ("skin", [(0.045, -0.030, 1.485), (0.065, -0.012, 1.440), (0.075, -0.020, 1.395)], 0.0055)]
+            for name, s in (("l", 1), ("r", -1)):
+                a, e, w = self.arms[name]
+                o = unit(vec(0.8, s * 0.6, 0.2))
+                lines.append(("arms", [e + (w - e) * t + o * 0.045 + vec(0, 0, 0.012 * (-1) ** i) for i, t in enumerate((0.10, 0.20, 0.32))], 0.0060))
+            return [gash(part, line, near, r, [rgb("#ff5a14"), rgb("#ffc050"), rgb("#ff5a14")]) for part, line, r in lines]
+        return shapes, made, cracks, []
+
+    def weights(self, part, p):
+        if part == "apron":  # below the belt it goes with the legs a little
+            return {"body": np.ones(len(p), F)}
+        return super().weights(part, p)
+
+    def unseen(self, part, p):
+        if part == "trousers":
+            return (p[:, 2] < 0.36) | (p[:, 2] > 1.02)
+        return super().unseen(part, p)
+
+    def skin_colour(self, part, p, n, blush="#b0504a", lid="#3a2c34"):
+        c = super().skin_colour(part, p, n, blush, lid)
+        if part == "arms":  # gloves
+            for name, s in (("l", 1), ("r", -1)):
+                a, e, w = self.arms[name]
+                d = w - e
+                on = ((p - e) @ d / (d @ d) > 0.50) & (p[:, 1] * s > 0)
+                c[on] = shade(mix(LEATHER, TAN, 0.15), TAN * 0.95, n[on])
+        return c
+
+    def colour(self, part, p, n):
+        if part == "trousers":
+            return shade(rgb("#3c161c"), rgb("#7c3034"), n)
         return super().colour(part, p, n)

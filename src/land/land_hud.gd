@@ -123,6 +123,9 @@ func _draw() -> void:
 	_draw_hint()
 	_draw_said()
 	_draw_clock()
+	if sim is CyndraSim:
+		_draw_breath(sim as CyndraSim)
+		_draw_home()
 	for parcel: Vector2 in sim.parcels:
 		_draw_lost(parcel, false)
 	if sim.track.is_finite():
@@ -262,19 +265,54 @@ func _draw_clock() -> void:
 	_words(UiTheme.TEXT_FONT, at + Vector2(-46, 72), "%d / %d" % [sim.carried, LandSim.PARCELS], 22, UiTheme.TEXT, 92.0)
 
 
+## The breath of the lava: a drop that is full of fire or dark, and how long it stays so.
+func _draw_breath(land: CyndraSim) -> void:
+	var at := Vector2(_free.x + 34.0, _free.y + 112.0)
+	var part := land.breath / (CyndraSim.COLD if land.cold else CyndraSim.FLOWS)
+	var late := land.cold and land.breath < CyndraSim.WARNS
+	var color := Color("#8fd0ff") if land.cold and not late else Color("#ff7a2c")
+	draw_circle(at, 34.0, Color(UiTheme.NIGHT, 0.8))
+	draw_arc(at, 29.0, -PI * 0.5, -PI * 0.5 + TAU * part, 40, color if not late or int(land.time * 6.0) % 2 == 0 else UiTheme.RED, 7.0, true)
+	draw_colored_polygon([at + Vector2(0, -19), at + Vector2(11, 2), at + Vector2(8, 11), at + Vector2(0, 15), at + Vector2(-8, 11), at + Vector2(-11, 2)], Color("#4a3a44") if land.cold else Color("#ff8a2a"))
+	if not land.cold:
+		draw_colored_polygon([at + Vector2(0, -5), at + Vector2(5, 5), at + Vector2(0, 11), at + Vector2(-5, 5)], Color("#ffe08a"))
+
+
+## In a big land one has to know where the ladder is.
+func _draw_home() -> void:
+	var at := _screen(sim.ladder, 0.8)
+	if Rect2(Vector2.ZERO, size).grow(-20.0).has_point(at):
+		return
+	var box := Rect2(46.0, 110.0, size.x - 92.0, size.y - 156.0)
+	var edge := _edge(box, (at - box.get_center()).normalized())
+	draw_circle(edge, 17.0, Color(UiTheme.NIGHT, 0.7))
+	for x: float in [-6.0, 6.0]:
+		draw_line(edge + Vector2(x, -11), edge + Vector2(x, 11), UiTheme.SOFT, 3.0)
+	for y: float in [-6.0, 0.0, 6.0]:
+		draw_line(edge + Vector2(-6, y), edge + Vector2(6, y), UiTheme.SOFT, 3.0)
+
+
 ## The name of the nearest creature and what is known about it.
 func _draw_hint() -> void:
 	var near := sim.nearest(13.0)
+	var thing := sim.thing_near()
+	if thing and (near == null or float(thing["far"]) < near.at.distance_to(sim.at)) and (near == null or near.progress <= 0.0):
+		_hint(Lang.t(thing["title"]), Lang.t(thing["words"]), thing["color"])
+		return
 	if near == null:
 		return
 	var card := Cards.get_card(near.card)
 	var words := Lang.t(LandSim.HINTS[near.card]) if not near.wisp else Lang.t("Echo umiejętności. Ucieka przed światłem, więc idź za nim.")
 	if near.willing and near.card in [&"zgliszcz", &"kettlo"]:
 		words = Lang.t("Pokonany i pogodzony z losem. Świeć!")
+	_hint(card.title, words, card.color())
+
+
+func _hint(title: String, words: String, color: Color) -> void:
 	var wide := minf(size.x - 420.0, 860.0)
 	var at := Vector2((size.x - wide) * 0.5, _free.y)
 	draw_rect(Rect2(at, Vector2(wide, 74)), Color(UiTheme.NIGHT, 0.72))
-	_words(UiTheme.TITLE_FONT, at + Vector2(0, 31), card.title, 30, card.color(), wide)
+	_words(UiTheme.TITLE_FONT, at + Vector2(0, 31), title, 30, color, wide)
 	var big := 21
 	while big > 14 and UiTheme.TEXT_FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > wide - 20.0:
 		big -= 1

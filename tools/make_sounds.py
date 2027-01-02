@@ -179,3 +179,46 @@ for i, tone in enumerate((88, 93, 97, 100)):
     t = np.arange(length(0.9) - length(i * 0.055)) / R
     x[length(i * 0.055):] += (np.sin(2 * np.pi * hz(tone) * t) + 0.5 * np.sin(2 * np.pi * hz(tone) * 2.76 * t)) * np.exp(-t * 14)
 effect("coins", x, 1.0, 0.35)
+
+# Cyndra: a forge far away. Heavy drums, hammers that answer each other, a dark mode, big bells and the breath of the lava.
+rng = np.random.default_rng(21)
+effect("bell", sum(a * np.sin(2 * np.pi * 138 * h * np.arange(length(3.2)) / R) * np.exp(-np.arange(length(3.2)) / R * d) for h, a, d in ((0.5, 0.5, 0.9), (1, 1, 1.1), (1.19, 0.55, 1.5), (2.0, 0.5, 1.9), (2.74, 0.35, 2.8), (4.1, 0.16, 5))), 0.3, 0.6, 0.002)
+BEAT = 0.56
+CHORDS = [(38, 50, 57, 62, 65), (38, 51, 58, 63, 67), (36, 52, 55, 60, 67), (38, 50, 57, 62, 69), (34, 53, 58, 62, 65), (36, 55, 60, 63, 67), (39, 51, 58, 63, 70), (33, 52, 57, 61, 64)] * 2
+N = int(R * BEAT * 8 * len(CHORDS)); mix = np.zeros((2, N))
+
+
+def drum(f, fall, seconds=0.9):
+    t = np.arange(length(seconds)) / R
+    return np.sin(2 * np.pi * (f * t + 5 * (1 - np.exp(-t * 22)))) * np.exp(-t * fall) + 0.10 * noise(len(t), 9) * np.exp(-t * 26)
+
+
+def hammer(f):
+    t = np.arange(length(1.1)) / R
+    return sum(a * np.sin(2 * np.pi * f * h * t) * np.exp(-t * d) for h, a, d in ((1, 1, 7), (2.32, 0.7, 10), (3.87, 0.4, 16))) + 0.3 * noise(len(t), 1) * np.exp(-t * 90)
+
+
+for b, c in enumerate(CHORDS):
+    s0 = b * 8 * BEAT
+    for i, n in enumerate(c[:4]):
+        put(pad(n, 8 * BEAT), s0, (-0.5, 0.5, -0.2, 0.3)[i], 0.042)
+    for k, g in ((0, 0.34), (3, 0.16), (4, 0.26), (6.5, 0.14)):
+        put(drum(44 if k in (0, 4) else 62, 5), s0 + k * BEAT, 0, g)
+    if b % 4 != 0:
+        for k, f, g in ((2, 1180, 0.030), (2.5, 1180, 0.016), (6, 890, 0.026), (7, 1180, 0.014)):
+            put(hammer(f), s0 + k * BEAT, 0.6 if f > 1000 else -0.6, g)
+    for k, i in ((0, 1), (1, 2), (1.5, 3), (3, 2), (4, 1), (5, 3), (5.5, 4), (7, 2)):
+        if rng.random() < 0.78:
+            put(pluck(c[i], 2.0), s0 + k * BEAT, 0.35 * (-1) ** i, 0.12)
+    if b % 4 == 3:
+        put(bell(c[1]), s0, 0.2, 0.10)
+    if b % 2 and b > 3:  # a low voice that carries the tune
+        for k, i, long in ((0, 3, 2.0), (3, 4, 1.2), (5, 3, 1.6)):
+            t = np.arange(length(long)) / R; f = hz(c[i])
+            put(sum(np.sin(2 * np.pi * f * h * t + 0.5 * h * np.sin(2 * np.pi * 4.6 * t)) / h ** 1.6 for h in (1, 2, 3, 5)) * np.sin(np.pi * t / long) ** 1.2, s0 + k * BEAT, -0.15, 0.040)
+t = np.arange(N) / R
+breath = noise(N, 40) * (0.5 - 0.5 * np.cos(2 * np.pi * np.round(t[-1] / 9) * t / t[-1])) ** 2
+mix += 0.018 * breath
+for d, g in ((0.28, 0.26), (0.56, 0.20), (0.91, 0.12)):
+    mix += g * np.roll(mix[::-1], int(d * R), axis=1)
+write_music("cyndra_night.ogg", mix * 0.77 / np.abs(mix).max())

@@ -30,7 +30,7 @@ func _ready() -> void:
 	sim = trip.sim
 	sim.move = Vector2.ZERO
 	sim.light(false)
-	view = LandView.new(sim)
+	view = CyndraView.new(sim) if sim is CyndraSim else LandView.new(sim)
 	view.who = Trade.keeper(Session.game)
 	view.coat = Trade.coat_color(Session.game)
 	view.flame = Trade.flame_color(Session.game)
@@ -53,10 +53,12 @@ func _ready() -> void:
 	add_child(_home_button)
 	resized.connect(_fit)
 	_fit()
-	Music.play(self, Music.VALLEY)
+	Music.play(self, Music.CYNDRA if sim is CyndraSim else Music.VALLEY)
 	if not trip.begun:
 		trip.begun = true
-		if int(Session.game.get("trips", 0)) == 0:
+		if sim is CyndraSim:
+			_welcome_to_cyndra()
+		elif int(Session.game.get("trips", 0)) == 0:
 			_welcome()
 		elif trip.stranger:
 			hud.say(Lang.t({&"velmo": "Ktoś się tu skrada…", &"fulmi": "Ktoś tu pędzi jak burza!", &"kettlo": "Z głębi doliny słychać gwizd czajnika…",
@@ -78,6 +80,9 @@ func _process(delta: float) -> void:
 		return
 	delta = minf(delta, 0.1)
 	_steer()
+	if view is CyndraView:
+		hud.active = not (view as CyndraView).flying()
+		_pause_button.visible = hud.active
 	_left_over += delta
 	while _left_over >= LandSim.STEP and _window == null:
 		_left_over -= LandSim.STEP
@@ -88,7 +93,7 @@ func _process(delta: float) -> void:
 	if sim.noise > 2.0 and _step_wait <= 0.0:
 		_step_wait = 0.34
 		UiSound.play("step")
-	_home_button.visible = sim.at.distance_to(LandSim.LADDER) < 4.5 and (sim.time > 6.0 or not trip.caught.is_empty())
+	_home_button.visible = sim.at.distance_to(sim.ladder) < 4.5 and (sim.time > 6.0 or not trip.caught.is_empty())
 	_show_prize()
 	if not _farewell and _prize == null and _prizes.is_empty() and trip.empty():
 		_farewell = true
@@ -224,6 +229,25 @@ func _news() -> void:
 				UiSound.play("stolen")
 				hud.say(Lang.t("Velmo zwędził Ci przynętę!") if event["what_of"] == "bait" else Lang.t("Velmo zwędził Ci trochę światła!"))
 			"lamp": UiSound.play("shield")
+			"bells": UiSound.play("bell", -7.0, 0.85)
+			"cools": UiSound.play("lava_cools", -8.0)
+			"flows": UiSound.play("boil", -10.0, 0.8)
+			"rung":
+				UiSound.play("bell")
+				Settings.buzz(40)
+			"burned":
+				UiSound.play("lava_splash")
+				Settings.buzz(80)
+				hud.say(Lang.t("Lawa Cię wyrzuciła! Gdy biją dzwony, zejdź z płyt."))
+			"vent": UiSound.play("steam", -2.0)
+			"landed": UiSound.play("slam", -12.0)
+			"kindled":
+				var last := Lands.kindle(Session.game, event["which"])
+				Session.save()
+				trip.earned += Lands.SECRET
+				UiSound.play("rise")
+				Settings.buzz(80)
+				hud.say(Lang.t("Wszystkie paleniska płoną! Nowy płomień latarni czeka u Mistrza Igiełki.") if last else Lang.t("Palenisko znów płonie! %d z 3, a w kieszeni nowe iskierki.") % Lands.secrets(Session.game, Lands.CYNDRA).size(), 5.0)
 			"dark": UiSound.play("tap")
 			"bait": UiSound.play("throw")
 			"eats": UiSound.play("tap")
@@ -255,6 +279,32 @@ func _welcome() -> void:
 			Lang.t("Jasny krąg wokół Ciebie to hałas. Przycisk „Cicho” go zmniejsza."),
 			Lang.t("Latarnia jest magiczna: gdy odpoczywa, jej światło wraca, im dłużej, tym szybciej. Stare latarnie w dolinie ładują ją od razu."),
 			Lang.t("Strzałki przy krawędzi ekranu wskazują echa. Na targ wraca się po drabinie przy stopie olbrzyma.")]:
+		var line := UiTheme.label(words, 23)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		window.body.add_child(line)
+	window.add_back(Lang.t("Ruszam!")).theme_type_variation = "Gold"
+
+
+## The first time there are words; later only a short look at the volcano.
+func _welcome_to_cyndra() -> void:
+	var first := not Lands.visited(Session.game, Lands.CYNDRA)
+	Lands.visit(Session.game, Lands.CYNDRA)
+	Session.save()
+	(view as CyndraView).fly_in()
+	if not first:
+		hud.say(Lang.t("Lawa oddycha. Biegnij, gdy ciemnieje.") if trip.stranger == &"" else Lang.t("Gdzieś między lawą gwiżdże czajnik…"), 5.0)
+		return
+	while (view as CyndraView).flying():
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	if _window:
+		return
+	var window := _open(Lang.t("Cyndra, królestwo ognia"), 860.0)
+	for words: String in [Lang.t("Lawa oddycha. Gdy płynie, nikt przez nią nie przejdzie. Gdy stygnie, na brodach pojawiają się płyty i możesz przebiec."),
+			Lang.t("Dzwony ostrzegają, że zaraz znów popłynie. Kto zostanie na płytach, tego lawa wyrzuci na brzeg i zabierze mu trochę światła."),
+			Lang.t("Nie chcesz czekać? Oświetl latarnią dzwon, a lawa ostygnie od razu. Są też kamienne mosty i otwory z gorącą parą."),
+			Lang.t("W kuźni na środku mieszka Brasa. Zagląda tu głównie ogień: Ignik, Ashorn i ich gorący znajomi.")]:
 		var line := UiTheme.label(words, 23)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		window.body.add_child(line)
@@ -388,6 +438,8 @@ func _open(title_text: String, width: float) -> WindowPanel:
 func _input(event: InputEvent) -> void:
 	if _window:
 		return
+	if view is CyndraView and event.is_pressed() and (event is InputEventScreenTouch or event is InputEventKey or event is InputEventMouseButton):
+		(view as CyndraView).skip_flight()
 	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
 		for b: Button in [_pause_button, _home_button]:
 			if b.visible and b.get_global_rect().grow(8).has_point((event as InputEventScreenTouch).position):

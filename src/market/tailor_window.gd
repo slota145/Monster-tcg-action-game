@@ -75,7 +75,7 @@ func _draw_swatch(b: Button, one: Trade.Look) -> void:
 		b.draw_colored_polygon([middle + Vector2(-9, -26), middle + Vector2(9, -26), middle + Vector2(23, 15), middle + Vector2(-23, 15)], one.color)
 	else:
 		b.draw_colored_polygon([middle + Vector2(0, -28), middle + Vector2(15, 0), middle + Vector2(0, 15), middle + Vector2(-15, 0)], one.color)
-	var words := "" if owned else str(one.price)
+	var words := "" if owned else "?" if one.price == Trade.FOUND else str(one.price)
 	b.draw_string_outline(UiTheme.TEXT_FONT, Vector2(0, b.size.y - 6.0), words, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 19, 6, UiTheme.NIGHT)
 	b.draw_string(UiTheme.TEXT_FONT, Vector2(0, b.size.y - 6.0), words, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 19, UiTheme.GOLD)
 	if one.id == _coat or one.id == _flame:
@@ -89,7 +89,7 @@ func pick(id: StringName) -> void:
 		_coat = id
 	else:
 		_flame = id
-	_about.text = one.title
+	_about.text = one.title if one.price != Trade.FOUND or Trade.has_look(Session.game, id) else Lang.t("%s: tego nie uszyję. Podobno płonie gdzieś w Cyndrze.") % one.title
 	_show()
 
 
@@ -102,7 +102,7 @@ func cost() -> int:
 	var sum := 0
 	for id: StringName in [_coat, _flame]:
 		if not Trade.has_look(Session.game, id):
-			sum += Trade.look(id).price
+			sum += maxi(0, Trade.look(id).price)
 	return sum
 
 
@@ -111,14 +111,15 @@ func _show() -> void:
 	_picture.texture = HeroPortrait.get_keeper(Trade.look(_coat).color, Trade.look(_flame).color, _who)
 	var same := String(_coat) == str(Session.game["coat"]) and String(_flame) == str(Session.game["flame"]) and _who == Trade.keeper(Session.game)
 	var short := cost() - Trade.sparks(Session.game)
-	_buy.disabled = same or short > 0
-	_buy.text = Lang.t("Tak wyglądasz teraz") if same else (Lang.t("Brakuje iskierek: %d") % short if short > 0 else (Lang.t("Biorę za %d") % cost() if cost() else Lang.t("Zakładam")))
+	var found := [_coat, _flame].all(func(id: StringName) -> bool: return Trade.has_look(Session.game, id) or Trade.look(id).price != Trade.FOUND)
+	_buy.disabled = same or short > 0 or not found
+	_buy.text = Lang.t("Tego się nie kupi") if not found else Lang.t("Tak wyglądasz teraz") if same else (Lang.t("Brakuje iskierek: %d") % short if short > 0 else (Lang.t("Biorę za %d") % cost() if cost() else Lang.t("Zakładam")))
 	for b: Button in _swatches + _people:
 		b.queue_redraw()
 
 
 func buy() -> void:
-	if cost() > Trade.sparks(Session.game):
+	if _buy.disabled:
 		return
 	var paid := cost() > 0
 	Trade.wear(Session.game, _coat)

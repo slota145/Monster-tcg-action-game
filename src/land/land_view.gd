@@ -97,7 +97,7 @@ func _apply_quality() -> void:
 func show_state(delta: float, part: float) -> void:
 	_time += delta
 	var spot := sim.before.lerp(sim.at, part)
-	keeper.position = to_3d(spot)
+	keeper.position = to_3d(spot, sim.air)
 	_me.facing = sim.beam if sim.light_on else sim.facing
 	keeper.animate(delta, _me, (sim.at - sim.before) / LandSim.STEP)
 	var lamp := keeper.lantern()
@@ -860,19 +860,19 @@ func _light() -> void:
 
 func _color_at(spot: Vector2) -> Color:
 	var color := GROUND
-	for id: StringName in LandSim.PLACES:
-		color = color.lerp(GROUNDS[id], smoothstep(11.0, 5.0, spot.distance_to(LandSim.PLACES[id])))
-	color = color.lerp(Color("#8a7390"), smoothstep(5.5, 3.5, spot.distance_to(LandSim.START)) * 0.6)
+	for id: StringName in sim.homes:
+		color = color.lerp(GROUNDS[id], smoothstep(11.0, 5.0, spot.distance_to(sim.homes[id])))
+	color = color.lerp(Color("#8a7390"), smoothstep(5.5, 3.5, spot.distance_to(sim.start)) * 0.6)
 	return color
 
 
 ## Flat where one can walk, hills around, a cliff on the side of the camera.
 func _height(spot: Vector2) -> float:
-	var out := Vector2(maxf(0.0, absf(spot.x) - LandSim.HALF.x), maxf(0.0, -spot.y - LandSim.HALF.y))
+	var out := Vector2(maxf(0.0, absf(spot.x) - sim.half.x), maxf(0.0, -spot.y - sim.half.y))
 	var hill := out.length()
 	var rough := sin(spot.x * 0.9 + spot.y * 1.7) * cos(spot.y * 0.8 - spot.x * 0.4)
-	var low := maxf(0.0, spot.y - LandSim.HALF.y - 1.0)
-	var pond := smoothstep(LandSim.POND.z, LandSim.POND.z - 2.0, spot.distance_to(Vector2(LandSim.POND.x, LandSim.POND.y)))
+	var low := maxf(0.0, spot.y - sim.half.y - 1.0)
+	var pond := smoothstep(sim.pond.z, sim.pond.z - 2.0, spot.distance_to(Vector2(sim.pond.x, sim.pond.y)))
 	return hill * 0.75 + (rough * hill * 0.22 if hill > 0.0 else -absf(rough) * 0.10) - low * 1.6 - pond * 0.35
 
 
@@ -881,13 +881,13 @@ func _ground() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
 	var size := 1.75
-	var wide := int((LandSim.HALF.x + EDGE) * 2.0 / size)
-	var deep := int((LandSim.HALF.y + EDGE) * 2.0 / size)
+	var wide := int((sim.half.x + EDGE) * 2.0 / size)
+	var deep := int((sim.half.y + EDGE) * 2.0 / size)
 	for i: int in wide:
 		for j: int in deep:
 			var c: Array[Vector3] = []
 			for o: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-				var spot := Vector2((i + o.x) * size - LandSim.HALF.x - EDGE, (j + o.y) * size - LandSim.HALF.y - EDGE)
+				var spot := Vector2((i + o.x) * size - sim.half.x - EDGE, (j + o.y) * size - sim.half.y - EDGE)
 				c.append(Vector3(spot.x, _height(spot), spot.y))
 			var color := _color_at(Vector2(c[0].x, c[0].z))
 			for t: Array in [[0, 1, 2], [0, 2, 3]]:
@@ -905,7 +905,7 @@ func _ground() -> void:
 	ground.mesh = st.commit()
 	add_child(ground)
 	var water := MeshInstance3D.new()
-	water.mesh = HeroBody._cone(LandSim.POND.z - 0.4, LandSim.POND.z - 0.4, 0.02, 24)
+	water.mesh = HeroBody._cone(sim.pond.z - 0.4, sim.pond.z - 0.4, 0.02, 24)
 	var wet := StandardMaterial3D.new()
 	wet.albedo_color = Color("#3f9fd0b0")
 	wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -914,7 +914,7 @@ func _ground() -> void:
 	wet.emission_enabled = true
 	wet.emission = Color("#123a60")
 	water.material_override = wet
-	water.position = Vector3(LandSim.POND.x, -0.06, LandSim.POND.y)
+	water.position = Vector3(sim.pond.x, -0.06, sim.pond.y)
 	add_child(water)
 
 
@@ -938,7 +938,7 @@ func _plants() -> void:
 			_thing("rock_b" if i % 3 == 0 else "rock_a", Vector2(rock.x, rock.y), rock.z * 0.95, i * 1.9)
 	for tree: Vector3 in sim.trees:
 		var at := Vector2(tree.x, tree.y)
-		var burnt := minf(at.distance_to(LandSim.PLACES[&"zgliszcz"]), at.distance_to(LandSim.PLACES[&"iskrak"])) < 10.0
+		var burnt := minf(at.distance_to(sim.homes[&"zgliszcz"]), at.distance_to(sim.homes[&"iskrak"])) < 10.0
 		_trees.append(_thing("burnt" if burnt else ("plum" if _dice.randf() < 0.4 else "pine"), at, _dice.randf_range(0.85, 1.15), _dice.randf() * TAU))
 	for i: int in sim.lamps.size():
 		var at := Vector2(sim.lamps[i].x, sim.lamps[i].y)
@@ -958,23 +958,23 @@ func _plants() -> void:
 			var off := Vector2.from_angle(i * 2.4) * sqrt(i / 26.0) * bush.z
 			spots["grass"].append([Vector2(bush.x, bush.y) + off, 2.1])
 	for i: int in 900:
-		var at := Vector2(_dice.randf_range(-1, 1), _dice.randf_range(-1, 1)) * LandSim.HALF
-		var in_pond := at.distance_to(Vector2(LandSim.POND.x, LandSim.POND.y)) - LandSim.POND.z
-		if in_pond < 0.0 or at.distance_to(LandSim.PLACES[&"zgliszcz"]) < 7.0:
+		var at := Vector2(_dice.randf_range(-1, 1), _dice.randf_range(-1, 1)) * sim.half
+		var in_pond := at.distance_to(Vector2(sim.pond.x, sim.pond.y)) - sim.pond.z
+		if in_pond < 0.0 or at.distance_to(sim.homes[&"zgliszcz"]) < 7.0:
 			continue
 		if in_pond < 1.2:
 			spots["reed"].append([at, 0.8])
-		elif at.distance_to(LandSim.PLACES[&"switka"]) < 7.0 and i % 4 == 0:
+		elif at.distance_to(sim.homes[&"switka"]) < 7.0 and i % 4 == 0:
 			spots["mushroom"].append([at, _dice.randf_range(0.7, 1.7)])
-		elif at.distance_to(LandSim.PLACES[&"szkwalia"]) < 7.0 and i % 2 == 0:
+		elif at.distance_to(sim.homes[&"szkwalia"]) < 7.0 and i % 2 == 0:
 			spots["flower"].append([at, 1.3])
 		else:
 			spots["grass"].append([at, _dice.randf_range(0.7, 1.2)])
 	for i: int in 24:
-		spots["reed"].append([Vector2(LandSim.POND.x, LandSim.POND.y) + Vector2.from_angle(i * 0.262 + _dice.randf() * 0.15) * (LandSim.POND.z - 0.3), 0.9])
+		spots["reed"].append([Vector2(sim.pond.x, sim.pond.y) + Vector2.from_angle(i * 0.262 + _dice.randf() * 0.15) * (sim.pond.z - 0.3), 0.9])
 	for i: int in 150:  # the forest on the hills around
-		var at := Vector2(_dice.randf_range(-1, 1) * (LandSim.HALF.x + EDGE - 1.0), _dice.randf_range(-1, 1) * (LandSim.HALF.y + EDGE - 1.0))
-		if (absf(at.x) > LandSim.HALF.x + 1.5 and at.y < LandSim.HALF.y) or at.y < -LandSim.HALF.y - 1.5:
+		var at := Vector2(_dice.randf_range(-1, 1) * (sim.half.x + EDGE - 1.0), _dice.randf_range(-1, 1) * (sim.half.y + EDGE - 1.0))
+		if (absf(at.x) > sim.half.x + 1.5 and at.y < sim.half.y) or at.y < -sim.half.y - 1.5:
 			spots["pine"].append([at, _dice.randf_range(0.9, 1.7)])
 	for what: String in spots:
 		var many := MultiMesh.new()
