@@ -15,12 +15,22 @@ notes="Najnowsza wersja testowa: $version, kompilacja $build (kod $commit).
 
 Pliki \`game-*.pck\` i \`version.json\` służą aktualizacjom w grze."
 
+# GitHub sometimes answers with an error halfway, and then files are missing from the release: try again.
+again() {
+    for wait in 10 30 60 120; do
+        "$@" && return 0
+        echo "Failed, trying again in $wait s"
+        sleep "$wait"
+    done
+    "$@"
+}
+
 if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
     gh release create "$tag" --repo "$GITHUB_REPOSITORY" --prerelease --title "Wersja testowa (nightly)" --notes "$notes"
 fi
-gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
+again gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
     "$out/game.apk" "$out/game-windows.zip" "$out/game-linux.zip" \
     "$out/game-android.pck" "$out/game-desktop.pck"
-gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "$out/version.json"
-gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "Wersja testowa $version (kompilacja $build)" --notes "$notes"
+again gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "$out/version.json"
+again gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "Wersja testowa $version (kompilacja $build)" --notes "$notes"
 echo "Published build $build: https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag"
