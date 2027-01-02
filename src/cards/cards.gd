@@ -35,7 +35,7 @@ const EXTRA_NAMES: Dictionary[Skill.Trick, String] = {Skill.Trick.STICK: "Wybuch
 	Skill.Trick.RETURN: "Powrót", Skill.Trick.FINALE: "Finał", Skill.Trick.ANSWER: "Perła", Skill.Trick.CARRY: "O ścianę", Skill.Trick.SWARM: "Rozbłysk",
 	Skill.Trick.LIFE_BALL: "Oddaje Ci", Skill.Trick.RING: "Za przekroczenie", Skill.Trick.WATCH: "Za ukradzioną sekundę", Skill.Trick.EXPRESS: "Za paczkę", Skill.Trick.CROWN: "Iskra", Skill.Trick.PAL: "Skok głazu",
 	Skill.Trick.PINCH: "Leczy Cię o", Skill.Trick.FOREST: "Żar co pół sekundy", Skill.Trick.FURROW: "Korzenie", Skill.Trick.SWAP: "Wybuch ciemności", Skill.Trick.LADLE: "Stopiona skała", Skill.Trick.MASTERPIECE: "Gdy pęka", Skill.Trick.NONE: "Drugi błysk",
-	Skill.Trick.NOTE: "Krótka nuta", Skill.Trick.VERNISSAGE: "Finał", Skill.Trick.CLAWS: "Gdy wróg patrzy"}
+	Skill.Trick.NOTE: "Krótka nuta", Skill.Trick.VERNISSAGE: "Finał", Skill.Trick.CLAWS: "Gdy wróg patrzy", Skill.Trick.DOUBLE: "Odłamki"}
 
 static var _all: Dictionary[StringName, Card] = {}
 
@@ -74,7 +74,12 @@ static func details(card: Card, level := 1) -> String:
 		return card.about
 	var s := card.skill
 	var facts: Array[String] = []
-	if s.kind == Skill.Kind.SHIELD:
+	if s.trick == Skill.Trick.DOUBLE:
+		facts.append(Lang.t("Sobowtór stoi %s s, strzał %d") % [_seconds(s.lasts), roundi(s.damage)])
+	elif s.trick == Skill.Trick.ENCORE:
+		facts.append(Lang.t("Rola z siłą %d%% w każdym z trzech luster") % roundi(Passives.ROLE * BattleSim.ENCORE * 100.0))
+		facts.append(Lang.t("Samo światło %d%s") % [roundi(s.damage), " × 3"])
+	elif s.kind == Skill.Kind.SHIELD:
 		facts.append(Lang.t("Tarcza %d") % roundi(s.damage))
 	elif s.damage > 0.0:
 		var times := s.count if s.kind in [Skill.Kind.SHOT, Skill.Kind.RAIN] and s.count > 1 else (2 if s.trick == Skill.Trick.REPEAT else 3 if s.trick in [Skill.Trick.HALVES, Skill.Trick.NIGHT, Skill.Trick.VERNISSAGE] else 1)
@@ -82,7 +87,7 @@ static func details(card: Card, level := 1) -> String:
 			times = roundi(s.lasts / BattleSim.TICK)
 		facts.append(Lang.t("Obrażenia %s%d%s") % [Lang.t("co chwilę ") if s.trick == Skill.Trick.TWISTER else "", roundi(s.damage), " × %d" % times if times > 1 else ""])
 	if s.extra > 0.0:
-		facts.append("%s %d" % [Lang.t(EXTRA_NAMES.get(s.trick, "Potem")), roundi(s.extra)])
+		facts.append("%s %d%s" % [Lang.t(EXTRA_NAMES.get(s.trick, "Potem")), roundi(s.extra), " × %d" % BattleSim.DOUBLE_SHARDS if s.trick == Skill.Trick.DOUBLE else ""])
 	if s.trick == Skill.Trick.STROKE:
 		facts.append(Lang.t("Zielona leczy %d/s, fioletowa boli %d/s, przez %s s") % [roundi(s.pool_heal), roundi(s.pool_damage), _seconds(s.pool)])
 	elif s.pool_damage > 0.0:
@@ -258,6 +263,10 @@ static func _skills() -> void:
 	_only_for(&"morvane", &"szpony_snu", e.AIR)
 	_ultimate(&"najdluzsza_noc", e.DARK, r.EPIC, "Najdłuższa noc", "Gaśnie światło i wróg widzi tylko to, co tuż obok. Chodzisz niewidzialny i trzy razy skaczesz na niego z mroku. Przed każdym skokiem błysną Twoje oczy.", {"kind": k.NOVA, "trick": t.NIGHT, "damage": 165.0, "count": 3, "windup": 0.35, "radius": 1.45, "slow": 0.7})
 	_only_for(&"morvane", &"najdluzsza_noc", e.AIR)
+	_skill(&"dubler", e.WATER, r.EPIC, "Dubler", "Zostawiasz w lustrze swojego sobowtóra i wymykasz się na bok. Strzela jak Ty, tylko słabiej. Kto go rozbije, oberwie odłamkami.", {"kind": k.NOVA, "trick": t.DOUBLE, "damage": 22.0, "extra": 26.0, "cooldown": 10.0, "windup": 0.08, "radius": 1.2, "lasts": 6.0})
+	_only_for(&"mirello", &"dubler", e.LIGHT)
+	_ultimate(&"bis", e.LIGHT, r.LEGENDARY, "Bis!", "Trzy lustra stają wokół wroga i naraz grają ostatnią rolę, którą mu skradłeś. Jeśli jeszcze żadnej nie masz, tylko błyskają, słabiej.", {"kind": k.BLAST, "trick": t.ENCORE, "damage": 72.0, "windup": 0.3, "reach": 9.0, "radius": 3.0, "delay": 0.7})
+	_only_for(&"mirello", &"bis", e.WATER)
 	# weapons
 	_add(&"widly_mgiel", Type.WEAPON, r.RARE, [e.NONE], "Widły mgieł", "Strzelcy wypuszczają dwa słabsze pociski naraz. Walczący z bliska sięgają dalej.").weapon = {"twin": true}
 	_add(&"mlot_dzwonnika", Type.WEAPON, r.RARE, [e.NONE], "Młot dzwonnika", "Atak podstawowy jest wolniejszy, ale mocny i odpycha.").weapon = {"damage": 1.48, "cooldown": 1.5, "knock": 5.0}

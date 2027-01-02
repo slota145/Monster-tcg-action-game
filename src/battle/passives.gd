@@ -24,6 +24,7 @@ enum Kind {
 	ARIA,     ## Benthra: hurts more somebody who has little health left
 	COLOURS,  ## Aurelin: skills take turns in three colours: heals, slows, hurts more
 	FEAR,     ## Morvane: fear grows in those who are near; at the top his hit makes them run away for a moment
+	ROLE,     ## Mirello: one more button with the last skill of the enemy; each role is played once
 	SHADE,    ## Umbrelle: her shadow stays where she used a skill and repeats the next one from there
 }
 
@@ -31,7 +32,7 @@ const TITLES: Dictionary[Kind, String] = {Kind.OIL: "Dolewanie oliwy", Kind.ROCK
 	Kind.FAR: "Dalekowidz", Kind.RISE: "Jeszcze nie popiół", Kind.POCKET: "Kieszonkowiec", Kind.PARCELS: "Paczka pod drzwi", Kind.KETTLE: "Zagotowało się!",
 	Kind.RUNNING: "Z rozpędu", Kind.SHADE: "Cień ma swoje zdanie", Kind.CRUST: "Stygnie!", Kind.FROZEN: "Zimna krew", Kind.SPLIT: "Rozszczepienie",
 	Kind.CHEER: "Brawa!", Kind.CRUMBLE: "Rozsypka", Kind.LEFTOVERS: "Nic się nie marnuje",
-	Kind.ARIA: "Ostatnia aria", Kind.COLOURS: "Trzy barwy", Kind.FEAR: "Zły sen"}
+	Kind.ARIA: "Ostatnia aria", Kind.COLOURS: "Trzy barwy", Kind.FEAR: "Zły sen", Kind.ROLE: "Kradziona rola"}
 const ABOUT: Dictionary[Kind, String] = {
 	Kind.OIL: "Zwykły atak boli o 25% mocniej kogoś, kto się pali.",
 	Kind.ROCK: "Stojąc przy skale, obrywa o jedną czwartą słabiej.",
@@ -53,6 +54,7 @@ const ABOUT: Dictionary[Kind, String] = {
 	Kind.ARIA: "Gdy wrogowi zostaje mniej niż 40% zdrowia, wszystko, co śpiewa Benthra, boli go o jedną piątą mocniej.",
 	Kind.COLOURS: "Każda umiejętność ma inną barwę, zawsze po kolei. Zielona po trafieniu leczy Aurelina, niebieska spowalnia wroga, fioletowa boli mocniej.",
 	Kind.FEAR: "Kto stoi blisko Morvane'a, ten coraz bardziej się boi. Gdy strach jest pełny, następny cios sprawia, że wróg przez chwilę ucieka.",
+	Kind.ROLE: "Gdy wróg użyje umiejętności, Mirello dostaje dodatkowy przycisk i może zagrać ją sam, ale tylko raz. Nowa umiejętność wroga podmienia rolę. Supermocy nie kradnie.",
 }
 
 const OIL := 1.25
@@ -137,6 +139,9 @@ const FEAR_GROWS := 4.5
 const FEAR_FADES := 9.0
 const FEAR_REST := 5.0
 const FLEE := 0.85
+## Part of the power of a skill that is left in a stolen role, and seconds before it can be played.
+const ROLE := 0.75
+const ROLE_LATE := 0.35
 
 
 static func title(kind: Kind) -> String:

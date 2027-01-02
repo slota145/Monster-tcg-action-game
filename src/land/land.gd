@@ -62,7 +62,8 @@ func _ready() -> void:
 				&"umbrelle": "Ktoś spaceruje z parasolem. Cienie są dwa…", &"basalda": "Ziemia drży od ciężkich kroków. Pachnie lawą…",
 				&"rimvald": "Staw zamarzł w jednej chwili. Ktoś chodzi po lodzie…", &"glimra": "Coś błyska między drzewami. Ktoś rozstawił kryształy…",
 				&"tarkana": "Ktoś śmieje się na całą dolinę i woła: kto następny?", &"sirrok": "Piasek szeleści, choć nie ma wiatru…", &"ossandra": "Słychać walca i cichy stukot kości…",
-				&"benthra": "Ze stawu dobiega śpiew. Woda drży od każdej nuty…", &"aurelin": "Nad drzewami wisi zorza. Ktoś właśnie ją maluje…", &"morvane": "Robi się ciemniej. Coś na Ciebie patrzy…"}[trip.stranger]), 5.0)
+				&"benthra": "Ze stawu dobiega śpiew. Woda drży od każdej nuty…", &"aurelin": "Nad drzewami wisi zorza. Ktoś właśnie ją maluje…", &"morvane": "Robi się ciemniej. Coś na Ciebie patrzy…",
+				&"mirello": "Między drzewami słychać brawa. Ktoś bije je sam sobie…"}[trip.stranger]), 5.0)
 
 
 func _fit() -> void:
@@ -157,6 +158,16 @@ func _news() -> void:
 				hud.say(Lang.t("Nikt nie odpowiedział. Diwa nie lubi ciszy.") if not event["sung"] else Lang.t("Za długo! Zgaś latarnię, gdy krąg się wypełni.") if event["off"] > 0.0 else Lang.t("Za krótko! Trzymaj światło, aż krąg się wypełni."))
 			"dipped": UiSound.play("brush_stroke", -3.0)
 			"painted": UiSound.play("aurora_burst", -7.0, 1.1)
+			"bows": UiSound.play("role_taken", -3.0)
+			"change": UiSound.play("dodge", -3.0, 1.1)
+			"unmasked":
+				UiSound.play("mirrors_rise", -5.0, 1.1)
+				Settings.buzz(40)
+				if event["count"] < LandSim.SHOWS:
+					hud.say(Lang.t("To on! %d z %d. Teraz szybciej!") % [event["count"], LandSim.SHOWS])
+			"only_glass":
+				UiSound.play("mirror_breaks", -3.0)
+				hud.say(Lang.t("Tylko szkło! Nie spuszczaj prawdziwego z oka."))
 			"into_smoke": UiSound.play("dream_claws", -5.0)
 			"eyes": UiSound.play("night_eyes", -2.0)
 			"scares":

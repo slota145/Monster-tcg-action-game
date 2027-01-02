@@ -15,7 +15,8 @@ CHOSEN = {"arkusz_ashorn": [None, "poroze_z_popiolu", None, None, "las_pamieta",
     "arkusz_fala3": [None, "dokladka", "cienki_lod", None, "zero_absolutne", None],
     "arkusz_krysztal": ["blyskotka", None, None, None, "arcydzielo", None],
     "arkusz_fala4": ["pokaz_co_potrafisz", None, "lotne_piaski", None, "ostatni_taniec", None],
-    "arkusz_fala5": ["wysokie_c", None, "pociagniecie_pedzla", "wernisaz", "szpony_snu", "najdluzsza_noc"]}
+    "arkusz_fala5": ["wysokie_c", None, "pociagniecie_pedzla", "wernisaz", "szpony_snu", "najdluzsza_noc"],
+    "arkusz_fala6": ["dubler", None, None, "bis", None, None]}
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "assets", "cards")

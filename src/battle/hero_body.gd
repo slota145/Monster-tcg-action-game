@@ -3,7 +3,7 @@ extends Node3D
 ## A hero moved in code: a model from tools/blender/make_planes.py, and the keeper from simple solids.
 ## Forward is +X. The parts called here: "body", "head", "arm_*", "leg_*", "spin"; models also have
 ## "fore_*" (elbows), "shin_*" (knees), "cloth_*" (loose cloth), "hair_*" (flames), "float_*" (hovering things),
-## "umbrella", "frog", "shards", "tail_*", "wing_*", "hang_*" (legs in the air), "claw_*" and "leg_<number>_*" (legs of a crab).
+## "mirror_*" (mirrors of Mirello: face forward and grow when he has a role), "umbrella", "frog", "shards", "tail_*", "wing_*", "hang_*" (legs in the air), "claw_*" and "leg_<number>_*" (legs of a crab).
 
 const MODELS := "res://assets/models/heroes/%s.glb"
 
@@ -247,6 +247,12 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 		elif part == "fan":  # stolen crystals on her back
 			_parts[part].rotation.z = -_pace * 0.10 + sin(_fire * 1.9) * 0.025 - sin(_swing * PI) * 0.16
 			_parts[part].rotation.x = sin(_walk) * 0.05 * _pace
+		elif part.begins_with("mirror"):  # always with the face to the front; Passives.ROLE: they shine up when there is something to play
+			var size := 1.0 + (0.22 + 0.05 * sin(_fire * 6.0)) * float(fighter.role != null) + 0.3 * sin(_swing * PI)
+			_parts[part].position.y = _parts[part].get_meta("rest") + sin(_fire * 1.9 + i * 2.1) * 0.06
+			_parts[part].rotation.y = sin(_fire * 1.1 + i * 1.7) * 0.28
+			_parts[part].rotation.x = sin(_fire * 0.9 + i) * 0.10
+			_parts[part].scale = _parts[part].scale.lerp(Vector3.ONE * size, 1.0 - exp(-9.0 * delta))
 		elif part.begins_with("float"):
 			_parts[part].position.y = _parts[part].get_meta("rest") + sin(_fire * 3.0) * 0.035
 			_parts[part].rotation.y += delta * 1.6

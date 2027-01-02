@@ -141,7 +141,65 @@ func run() -> void:
 				if battle.get("_finished"):
 					break
 			check(battle.get("_finished"), "%s - %s played to the end" % [a, b])
+	await _roles()
 	remove_tree(DIR)
+
+
+## The button of a stolen role is there only while there is one; every skill is played from it with the picture on, and by the mirrors.
+func _roles() -> void:
+	var Battle: GDScript = load("res://src/battle/battle.gd")
+	Battle.set("mine", Heroes.get_hero(&"mirello"))
+	Battle.set("theirs", Heroes.get_hero(&"glazomir"))
+	change_scene_to_file("res://scenes/battle.tscn")
+	await wait_frames(3)
+	var battle := current_scene
+	battle.set_process(false)
+	var sim: Variant = battle.get("sim")
+	var me: Variant = battle.get("me")
+	var foe: Variant = battle.get("foe")
+	var hud: Variant = battle.get("hud")
+	_pass(battle, 2.2)
+	me.role = null
+	hud.finger(_touch(5, hud.spot(BattleSim.ROLE), true))
+	check(BattleSim.ROLE not in hud._fingers.values(), "no role, no button")
+	hud.finger(_touch(5, hud.spot(BattleSim.ROLE), false))
+	hud.release_all()
+	var lazy: Array[StringName] = []
+	for id: StringName in Cards.all():
+		if Cards.get_card(id).type != Cards.Type.SKILL:
+			continue
+		for mirrored: bool in [false, true]:
+			sim.time = 1.0
+			for f: Variant in [me, foe]:
+				f.health = f.hero.health
+				f.stun = 0.0
+				f.root = 0.0
+			foe.waits.fill(99.0)
+			foe.at = Vector2(1.5, 0)
+			me.at = Vector2(-1.5, 0)
+			me.charge = 100.0
+			me.casting = -1
+			me.again_slot = -1
+			sim.call("_steal", foe, Cards.get_card(id).skill)
+			_pass(battle, 0.5)
+			var slot := 4 if mirrored else BattleSim.ROLE
+			hud.finger(_touch(5, hud.spot(slot), true))
+			_pass(battle, 0.3)
+			hud.queue_redraw()
+			if not mirrored and Cards.get_card(id).skill.trick == Skill.Trick.NOTE:
+				check(me.note != null and hud._shown(slot) != null, "a stolen note is held with the finger")
+				hud.finger(_touch(5, hud.spot(slot), false))
+				check(not me.holds, "and let go")
+			else:
+				hud.finger(_touch(5, hud.spot(slot), false))
+			_pass(battle, 0.1)
+			var again: bool = me.again_slot == BattleSim.ROLE  # a dash that hit keeps its second jump
+			if (me.role != null and not mirrored and not again) or (mirrored and me.charge >= 100.0):
+				lazy.append(id)
+			_pass(battle, 3.0 if mirrored else 1.2)
+			if int(mirrored) == 1:
+				await process_frame
+	check(lazy.is_empty() and not sim.over, "every role is played with the finger and by the mirrors %s" % [lazy])
 
 
 func _pass(battle: Node, seconds: float) -> void:

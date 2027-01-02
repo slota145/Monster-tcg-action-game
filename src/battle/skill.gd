@@ -71,6 +71,8 @@ enum Trick {
 	VERNISSAGE, ## three bands of aurora fall one by one, each with its colour, then all burst at once
 	CLAWS,     ## vanishes and strikes from behind; weaker when the enemy has turned around in time
 	NIGHT,     ## the enemy sees only what is near; three leaps out of the dark, each after a flash of the eyes
+	DOUBLE,    ## a copy of the hero in a mirror stays there and attacks; whoever breaks it gets the shards
+	ENCORE,    ## three mirrors around the enemy play the last stolen role at once (Passives.ROLE), or only shine
 }
 
 ## The card it comes from; empty for a basic attack.
@@ -127,6 +129,8 @@ var rocks_for := 0.0
 var rock_radius := 0.7
 ## Passives.COLOURS: which colour this copy of the skill has, or -1.
 var tint := -1
+## Played by the mirrors of an ultimate: does not pay for the next one.
+var encore := false
 
 ## Values that grow with the level of a hero.
 const POWER: Array[StringName] = [&"damage", &"heal", &"extra", &"pool_damage", &"pool_heal"]

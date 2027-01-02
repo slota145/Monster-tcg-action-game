@@ -31,7 +31,7 @@ func _ready() -> void:
 	if args[2].begins_with("land"):
 		_trip(args[2])
 	if args[2] == "cards":
-		for id: StringName in [&"velmo", &"fulmi", &"kettlo", &"zgliszcz", &"switka", &"perlosz", &"rootusk", &"umbrelle", &"basalda", &"rimvald", &"glimra", &"tarkana", &"sirrok", &"ossandra", &"benthra", &"aurelin", &"morvane", &"krag_ognia", &"mlot_dzwonnika", &"echo", &"lyk_z_targu"]:
+		for id: StringName in [&"velmo", &"fulmi", &"kettlo", &"zgliszcz", &"switka", &"perlosz", &"rootusk", &"umbrelle", &"basalda", &"rimvald", &"glimra", &"tarkana", &"sirrok", &"ossandra", &"benthra", &"aurelin", &"morvane", &"mirello", &"krag_ognia", &"mlot_dzwonnika", &"echo", &"lyk_z_targu"]:
 			Collection.add(Session.game, id)
 		Collection.set_hero(Session.game, 0, &"zgliszcz")
 		Collection.set_hero(Session.game, 1, &"kettlo")
@@ -259,6 +259,7 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 	var sim: BattleSim = battle.get("sim")
 	var view: BattleView = battle.get("view")
 	(battle.get("hud") as BattleHud).active = true
+	(battle.get("hud") as BattleHud).touch = OS.has_environment("TOUCH")
 	var me: BattleSim.Fighter = battle.get("me")
 	var foe: BattleSim.Fighter = battle.get("foe")
 	if red:
@@ -375,6 +376,13 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 		foe.fear = 1.0
 		var first := s.windup + BattleSim.NIGHT_FIRST
 		times = [first + 0.3, first + BattleSim.NIGHT_WARNS + 0.07, first + BattleSim.NIGHT_WARNS + 0.25, first + 2.0 * BattleSim.NIGHT_WARNS + BattleSim.NIGHT_GAP + 0.07]
+	if s.trick == Skill.Trick.DOUBLE:
+		foe.at = me.at + Vector2(5.0, -1.2)
+		times = [s.windup + 0.12, s.windup + 0.9, s.windup + 2.0, s.windup + 2.45]
+	if s.trick == Skill.Trick.ENCORE:  # ROLE=<card> is what he has stolen
+		if OS.has_environment("ROLE"):
+			sim.call("_steal", foe, Cards.get_card(StringName(OS.get_environment("ROLE"))).skill)
+		times = [s.windup + 0.35, end - 0.05, end + 0.12, end + 0.4]
 	if s.trick == Skill.Trick.EXPRESS:
 		times = [0.05, end + 0.04, end + 0.15, end + 0.35]
 	if s.trick in [Skill.Trick.BILL, Skill.Trick.FISTS]:
@@ -401,6 +409,10 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 					sim.call("_shot", foe, Heroes.get_hero(&"iskrak").basic, me.at + Vector2(3.2, off), Vector2.LEFT)
 			if s.trick == Skill.Trick.GEM and now > end + 0.35 and sim.ready(me, 0):
 				sim.cast(me, 0, sim.crystals[-1].at - me.at)
+			if s.trick == Skill.Trick.DOUBLE:  # he slips away
+				me.move = Vector2(-0.35, 1.0) if now < 0.75 else Vector2.ZERO
+			if s.trick == Skill.Trick.DOUBLE and now > 1.9 and not sim.helpers.is_empty():  # somebody breaks it
+				sim.call("_hurt_double", sim.helpers[-1], foe, 9.0)
 			if s.trick == Skill.Trick.TRAP and now > 0.7:
 				foe.move = Vector2(0, 1)
 			sim.step()
@@ -480,6 +492,17 @@ func _land(land: Node, shot: String) -> void:
 			sim.at = c.at + Vector2(-2.2, 1.9)
 			c.row = 1
 			sim.tint = c.order[1]
+		elif id == &"mirello":
+			sim.at = sim.stage.middle + Vector2(-1.5, 5.0)
+			c.row = 1
+			sim.stage.act = {"bow": LandSim.Act.BOW, "end": LandSim.Act.END}.get(OS.get_environment("ACT"), LandSim.Act.GUESS) as LandSim.Act
+			sim.stage.picked = 1
+			sim.stage.left = 9.0
+			sim.beam = (sim.stage.at[2] - sim.at).normalized()
+			sim.aim = sim.stage.at[2] - sim.at
+			sim.light(sim.stage.act == LandSim.Act.GUESS)
+			sim.stage.lit = 2
+			sim.stage.held = 0.1
 		elif id == &"morvane":
 			sim.facing = sim.beam
 		elif id == &"rimvald":

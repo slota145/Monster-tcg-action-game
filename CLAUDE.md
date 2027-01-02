@@ -17,14 +17,14 @@
 - Statyczne typowanie wszędzie (`for x: int in ...`); teksty w grze po polsku, komentarze w kodzie po angielsku.
 - Każdy tekst dla gracza przechodzi przez `Lang.t("...")` i ma tłumaczenie w `lang/en.po` (pilnuje `tests/test_lang.gd`).
   Tytuły i opisy kart, bohaterów, aren i rywali tłumaczą się same. Podgląd po angielsku: `GAME_LANG=en tools/screenshot.sh ...`.
-- Imiona bohaterów i nazwy ras są międzynarodowe (Ignik, Boldrum, Squalia, Perlok, Lumoth, Ashorn, Velmo, Fulmi, Kettlo, Rootusk, Umbrelle, Basalda, Rimvald, Glimra, Tarkana, Sirrok, Ossandra, Benthra, Aurelin, Morvane) i nie tłumaczymy ich.
+- Imiona bohaterów i nazwy ras są międzynarodowe (Ignik, Boldrum, Squalia, Perlok, Lumoth, Ashorn, Velmo, Fulmi, Kettlo, Rootusk, Umbrelle, Basalda, Rimvald, Glimra, Tarkana, Sirrok, Ossandra, Benthra, Aurelin, Morvane, Mirello) i nie tłumaczymy ich.
   Identyfikatory zostały stare (`iskrak`, `glazomir`, `szkwalia`, `perlosz`, `switka`, `zgliszcz`), bo są w zapisach gry.
 - Testy: `tests/run_tests.sh`. Zrzuty: `tools/screenshot.sh [folder] [WxH] [ekran]`. Budowanie: `tools/build.sh`.
 - Modele powstają ze skryptów `tools/blender/`, muzyka i dźwięki okien z `tools/make_sounds.py`,
   ciosy, czary i głosy z `tools/take_sounds.py` (nagrania z PixelLab w `art/dzwieki/`), ikona z `tools/make_icon.py`.
 - Bohater z plikiem `assets/models/heroes/<id>.glb` (z `tools/blender/make_planes.py`) używa go w `hero_body.gd`
   (każdy bohater musi mieć model; z brył jest tylko latarnik). Nazwy części mówią, jak się ruszają. Podgląd: `HERO=<id> [NEAR=1] tools/screenshot.sh [folder] [WxH] model`.
-- Styl bohaterów to „ładne low poly”: jedna skóra na kościach z wyraźnych płaszczyzn, bez tekstur. Ma go cała dwudziestka i olbrzym z czajnika (`kettlo_olbrzym`; podgląd: `HERO=kettlo LOOK=kettlo_olbrzym`).
+- Styl bohaterów to „ładne low poly”: jedna skóra na kościach z wyraźnych płaszczyzn, bez tekstur. Ma go każdy bohater i olbrzym z czajnika (`kettlo_olbrzym`; podgląd: `HERO=kettlo LOOK=kettlo_olbrzym`).
   `ROUGH=1.8 blender -b --factory-startup -P tools/blender/make_planes.py -- <id>` robi model z `<id>_planes.py` (ok. 20 s). Wspólne klocki: `planes_kit.py`
   (głowa z oczami, `grin` = uśmiech z zębami, `boot`, `ear`, `pouch`, `bolt`, `lock` = kosmyk, `bones` = szkielet, `grip` = pięść na trzonku, `flame` = język ognia, `slab` = płat kory, `gash` = szczelina żaru, `strand` = kosmyk lub pazur, `coat_of` = futro przyklejone do skóry, `feather` = pióro lub paproć, `armour` = pasujące płyty pancerza, `orb` = perła, `Rock` + `fit` + `hew` = ciosane głazy docięte do sąsiadów, `moss` = mech na głazie, `fist_rocks` = pięść z bloków, tkanina, blachy, kryształy, pęknięcia światła). Miękkie formy (ciało, twarz) rzeźbimy w `sculpt.py`,
   cienkie blachy i tkaniny od razu z płaskich ścian. Szyja ma być krótka: od brody do kołnierza najwyżej jedna trzecia wysokości głowy (sprawdzaj z boku). Kości mają nazwy dawnych części (`tress_` = włosy falujące jak w wodzie, `pinion_` = wielkie skrzydła, `aurora_` = zasłona światła). Przedmiot w dłoni nie może jej przebijać (`HELD`; skrypt wypisuje, w ilu miejscach tnie).
@@ -45,6 +45,7 @@
 
 - Pasywki bohaterów to `passives.gd` (nazwy, opisy, liczby), działają w `battle_sim.gd`, obraz w `fx/hero_effects.gd`.
   Atak czytaj przez `fighter.skill(slot)`, nie `hero.skills[slot]`: olbrzym z czajnika bije czymś innym.
+  Slot `BattleSim.ROLE` (kradziona rola Mirella) bywa pusty: `skill()` zwraca wtedy `null`. Nowa umiejętność musi działać też jako rola i w lustrach (`BattleSim.in_mirror`).
   Karta z `owner` jest unikalna: tylko dla tego bohatera i przychodzi razem z nim.
 
 - Wyczucie ciosu (zatrzymanie, drżenie, kamera, wibracje) to `impact.gd`: tylko obraz i dźwięk, zasady o nim nie wiedzą.
@@ -55,7 +56,7 @@
 - `src/land/land_sim.gd` to zasady wyprawy (bez grafiki, jak w walce), `land_view.gd` obraz, `land_hud.gd` dotyk,
   `land.gd` łączy całość. `expedition.gd` trzyma wyprawę także podczas pojedynku w innej scenie.
 - Każda istota wymaga innego podejścia. Po zmianie liczb uruchom `tests/test_land.gd`: gra tam też gracz
-  ze spóźnionym refleksem (`casual_keeper.gd`). W dolinie żyją tylko `Heroes.WILD`; reszta czasem tędy przechodzi (`strangers.gd`: Velmo kradnie, Fulmi gubi paczki, Kettlo to boss po tropach, Umbrelle chodzi z cieniem, Basalda gotuje, Rimvald zamraża staw, Glimra chce światła przez trzy kryształy, Tarkana chce błysku tuż przed ciosem, Sirrok ucieka pod piaskiem, Ossandra prowadzi taniec po kręgach, Benthra chce światła długiego jak jej nuta, Aurelin chce światła w swoim kolorze, Morvane skrada się w ciemności). Rośliny i skały: `tools/blender/make_land.py`.
+  ze spóźnionym refleksem (`casual_keeper.gd`). W dolinie żyją tylko `Heroes.WILD`; reszta czasem tędy przechodzi (`strangers.gd`: Velmo kradnie, Fulmi gubi paczki, Kettlo to boss po tropach, Umbrelle chodzi z cieniem, Basalda gotuje, Rimvald zamraża staw, Glimra chce światła przez trzy kryształy, Tarkana chce błysku tuż przed ciosem, Sirrok ucieka pod piaskiem, Ossandra prowadzi taniec po kręgach, Benthra chce światła długiego jak jej nuta, Aurelin chce światła w swoim kolorze, Morvane skrada się w ciemności, Mirello zamienia się miejscami z odbiciami). Rośliny i skały: `tools/blender/make_land.py`.
 
 ## Targ
 

@@ -45,6 +45,9 @@ var _answer_mark: MeshInstance3D
 ## Of Aurelin, and the colour of the lantern without them.
 var _veils: Array[Node3D] = []
 var _plain_light := Color.BLACK
+## The reflections of Mirello.
+var _masks: Array[HeroBody] = []
+var _ask_mark: MeshInstance3D
 ## How dark Morvane makes it, 0-1.
 var _gloom := 0.0
 ## Of Ossandra: the next step.
@@ -117,6 +120,12 @@ func show_state(delta: float, part: float) -> void:
 	_show_prisms(delta)
 	_show_dance()
 	_show_veils()
+	if sim.stage == null and not _masks.is_empty():
+		for mask: HeroBody in _masks:
+			_glass(mask.position + Vector3.UP)
+			mask.queue_free()
+		_masks.clear()
+		_ask_mark.visible = false
 	_show_gloom(delta)
 	for tree: MeshInstance3D in _trees:  # a tree in front of the keeper bows
 		var off := Vector2(tree.position.x, tree.position.z) - spot
@@ -166,6 +175,8 @@ func _show_creature(c: LandSim.Creature, delta: float, part: float) -> void:
 			small = Vector3.ONE * (1.0 + 0.12 * absf(sin(_time * 14.0))) if c.aiming > 0.0 and c.aiming < LandSim.BLINK else Vector3(1.06, 0.9, 1.06) if c.aiming > 0.0 else Vector3.ONE
 		elif c.card == &"benthra":
 			_show_note(c)
+		elif c.card == &"mirello":
+			_show_stage(node as HeroBody, delta, part)
 		elif c.card == &"morvane":
 			node.visible = not c.running
 			(node as HeroBody).fade(0.0 if c.lit else 0.45)
@@ -177,10 +188,10 @@ func _show_creature(c: LandSim.Creature, delta: float, part: float) -> void:
 		node.scale = node.scale.lerp(small, 1.0 - exp(-10.0 * delta))
 	var sign_mark := _signs[c.id]
 	sign_mark.visible = not (c.card in [&"sirrok", &"morvane"] and c.running)
-	sign_mark.position = to_3d(c.at, 0.05)
+	sign_mark.position = to_3d(c.at if c.card != &"mirello" else sim.stage.middle, 0.05)
 	var look := sign_mark.material_override as ShaderMaterial
 	look.set_shader_parameter("fill", c.progress)
-	look.set_shader_parameter("strength", 1.3 if c.lit else 0.65 + sin(_time * 2.0 + c.id) * 0.15)
+	look.set_shader_parameter("strength", 1.3 if c.lit and c.card != &"mirello" else 0.65 + sin(_time * 2.0 + c.id) * 0.15)
 
 
 func _dizzy_stars(node: Node3D, on: bool) -> void:
@@ -255,6 +266,13 @@ func _show_burrow(c: LandSim.Creature, node: Node3D) -> void:
 	tween.tween_callback(lump.queue_free)
 
 
+func _body_of(card: StringName) -> Node3D:
+	for c: LandSim.Creature in sim.creatures:
+		if c.card == card:
+			return bodies[c.id]
+	return null
+
+
 ## A ring as wide as her note was long; the light fills it.
 func _show_note(c: LandSim.Creature) -> void:
 	if _note_mark == null:
@@ -298,6 +316,55 @@ func _show_veils() -> void:
 	_spot.light_color = Passives.TINTS[sim.tint] if sim.tint >= 0 else _plain_light
 	_glow_light.light_color = _spot.light_color
 	(_cone_mark.material_override as ShaderMaterial).set_shader_parameter("color", Passives.TINTS[sim.tint] if sim.tint >= 0 else flame.lerp(Color.WHITE, 0.2))
+
+
+## Three of him, all the same: only when he bows a light says which one is real.
+func _show_stage(real: HeroBody, delta: float, part: float) -> void:
+	var stage := sim.stage
+	if _masks.is_empty():
+		for i: int in 2:
+			var mask := HeroBody.new(Heroes.get_hero(&"mirello"))
+			add_child(mask)
+			_masks.append(mask)
+		var star := OmniLight3D.new()
+		star.name = "star"
+		star.light_color = Color("#ffd873")
+		star.omni_range = 4.0
+		star.position.y = 2.6
+		real.add_child(star)
+		var ring := _mark(1.3, Color("#ffd873"), 0)
+		ring.name = "ring"
+		ring.position.y = 0.09
+		real.add_child(ring)
+	var all: Array[HeroBody] = [real, _masks[0], _masks[1]]
+	var pose := BattleSim.Fighter.new()
+	pose.health = 1.0
+	for i: int in 3:
+		var body := all[i]
+		body.position = to_3d(stage.before[i].lerp(stage.at[i], part))
+		if i > 0:
+			pose.facing = (sim.at - stage.at[i]).normalized()
+			body.animate(delta, pose, (stage.at[i] - stage.before[i]) / LandSim.STEP)
+		var asked := stage.act == LandSim.Act.GUESS and stage.lit == i
+		body.scale = Vector3.ONE * (1.0 + 0.12 * stage.held / LandSim.ANSWER if asked else 1.0)
+	if _ask_mark == null:  # under the one the light asks: it fills until the answer counts
+		_ask_mark = _mark(1.05, Color("#ffd873"), 0)
+		add_child(_ask_mark)
+	_ask_mark.visible = stage.act == LandSim.Act.GUESS and stage.lit >= 0
+	if _ask_mark.visible:
+		_ask_mark.position = to_3d(stage.at[stage.lit], 0.1)
+		(_ask_mark.material_override as ShaderMaterial).set_shader_parameter("fill", stage.held / LandSim.ANSWER)
+		(_ask_mark.material_override as ShaderMaterial).set_shader_parameter("strength", 1.6)
+	_masks[0].visible = not (stage.act == LandSim.Act.END and stage.picked == 1)
+	_masks[1].visible = not (stage.act == LandSim.Act.END and stage.picked == 2)
+	var shown := stage.act == LandSim.Act.BOW or stage.act == LandSim.Act.END
+	(real.get_node("star") as OmniLight3D).light_energy = lerpf((real.get_node("star") as OmniLight3D).light_energy, 5.0 if shown else 0.0, 1.0 - exp(-14.0 * delta))
+	(real.get_node("ring") as Node3D).visible = shown
+
+
+func _glass(at: Vector3) -> void:
+	_chunks(at, MirrorEffects.SILVER, 34, 6.0, 0.8, 0.22, Vector3.ZERO, Bits.Kind.SLIVER)
+	_ring(Vector3(at.x, 0.15, at.z), MirrorEffects.SILVER, 2.2, 0.35)
 
 
 func _show_eyes(node: Node3D) -> void:
@@ -600,6 +667,16 @@ func handle(event: Dictionary) -> void:
 			_ring(to_3d(event["at"], 0.2), Passives.TINTS[event["tint"]], 3.0, 0.5)
 			_chunks(to_3d(event["at"], 1.5), Passives.TINTS[event["tint"]], 40, 6.0, 0.9, 0.18)
 			_flash_at(to_3d(event["at"], 2.0), Passives.TINTS[event["tint"]], 8.0)
+		"bows":
+			_chunks(to_3d(event["at"], 1.6), Color("#ffd873"), 18, 3.5, 0.7, 0.16, Vector3.UP, Bits.Kind.STAR)
+			(_body_of(&"mirello") as HeroBody).strike(0.7, 0.35)
+		"unmasked":
+			_ring(to_3d(event["at"], 0.15), Color("#ffd873"), 3.0, 0.5)
+			_chunks(to_3d(event["at"], 1.5), Color("#ffd873"), 30, 6.0, 0.9, 0.18, Vector3.ZERO, Bits.Kind.STAR)
+			_flash_at(to_3d(event["at"], 2.0), Color("#ffd873"), 7.0)
+		"only_glass":
+			_glass(to_3d(event["at"], 1.0))
+			_chunks(to_3d(event["real"], 1.8), Color("#ffd873"), 12, 3.0, 0.6, 0.14, Vector3.UP, Bits.Kind.STAR)
 		"into_smoke":
 			_chunks(to_3d(event["at"], 0.9), Color("#2a1c46"), 34, 4.5, 0.8, 0.34, Vector3.ZERO, Bits.Kind.DUST)
 			_ring(to_3d(event["at"], 0.15), Color("#8a5cff"), 2.0, 0.35)
@@ -670,6 +747,8 @@ func _move_camera(delta: float) -> void:
 	var size := get_viewport().get_visible_rect().size
 	var away := NEAR * maxf(1.0, 1.6 / (size.x / maxf(size.y, 1.0)))
 	var middle := to_3d(sim.at + (sim.beam * 2.0 if sim.light_on else sim.facing * 0.8))
+	if sim.stage and sim.stage.middle.distance_to(sim.at) < 12.0:  # all three of him have to be seen
+		middle = middle.lerp(to_3d(sim.stage.middle + Vector2(0, -1.2)), 0.6)
 	_look_at = _look_at.lerp(middle, 1.0 - exp(-4.0 * delta) if delta < 1.0 else 1.0)
 	camera.position = _look_at + Vector3(0, sin(TILT), cos(TILT)) * away
 	camera.look_at(_look_at)

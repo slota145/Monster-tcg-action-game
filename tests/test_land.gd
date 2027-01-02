@@ -362,6 +362,7 @@ func _strangers() -> void:
 	_prisms()
 	_sand_spar_dance()
 	_song_paint_night()
+	_three_mirrors()
 	for id: StringName in Strangers.IDS:
 		var got := 0
 		for i: int in 30:
@@ -374,7 +375,7 @@ func _strangers() -> void:
 			got += int(sim.creatures[0].mood == LandSim.Mood.SCANNED)
 		check(got >= 15, "%s: a new player catches %d%%" % [id, got * 100 / 30])
 	# how long it takes to meet them
-	var first := {&"velmo": 0.0, &"fulmi": 0.0, &"kettlo": 0.0, &"umbrelle": 0.0, &"basalda": 0.0, &"rimvald": 0.0, &"glimra": 0.0, &"tarkana": 0.0, &"sirrok": 0.0, &"ossandra": 0.0, &"benthra": 0.0, &"aurelin": 0.0, &"morvane": 0.0}
+	var first := {&"velmo": 0.0, &"fulmi": 0.0, &"kettlo": 0.0, &"umbrelle": 0.0, &"basalda": 0.0, &"rimvald": 0.0, &"glimra": 0.0, &"tarkana": 0.0, &"sirrok": 0.0, &"ossandra": 0.0, &"benthra": 0.0, &"aurelin": 0.0, &"morvane": 0.0, &"mirello": 0.0}
 	var count := 30
 	for i: int in count:
 		seed(i + 1)
@@ -534,6 +535,28 @@ func _song_paint_night() -> void:
 		sim.energy = LandSim.ENERGY
 		sim.light(not c.running)
 		sim.facing = (c.at - sim.at).normalized()) and _heard(sim, "into_smoke"), "morvane: who turns to his eyes in time wins him")
+
+
+func _three_mirrors() -> void:
+	for pick: int in [0, 1]:
+		var sim := _alone(&"mirello")
+		var c := sim.creatures[0]
+		sim.at = sim.stage.middle + Vector2(0, 5.5)
+		sim.before = sim.at
+		var won := _go(sim, 45.0, func() -> void:
+			sim.energy = LandSim.ENERGY
+			sim.aim = sim.stage.at[pick] - sim.at if sim.stage else Vector2.ZERO
+			sim.light(sim.stage != null and sim.stage.act == LandSim.Act.GUESS))
+		check(won == (pick == 0) and _heard(sim, "only_glass") == (pick == 1) and (c.row == 0) == (pick == 1), "mirello: %s" % ("light on the real one wins him" if pick == 0 else "a reflection is only glass"))
+	var sim := _alone(&"mirello")
+	sim.at = sim.stage.middle + Vector2(0, 5.5)
+	sim.before = sim.at
+	sim.light(true)
+	_go(sim, LandSim.BOWS + 1.0)
+	check(sim.creatures[0].progress == 0.0, "mirello: light before the question is no answer")
+	var spots := sim.stage.at.duplicate()
+	_go(sim, 3.0)
+	check(sim.stage == null or sim.stage.at != spots, "mirello: he changes places with his reflections")
 
 
 ## Kettlo against a whole team in the hands of a person: a hard fight, not a hopeless one.

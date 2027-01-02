@@ -1,6 +1,6 @@
 # Bohaterowie: pasywki, kombinacje i rzadkości
 
-Pasywki całej dwudziestki, karty unikalne, nowa trójka, druga i trzecia fala, Glimra oraz dwie fale „Siódemki” (Tarkana, Sirrok, Ossandra, Benthra, Aurelin, Morvane) są w grze. Reszta to plan. „Ustalone” = decyzja autora. „Propozycja” = szczegóły do sprawdzenia w praniu.
+Pasywki całej dwudziestki i Mirella, karty unikalne, nowa trójka, druga i trzecia fala, Glimra oraz cała „Siódemka” (Tarkana, Sirrok, Ossandra, Benthra, Aurelin, Morvane, Mirello) są w grze. Reszta to plan. „Ustalone” = decyzja autora. „Propozycja” = szczegóły do sprawdzenia w praniu.
 
 ## Ustalone
 
@@ -99,12 +99,13 @@ Podział na rzadkości i nowa trójka są ustalone. Nazwy i liczby pasywek pierw
 | **Benthra** | woda + ciemność (Głębina) | zwykła | Ostatnia aria („Siódemka”, niżej) |
 | **Aurelin** | powietrze + światło (Zorza) | epicka | Trzy barwy („Siódemka”, niżej) |
 | **Morvane** | ciemność + powietrze (Koszmar) | epicka | Zły sen („Siódemka”, niżej) |
+| **Mirello** | woda + światło (Miraż) | legendarna | Kradziona rola („Siódemka”, niżej) |
 
 Liczby i opisy pasywek: `src/battle/passives.gd`, działanie w `battle_sim.gd`, obraz w `fx/hero_effects.gd`, testy w `tests/test_passives.gd`.
 
 - Wybuch po trafieniu wroga stojącego w ogniu (dawny pomysł dla Ignika) czeka na rzadszego bohatera.
 - Zwykli bohaterowie dwukolorowi (pierwszy: Rootusk) są po to, żeby karty dwużywiołowe nie były tylko dla rzadkich.
-- Kolejność (propozycja): trójka nowych, druga fala (Natura, Zmierzch) trzecia (Lawa, Lód) i Kryształ (Glimra) już są w grze. Następna jest „Siódemka” (niżej): po niej każda kombinacja ma swojego bohatera.
+- Kolejność (propozycja): trójka nowych, druga fala (Natura, Zmierzch), trzecia (Lawa, Lód), Kryształ (Glimra) i „Siódemka” (niżej) już są w grze. Każda kombinacja ma swojego bohatera.
 
 ## Nowa trójka
 
@@ -208,7 +209,7 @@ Daleki i średni dystans, krucha, gra „w bilard”.
 Ryzyka do sprawdzenia: trzy promienie w jednego wroga z bliska nie mogą boleć trzy razy mocniej; dużo promieni nie może zasłonić ostrzeżeń na ziemi;
 AI musi umieć strzelać przez kryształ i schodzić z linii; rywal musi mieć na nią sposób (np. podejść blisko); zagadka w dolinie ma być krótka i czytelna na telefonie.
 
-## Siódemka: po jednym bohaterze na kombinację (dwie fale w grze, Mirello w planie)
+## Siódemka: po jednym bohaterze na kombinację (cała w grze)
 
 Cel autora: każda kombinacja żywiołów ma bohatera. Postacie i pasywki są zaakceptowane, karty i liczby to propozycje.
 Wchodzą w trzech falach, żeby było wiadomo, która pasywka psuje balans. Imiona sprawdzone tylko szybkim szukaniem
@@ -234,6 +235,9 @@ biegnij za śladem i świeć, kiedy się wygrzewa. Ossandra prosi do tańca: sie
 W dolinie (druga fala): Benthra śpiewa w stawie: odpowiedz światłem tak samo długim jak jej nuta, cztery razy. Aurelin prosi o kolor: przejdź przez właściwą
 zasłonę zorzy i oświetl go zabarwioną latarnią, trzy razy. Morvane skrada się w ciemności: latarnia sama go nie znajdzie, trzeba odwrócić się do jego oczu i świecić, zanim podejdzie.
 
+W dolinie (trzecia fala): Mirello gra w trzy lustra. Kłania się, a potem zamienia miejscami z dwoma odbiciami (trzy, cztery i pięć zamian, coraz szybciej).
+Poświeć na prawdziwego. Trzy trafienia i karta jest Twoja, a każde pudło cofa o jedno.
+
 Karty unikalne pierwszej fali (obrazki: `docs/FALA4_PROMPTY.md`):
 
 - Tarkana, „Pokaż, co potrafisz!” (`pokaz_co_potrafisz`): na chwilę rozkłada ręce i czeka na cios. Oberwie słabiej i nie traci serii, a potem oddaje
@@ -249,14 +253,15 @@ Karty unikalne drugiej fali (obrazki: `docs/FALA5_PROMPTY.md`). Aurelin i Morvan
 - Morvane, „Szpony snu” (`szpony_snu`): znika i wychodzi z dymu za plecami wroga. Gdy wróg patrzy w jego stronę, boli słabiej.
 - Morvane, „Najdłuższa noc” (`najdluzsza_noc`, supermoc): arena ciemnieje, a wróg widzi tylko kawałek wokół siebie. Morvane uderza z mroku trzy razy, a przed każdym ciosem błyskają jego oczy.
 
-Trzecia fala, Mirello (propozycja, obrazki: `docs/FALA6_PROMPTY.md`):
+Trzecia fala, Mirello (w grze, obrazki: `docs/FALA6_PROMPTY.md`):
 
-- Kradziona rola (pasywka): przycisk pojawia się dopiero, gdy jest co zagrać. Rola działa raz, a nowa umiejętność wroga ją podmienia. Supermocy nie kradnie, bo sama rola wygrywałaby walki.
+- Kradziona rola (pasywka): przycisk pojawia się dopiero, gdy jest co zagrać. Rola działa raz, a nowa umiejętność wroga ją podmienia. Supermocy nie kradnie, bo sama rola wygrywałaby walki. Rola ma 75% siły oryginału.
 - „Dubler” (`dubler`): zostawia lustrzanego sobowtóra, który wygląda i atakuje jak on, tylko słabiej. Kto go rozbije, oberwie odłamkami.
 - „Bis!” (`bis`, supermoc): trzy lustra wokół wroga grają naraz ostatnią skradzioną rolę. Gdy Mirello nic nie ukradł, lustra strzelają zwykłym światłem, słabiej.
+  Gdy rola to zryw, skok albo tarcza, z lustra wychodzi jej odbicie (pocisk, wybuch, światło), a tarczę Mirello zakłada sam.
 
 Ryzyka: Morvane odbiera sterowanie najwyżej na sekundę i nie kilka razy z rzędu; kolory Aurelina muszą być widoczne na przyciskach; Sirrok potrzebuje animacji pełzania;
-Mirello musi działać z każdą kartą w grze, także unikalną, a jego spotkanie w dolinie wymyślimy razem z modelem.
+Mirello musi działać z każdą kartą w grze, także unikalną: każda nowa umiejętność przechodzi przez `_every_role()` w `tests/test_passives.gd`.
 
 ## Rasy
 

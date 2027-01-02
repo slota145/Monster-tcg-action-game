@@ -41,7 +41,7 @@ class Hero:
 const LEVEL_HEALTH := 0.02
 const LEVEL_POWER := 0.0125
 
-const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"velmo", &"fulmi", &"kettlo", &"rootusk", &"umbrelle", &"basalda", &"rimvald", &"glimra", &"tarkana", &"sirrok", &"ossandra", &"benthra", &"aurelin", &"morvane"]
+const IDS: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"velmo", &"fulmi", &"kettlo", &"rootusk", &"umbrelle", &"basalda", &"rimvald", &"glimra", &"tarkana", &"sirrok", &"ossandra", &"benthra", &"aurelin", &"morvane", &"mirello"]
 ## Live in the valley and can be scanned; the others only pass through (src/land/strangers.gd).
 const WILD: Array[StringName] = [&"iskrak", &"glazomir", &"szkwalia", &"perlosz", &"switka", &"zgliszcz", &"rootusk"]
 
@@ -173,3 +173,6 @@ static func _make_all() -> void:
 	_add(&"morvane", "Morvane", "Przychodzi, gdy gasną światła. Niczego nie zabiera, tylko zostaje w pamięci.", [e.DARK, e.AIR], r.EPIC, p.FEAR, 2260.0, 5.4, 2.3,
 		[&"szpony_snu", &"szpon_cienia", &"podmuch", &"najdluzsza_noc"],
 		{"title": "Pazury", "about": "Szybkie cięcie szponami", "kind": k.SLASH, "damage": 66.0, "cooldown": 0.56, "windup": 0.08, "reach": 3.0, "spread": 105.0})
+	_add(&"mirello", "Mirello", "Aktor z płynnego lustra. Zagra Twoją rolę lepiej niż Ty i jeszcze się za Ciebie ukłoni.", [e.WATER, e.LIGHT], r.LEGENDARY, p.ROLE, 2120.0, 5.2, 5.4,
+		[&"dubler", &"promien_switu", &"gejzer", &"bis"],
+		{"title": "Zajączek", "about": "Szybki odblask z lustra", "kind": k.SHOT, "damage": 46.0, "cooldown": 0.47, "windup": 0.06, "reach": 7.5, "speed": 19.0, "radius": 0.36})

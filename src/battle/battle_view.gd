@@ -1,5 +1,5 @@
 class_name BattleView
-extends SongAuroraNightEffects
+extends MirrorEffects
 ## Shows a BattleSim: the arena, heroes, shots and effects, and the camera above. Never changes the fight.
 
 const TILT := deg_to_rad(56.0)
@@ -151,6 +151,7 @@ func show_state(delta: float, part: float, real := delta) -> void:
 		_show_sand(f, bodies[f.id])
 		_show_chain(f, bodies)
 		_show_song_and_fear(f, bodies[f.id])
+		_show_place(f)
 		_show_passives(f, bodies[f.id], oil, f.has(Passives.Kind.ROCK) and sim.near_rock(f))
 	_flash.light_energy = maxf(0.0, _flash.light_energy - real * 30.0)
 	_shake = maxf(0.0, _shake - real * 2.6)
@@ -205,8 +206,8 @@ func appear(f: BattleSim.Fighter) -> void:
 ## Shows which rocks would break and fly (Trick.SHATTER), when the skill is ready.
 func _mark_rocks() -> void:
 	var near: Array[BattleSim.Rock] = []
-	for slot: int in range(1, 4):
-		if me.skill(slot).trick == Skill.Trick.SHATTER and sim.ready(me, slot) and me.alive():
+	for slot: int in [1, 2, 3, BattleSim.ROLE]:
+		if me.skill(slot) and me.skill(slot).trick == Skill.Trick.SHATTER and sim.ready(me, slot) and me.alive():
 			near = sim.near_rocks(me)
 	while _rock_rings.size() < near.size():
 		var ring := _mark(1.0, Color("#ffc63c"), 0)
@@ -369,6 +370,27 @@ func handle(event: Dictionary) -> void:
 			_wall(to_3d(f.at, 0.1), NIGHT, 0.4, 2.2, 1.8, 0.4, 0.5)
 			_flare(to_3d(f.at, 1.6), COLD, 2.2, 0.35, 8)
 			shake(0.35)
+		"role" when event["skill"] != null:
+			var f := sim.fighters[event["who"]]
+			if bodies[f.id].visible:
+				_role_taken(event, bodies[f.id])
+				_number(f, Lang.t("Rola: %s") % (event["skill"] as Skill).title, 42, SILVER, Lane.WORDS)
+		"role":
+			_role_played(sim.fighters[event["who"]])
+		"double":
+			_double_appears(event["at"], event["way"])
+		"double_strikes":
+			_double_strikes(event)
+		"double_hit":
+			_double_hit(event)
+		"double_breaks":
+			_double_breaks(event)
+			shake(0.35)
+		"mirrors":
+			_ring(to_3d(event["at"], 0.1), SILVER, BattleSim.MIRRORS_FAR, 0.5)
+			shake(0.3)
+		"mirror_plays":
+			_mirror_plays(event)
 		"note_breaks":
 			_flare(to_3d(event["at"], 1.5), SONG, 1.6, 0.25, 6)
 			_bits(WATER, to_3d(event["at"], 1.2), 12, 5.0, 0.5, 0.12)
@@ -1053,8 +1075,8 @@ func _rock(rock: BattleSim.Rock) -> void:
 	node.position = to_3d(rock.at)
 	if rock.skill and rock.skill.trick == Skill.Trick.ANTLERS:
 		node.rotation.y = -(rock.at - rock.from).angle() + 0.4 + _dice.randf_range(-0.15, 0.15)  # one behind another, each can be seen
-		_antlers(node, 1.0 + _dice.randf_range(0.0, 0.2))
 		add_child(node)
+		_antlers(node, 1.0 + _dice.randf_range(0.0, 0.2))
 		_rocks[rock.id] = node
 		return
 	if rock.crust >= 0:

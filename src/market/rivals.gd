@@ -43,13 +43,13 @@ static func all() -> Array[Rival]:
 			Rival.new(&"cesia", "Cesia od Lamp", [&"switka", &"aurelin", &"glimra"], "Tylko nie zgaś mi latarni, dobrze?",
 				"Ojej, wygrałam? Przepraszam! Znaczy: hura!", "Ładnie świecisz. Pożyczysz mi trochę?"),
 			Rival.new(&"mruk", "Stary Mruk", [&"glazomir", &"kettlo", &"basalda"], "Hm.", "Hm!", "Hm..."),
-			Rival.new(&"pyl", "Profesor Pył", [&"sirrok", &"switka", &"velmo"], "Według obliczeń wygram. Obliczenia robiłem wczoraj, po obiedzie.",
+			Rival.new(&"pyl", "Profesor Pył", [&"sirrok", &"umbrelle", &"velmo"], "Według obliczeń wygram. Obliczenia robiłem wczoraj, po obiedzie.",
 				"Zgadza się co do przecinka.", "Błąd pomiaru. To przez ten obiad."),
 			Rival.new(&"trach", "Bliźniaki Trach", [&"szkwalia", &"glazomir", &"rootusk"], "Jesteśmy dwoje, ale walczymy na zmianę!",
 				"Wygrałam! Nie, to ja wygrałem!", "To była jego kolej! Nie, jej!"),
 			Rival.new(&"jagna", "Jagna Podpałka", [&"iskrak", &"fulmi", &"tarkana"], "Nie martw się, brwi odrastają.",
 				"Mówiłam, że będzie gorąco!", "Uff, aż mi grzywka zgasła."),
-			Rival.new(CHAMPION, "Mistrzyni Oktawia", [&"morvane", &"ossandra", &"umbrelle"], "Przegrałam raz w życiu. To był wtorek.",
+			Rival.new(CHAMPION, "Mistrzyni Oktawia", [&"morvane", &"ossandra", &"mirello"], "Przegrałam raz w życiu. To był wtorek.",
 				"Wróć, gdy będziesz gotowy na więcej. Albo gotowa. Byle nie we wtorek.", "Który dziś jest? ...Wiedziałam."),
 		]
 	return _all

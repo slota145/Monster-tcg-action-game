@@ -8,6 +8,8 @@ const STEP := 1.0 / 60.0
 const HALF := Vector2(13.0, 9.0)
 const BODY := 0.6
 const DODGE := 5
+## Passives.ROLE: the slot of the stolen skill.
+const ROLE := 6
 const DODGE_COOLDOWN := 2.4
 const DODGE_SPEED := 17.0
 ## Nobody is stunned again and again.
@@ -92,6 +94,18 @@ const NIGHT_WARNS := 0.55
 const NIGHT_LEAP := 3.6
 ## He leaps where the enemy will be: part of their way until then.
 const NIGHT_LEADS := 0.6
+## Trick.DOUBLE: its health and body, how often it attacks and how far, how many shards fly out of it, and how he slips away from it.
+const DOUBLE_HEALTH := 190.0
+const DOUBLE_BODY := 0.55
+const DOUBLE_REST := 0.8
+const DOUBLE_FAR := 8.0
+const DOUBLE_SHARDS := 5
+const DOUBLE_SLIPS := 1.35
+const DOUBLE_SLIPS_TIME := 1.3
+## Trick.ENCORE: how far from the enemy the mirrors stand, and the power of a role in each of them.
+const MIRRORS := 3
+const MIRRORS_FAR := 3.1
+const ENCORE := 0.8
 ## In a bush you are seen only from this close, or while attacking.
 const BUSH_SIGHT := 2.6
 
@@ -121,7 +135,7 @@ class Fighter:
 	var marks := 0
 	var marks_left := 0.0
 	var charge := 0.0
-	var waits: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	var waits: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 	## Skill being cast, or -1.
 	var casting := -1
 	var cast_left := 0.0
@@ -221,6 +235,10 @@ class Fighter:
 	var night_skill: Skill
 	var leaps := 0
 	var leap_wait := 0.0
+	## Passives.ROLE: the skill that waits to be played, the one played now, and the last one stolen (Trick.ENCORE).
+	var role: Skill
+	var playing: Skill
+	var last_role: Skill
 
 	func alive() -> bool:
 		return health > 0.0
@@ -231,8 +249,10 @@ class Fighter:
 	func has(passive: Passives.Kind) -> bool:
 		return hero.passive == passive
 
-	## Slot 0-4; the giant hits with his own fists.
+	## Slot 0-4 and ROLE (null when there is nothing to play); the giant hits with his own fists.
 	func skill(slot: int) -> Skill:
+		if slot == ROLE:
+			return playing if casting == ROLE else role
 		return hero.giant if slot == 0 and giant > 0.0 else hero.skills[slot]
 
 	## Cannot be seen or touched: only smoke, or somewhere in the night.
@@ -306,6 +326,8 @@ class Zone:
 	var band := Vector2.ZERO
 	## Trick.NOTE: 0-1, how long it has been held.
 	var held := 0.0
+	## Trick.ENCORE: what this mirror will play.
+	var plays: Skill
 	## Leaves a rock behind, maybe a bit farther than the blast.
 	var rock := false
 	var rock_at := Vector2.ZERO
@@ -390,7 +412,7 @@ class Ray:
 	var struck: Dictionary[int, float] = {}
 
 
-## Something that stays with a hero or for them and acts by itself: Trick.CROWN and Trick.PAL.
+## Something that stays with a hero or for them and acts by itself: Trick.CROWN, Trick.PAL and Trick.DOUBLE.
 class Helper:
 	extends RefCounted
 	var id := 0
@@ -405,6 +427,9 @@ class Helper:
 	var jump := 0.0
 	var from := Vector2.ZERO
 	var to := Vector2.ZERO
+	## Trick.DOUBLE can be broken.
+	var health := 0.0
+	var facing := Vector2.RIGHT
 
 
 class Rock:
@@ -527,17 +552,17 @@ func blocked(from: Vector2, to: Vector2, wide := 0.3) -> bool:
 
 
 func ready(f: Fighter, slot: int) -> bool:
-	return f.waits[slot] <= 0.0 and (slot != 4 or f.charge >= FULL)
+	return f.waits[slot] <= 0.0 and (slot != 4 or f.charge >= FULL) and (slot != ROLE or f.role != null)
 
 
-## Slot 0-4 = skills of the hero, DODGE. `aim` = where to, relative to the fighter.
+## Slot 0-4 = skills of the hero, DODGE, ROLE. `aim` = where to, relative to the fighter.
 ## Asked a moment too early, it is remembered and done when possible.
 func cast(f: Fighter, slot: int, aim: Vector2) -> bool:
 	if over or not f.alive():
 		return false
 	var busy := f.stun > 0.0 or f.rush_left > 0.0 or (f.casting >= 0 and (slot != DODGE or f.casting == 4)) or f.dive > 0.0 or (f.dare > 0.0 and slot != DODGE) or ((f.note != null or f.flee > 0.0) and slot != DODGE) or f.gone()
 	if busy or not ready(f, slot):
-		if f.waits[slot] <= BUFFER and (slot != 4 or f.charge >= FULL):
+		if f.waits[slot] <= BUFFER and (slot != 4 or f.charge >= FULL) and (slot != ROLE or f.role != null):
 			f.next_slot = slot
 			f.next_aim = aim
 			f.next_left = BUFFER
@@ -568,11 +593,15 @@ func cast(f: Fighter, slot: int, aim: Vector2) -> bool:
 		_tell("dodge", {"who": f.id})
 		return true
 	var skill := f.skill(slot)
+	if slot == ROLE:  # once
+		f.playing = f.role
+		f.role = null
+		_tell("role", {"who": f.id, "skill": null})
 	f.casting = slot
 	f.cast_left = skill.windup
 	f.aim = aim
 	f.facing = aim.normalized()
-	f.waits[slot] = skill.cooldown
+	f.waits[slot] = skill.cooldown if slot != ROLE else 0.0
 	f.revealed = 1.0
 	if slot == 4:
 		f.charge = 0.0
@@ -699,6 +728,9 @@ func _step_fighter(f: Fighter) -> void:
 		f.again_wait -= STEP
 		if f.again_left <= 0.0 and f.again_slot >= 0:  # not used in time
 			f.waits[f.again_slot] = maxf(f.waits[f.again_slot], f.again_wait)
+			if f.again_slot == ROLE:
+				f.role = null
+				_tell("role", {"who": f.id, "skill": null})
 			f.again_slot = -1
 	if f.stun > 0.0:
 		f.stun -= STEP
@@ -729,7 +761,10 @@ func _step_fighter(f: Fighter) -> void:
 				f.casting = -1
 				f.rush_slot = slot
 				var from := f.at
-				_release(f, _painted(f, slot))
+				var used := f.playing if slot == ROLE else _painted(f, slot)
+				_release(f, used)
+				if slot in [1, 2, 3]:
+					_steal(f, used)
 				if f.has(Passives.Kind.SHADE) and slot in [1, 2, 3] and f.skill(slot).trick != Skill.Trick.SWAP:
 					_shade(f, slot, from)
 		elif way.length() > 0.1:
@@ -756,6 +791,10 @@ func _step_rush(f: Fighter) -> void:
 	if skill.pool > 0.0 and f.at.distance_to(f.rush_from) > skill.pool_radius:
 		f.rush_from = f.at
 		_pool(f, skill, f.at)
+	for double: Helper in doubles(f):
+		if -double.id not in f.rush_hit and double.at.distance_to(f.at) < skill.radius + DOUBLE_BODY:
+			f.rush_hit.append(-double.id)
+			_hurt_double(double, f, skill.damage)
 	for o: Fighter in rivals(f):
 		if o.id not in f.rush_hit and o.at.distance_to(f.at) < skill.radius + o.body:
 			f.rush_hit.append(o.id)
@@ -769,6 +808,8 @@ func _step_rush(f: Fighter) -> void:
 				f.again_left = AGAIN_TIME
 				f.again_wait = f.waits[f.rush_slot]
 				f.waits[f.rush_slot] = minf(f.waits[f.rush_slot], 0.25)
+				if f.rush_slot == ROLE:
+					f.role = f.playing
 				_tell("again", {"who": f.id, "slot": f.rush_slot})
 		if skill.trick == Skill.Trick.CARRY and o.id in f.rush_carried and o.safe <= 0.0 and o.stun <= 0.0 and o.at.distance_to(f.at) < 2.5:
 			if _drag(o, f.at + way * (BODY * 2.0 + 0.1)):
@@ -838,6 +879,12 @@ func _release(f: Fighter, skill: Skill, quiet := false) -> void:
 		Skill.Trick.NOTE:
 			_sing(f, skill)
 			return
+		Skill.Trick.DOUBLE:
+			_leave_double(f, skill)
+			return
+		Skill.Trick.ENCORE:
+			_mirrors(f, skill)
+			return
 		Skill.Trick.VERNISSAGE:
 			_vernissage(f, skill, way)
 			return
@@ -869,6 +916,9 @@ func _release(f: Fighter, skill: Skill, quiet := false) -> void:
 						f.quick_left = 2.5
 						_tell("gift", {"who": f.id, "text": "Szybciej!"})
 					_hurt(o, f, skill, (o.at - f.at).normalized())
+			for double: Helper in doubles(f):
+				if _in_cone(double.at, DOUBLE_BODY, f.at, way, skill):
+					_hurt_double(double, f, skill.damage)
 			for rock: Rock in rocks.duplicate():
 				if _in_cone(rock.at, rock.radius, f.at, way, skill):
 					_hurt_rock(rock, skill.damage)
@@ -1145,10 +1195,14 @@ func _beam(f: Fighter, skill: Skill, way: Vector2) -> void:
 			if o.id not in hit and Geometry2D.get_closest_point_to_segment(o.at, path[i], path[i + 1]).distance_to(o.at) < skill.radius + o.body:
 				hit.append(o.id)
 				_hurt(o, f, skill, (path[i + 1] - path[i]).normalized(), 1.0 + 0.25 * i)
+		for double: Helper in doubles(f):
+			if -double.id not in hit and Geometry2D.get_closest_point_to_segment(double.at, path[i], path[i + 1]).distance_to(double.at) < skill.radius + DOUBLE_BODY:
+				hit.append(-double.id)
+				_hurt_double(double, f, skill.damage)
 		for rock: Rock in rocks.duplicate():
 			if path[i + 1].distance_to(rock.at) < rock.radius + 0.1:
 				_hurt_rock(rock, skill.damage * 0.5)
-	if f.has(Passives.Kind.SPLIT):
+	if not my_crystals(f).is_empty():
 		_split_ray(f, skill, path)
 
 
@@ -1235,7 +1289,7 @@ func _step_shot(shot: Shot) -> void:
 	shot.left -= far
 	if shot.gift > 0.0:
 		return
-	if not shot.split and skill.card.is_empty() and by.has(Passives.Kind.SPLIT):
+	if not shot.split and skill.card.is_empty() and not crystals.is_empty():
 		_split(shot, by)
 	if skill.trick == Skill.Trick.GROW:
 		var grown := minf(1.0, shot.age * skill.speed / skill.reach)
@@ -1265,6 +1319,13 @@ func _step_shot(shot: Shot) -> void:
 					var ball := _shot(by, skill, o.at, -shot.way)
 					ball.back = true
 					ball.gift = skill.extra
+				if skill.trick not in [Skill.Trick.CARRY, Skill.Trick.RETURN] and not skill.ultimate:
+					_end_shot(shot, true)
+					return
+		for double: Helper in doubles(by):  # the mirror stands in the way
+			if -double.id not in shot.hit and Geometry2D.get_closest_point_to_segment(double.at, shot.before, shot.at).distance_to(double.at) < shot.radius + DOUBLE_BODY:
+				shot.hit.append(-double.id)
+				_hurt_double(double, by, skill.damage * shot.power)
 				if skill.trick not in [Skill.Trick.CARRY, Skill.Trick.RETURN] and not skill.ultimate:
 					_end_shot(shot, true)
 					return
@@ -1400,6 +1461,9 @@ func _step_zone(zone: Zone) -> void:
 			_freeze_over(zone, by)
 		return
 	zones.erase(zone)
+	if zone.plays:
+		_play(zone, by)
+		return
 	if zone.gem:
 		_shatter_gem(zone, by)
 		return
@@ -1490,6 +1554,9 @@ func _step_helper(helper: Helper) -> void:
 		helpers.erase(helper)
 		_tell("helper_end", {"at": helper.at, "skill": helper.skill})
 		return
+	if helper.skill.trick == Skill.Trick.DOUBLE:
+		_step_double(helper, by)
+		return
 	if helper.jump > 0.0:
 		helper.jump -= STEP
 		helper.at = helper.from.lerp(helper.to, clampf(1.0 - helper.jump / PAL_JUMP, 0.0, 1.0))
@@ -1535,6 +1602,10 @@ func _burst(zone: Zone, by: Fighter) -> void:
 				_stun(o, NOTE_STUNS)
 			elif hits and zone.skill.trick == Skill.Trick.VERNISSAGE and not zone.night:
 				_colour_hits(by, o, zone.skill.tint, BAND_HEALS)
+	for double: Helper in doubles(by):
+		if double.at.distance_to(zone.near(double.at)) < zone.radius + DOUBLE_BODY and (zone.skill.kind == Skill.Kind.STORM or -double.id not in zone.hit):
+			zone.hit.append(-double.id)
+			_hurt_double(double, by, zone.skill.damage * zone.power)
 	for rock: Rock in rocks.duplicate():
 		if rock.skill != zone.skill and rock.at.distance_to(zone.near(rock.at)) < zone.radius + rock.radius * 0.5:
 			_hurt_rock(rock, zone.skill.damage * zone.power)
@@ -1650,7 +1721,7 @@ func _hurt(o: Fighter, by: Fighter, skill: Skill, way: Vector2, power := 1.0, pl
 	_land(by, skill)
 	var taken := minf(o.shield, amount)
 	o.shield -= taken
-	if not skill.ultimate:  # an ultimate does not pay for the next one
+	if not skill.ultimate and not skill.encore:  # an ultimate does not pay for the next one
 		by.charge = minf(FULL, by.charge + amount * 0.055)
 	o.charge = minf(FULL, o.charge + amount * 0.035)
 	o.revealed = maxf(o.revealed, 0.8)
@@ -2058,7 +2129,7 @@ func _split_ray(f: Fighter, skill: Skill, path: PackedVector2Array) -> void:
 
 ## Where to shoot so that a crystal sends the light to the enemy: for a tap and for the AI. ZERO = straight at them.
 func gem_aim(f: Fighter, foe: Fighter, beam: bool) -> Vector2:
-	if not f.has(Passives.Kind.SPLIT):
+	if my_crystals(f).is_empty():
 		return Vector2.ZERO
 	var hidden := blocked(f.at, foe.at, 0.1)
 	var best := 0.75 if hidden else (0.16 if beam else 0.3)
@@ -2472,6 +2543,173 @@ func _leapt(zone: Zone, by: Fighter) -> void:
 	by.before = by.at
 	by.facing = zone.band.normalized()
 	_tell("leap", {"who": by.id, "from": zone.at - zone.band, "to": by.at})
+
+
+# --- Mirello: stolen roles (Passives.ROLE), the double (Trick.DOUBLE) and three mirrors (Trick.ENCORE)
+
+## Somebody used a skill: whoever plays roles learns it. Ultimates, basic attacks and roles are not stolen.
+func _steal(from: Fighter, skill: Skill) -> void:
+	for f: Fighter in rivals(from):
+		if not f.has(Passives.Kind.ROLE):
+			continue
+		f.role = _with_power(skill, Passives.ROLE)
+		f.last_role = f.role
+		f.waits[ROLE] = Passives.ROLE_LATE
+		if f.again_slot == ROLE:  # the second jump of the old role is gone with it
+			f.again_slot = -1
+			f.again_left = 0.0
+		if skill.trick == Skill.Trick.SWAP:  # he has no shadow: the mirror remembers where he stands now
+			f.shade = f.at
+		_tell("role", {"who": f.id, "skill": f.role, "from": from.at})
+
+
+static func _with_power(skill: Skill, power: float) -> Skill:
+	var out := skill.copy()
+	for what: StringName in Skill.POWER:
+		out.set(what, float(out.get(what)) * power)
+	return out
+
+
+## Doubles that this fighter can break.
+func doubles(by: Fighter) -> Array[Helper]:
+	var out: Array[Helper] = []
+	for helper: Helper in helpers:
+		if helper.skill.trick == Skill.Trick.DOUBLE and fighters[helper.by].team != by.team:
+			out.append(helper)
+	return out
+
+
+func _leave_double(f: Fighter, skill: Skill) -> void:
+	_help(f, skill, f.at)
+	var double: Helper = helpers[-1]
+	double.health = DOUBLE_HEALTH
+	double.facing = f.facing
+	f.quick = DOUBLE_SLIPS
+	f.quick_left = DOUBLE_SLIPS_TIME
+	_tell("double", {"who": f.id, "at": f.at, "way": f.facing})
+
+
+## It does what he does: the same basic attack, only weaker.
+func _step_double(double: Helper, by: Fighter) -> void:
+	double.tick -= STEP
+	var foe := nearest_seen(by)
+	if foe == null:
+		return
+	double.facing = double.facing.slerp((foe.at - double.at).normalized(), 0.15) if foe.at.distance_to(double.at) > 0.1 else double.facing
+	if double.tick > 0.0 or foe.at.distance_to(double.at) > DOUBLE_FAR or blocked(double.at, foe.at, 0.2):
+		return
+	double.tick = DOUBLE_REST
+	var basic := by.hero.skills[0]
+	var way := (foe.at + (foe.at - foe.before) / STEP * 0.25 - double.at).normalized()
+	var copy := Skill.make({"title": double.skill.title, "element": double.skill.element, "also": double.skill.also, "damage": double.skill.damage, "radius": basic.radius, "speed": maxf(basic.speed, 15.0), "reach": DOUBLE_FAR + 1.0})
+	_shot(by, copy, double.at + way * BODY, way)
+	_tell("double_strikes", {"id": double.id, "at": double.at, "way": way})
+
+
+func _hurt_double(double: Helper, by: Fighter, amount: float) -> void:
+	if double not in helpers:
+		return
+	double.health -= amount
+	_tell("double_hit", {"id": double.id, "at": double.at})
+	if double.health > 0.0:
+		return
+	helpers.erase(double)
+	var owner := fighters[double.by]
+	_tell("double_breaks", {"id": double.id, "at": double.at, "to": by.at})
+	for i: int in DOUBLE_SHARDS:
+		var way := (by.at - double.at).normalized().rotated((i - (DOUBLE_SHARDS - 1) * 0.5) * 0.22)
+		_bit(owner, double.skill, double.at, way, 0.34, 13.0).homing = 1.6
+
+
+## Around the enemy near the chosen spot, turned so that no mirror stands in a rock or a wall.
+func _mirrors(f: Fighter, skill: Skill) -> void:
+	var middle := (f.at + f.aim.limit_length(skill.reach)).clamp(-HALF, HALF)
+	var foe := nearest_seen(f)
+	if foe and foe.at.distance_to(middle) < skill.radius:
+		middle = foe.at
+	var turn := (f.at - middle).angle() + PI / MIRRORS
+	var most := -1
+	for i: int in 8:
+		var free := 0
+		var tried := (f.at - middle).angle() + PI / MIRRORS + i * TAU / MIRRORS / 8.0
+		for j: int in MIRRORS:
+			var spot := middle + Vector2.from_angle(tried + j * TAU / MIRRORS) * MIRRORS_FAR
+			free += int(has_room(spot) and not blocked(spot, middle, 0.1))
+		if free > most:
+			most = free
+			turn = tried
+	var plays := in_mirror(f.last_role, skill)
+	if f.last_role and f.last_role.kind == Skill.Kind.SHIELD and f.last_role.trick not in [Skill.Trick.DARE, Skill.Trick.LUCKY]:  # a shield is for him, once
+		_release(f, _with_power(f.last_role, ENCORE), true)
+	for j: int in MIRRORS:
+		var at := (middle + Vector2.from_angle(turn + j * TAU / MIRRORS) * MIRRORS_FAR).clamp(-HALF, HALF)
+		var zone := _zone(f, skill, at, skill.delay, [])
+		zone.radius = 0.6  # a mirror hurts nobody by itself
+		zone.plays = plays
+	_tell("mirrors", {"who": f.id, "at": middle, "role": f.last_role, "seconds": skill.delay})
+
+
+## A role as a mirror plays it: what moves or covers the actor himself has to come out of the glass in another way.
+static func in_mirror(role: Skill, encore: Skill) -> Skill:
+	if role == null or role.kind == Skill.Kind.SHIELD or role.trick == Skill.Trick.DOUBLE:
+		var light := Skill.make({"card": encore.card, "title": encore.title, "element": encore.element, "also": encore.also, "damage": encore.damage, "radius": 0.5, "speed": 19.0, "reach": 10.0})
+		light.encore = true
+		return light
+	var out := _with_power(role, ENCORE)
+	out.encore = true
+	out.rocks_for = 0.0  # never a cage
+	out.across = false
+	out.delay = minf(role.delay, 0.8)  # the show does not wait
+	if out.trick in [Skill.Trick.SWARM, Skill.Trick.REPEAT, Skill.Trick.CARRY, Skill.Trick.AGAIN, Skill.Trick.PAL]:
+		out.trick = Skill.Trick.NONE
+	match role.kind:
+		Skill.Kind.RUSH:  # his reflection runs out of the mirror
+			out.kind = Skill.Kind.SHOT
+			out.trick = Skill.Trick.NONE
+			out.radius = minf(role.radius, 0.9)
+			out.pool = 0.0
+		Skill.Kind.BLINK:  # comes out where the enemy stands
+			out.kind = Skill.Kind.BLAST
+			out.trick = Skill.Trick.NONE
+			out.reach = 20.0
+			out.delay = maxf(role.delay, 0.2)
+		Skill.Kind.NOVA, Skill.Kind.STORM:  # wide enough to reach the one in the middle
+			out.kind = Skill.Kind.NOVA
+			out.radius = maxf(role.radius, MIRRORS_FAR + 0.3)
+			if role.trick == Skill.Trick.NOTE:
+				out.trick = Skill.Trick.NONE
+				out.delay = 0.3
+		Skill.Kind.SLASH:
+			out.reach = maxf(role.reach, MIRRORS_FAR + 0.6)
+		Skill.Kind.SHOT:
+			out.reach = maxf(role.reach, 8.0)
+		Skill.Kind.LINE:
+			out.reach = maxf(role.reach, 6.0)
+			if role.across:
+				out.count = 3
+		Skill.Kind.BLAST:
+			if role.trick == Skill.Trick.TRAP:  # no time to wait
+				out.trick = Skill.Trick.NONE
+	return out
+
+
+## One mirror does its part: at the enemy, wherever they are now.
+func _play(zone: Zone, by: Fighter) -> void:
+	if not by.alive():
+		return
+	var foe := nearest_seen(by)
+	var at := by.at
+	var aim := by.aim
+	var facing := by.facing
+	by.at = zone.at  # only for the moment of the blow
+	by.aim = foe.at - zone.at if foe else facing * 3.0
+	if by.aim.length() < 0.1:
+		by.aim = facing
+	_tell("mirror_plays", {"who": by.id, "at": zone.at, "way": by.aim.normalized(), "skill": zone.plays})
+	_release(by, zone.plays, true)
+	by.at = at
+	by.aim = aim
+	by.facing = facing
 
 
 func my_parcels(f: Fighter) -> Array[Parcel]:

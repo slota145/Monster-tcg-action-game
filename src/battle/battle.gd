@@ -11,12 +11,13 @@ const VOICES: Dictionary[Elements.Kind, String] = {Elements.Kind.FIRE: "fire", E
 const OWN_SOUNDS: Dictionary[Skill.Trick, String] = {Skill.Trick.EXPRESS: "thunder", Skill.Trick.BILL: "thunder", Skill.Trick.CLOUD: "steam", Skill.Trick.WATCH: "stolen", Skill.Trick.SWAP: "swap",
 	Skill.Trick.THIN_ICE: "ice_crack", Skill.Trick.ZERO: "absolute_zero",
 	Skill.Trick.DARE: "shield_up", Skill.Trick.QUICKSAND: "sand_dive", Skill.Trick.DANCE: "bone_chain",
-	Skill.Trick.NOTE: "high_note", Skill.Trick.STROKE: "brush_stroke", Skill.Trick.VERNISSAGE: "aurora_falls", Skill.Trick.CLAWS: "dream_claws", Skill.Trick.NIGHT: "night_falls"}
+	Skill.Trick.NOTE: "high_note", Skill.Trick.STROKE: "brush_stroke", Skill.Trick.VERNISSAGE: "aurora_falls", Skill.Trick.CLAWS: "dream_claws", Skill.Trick.NIGHT: "night_falls",
+	Skill.Trick.DOUBLE: "mirror_double", Skill.Trick.ENCORE: "mirrors_rise"}
 ## Everything from a crystal.
 const CRYSTAL_SOUNDS: Array[String] = ["crystal_lands", "crystal_split", "crystal_shatter", "crystal_rays"]
 ## What passives play.
 const PASSIVE_SOUNDS: Dictionary[Passives.Kind, String] = {Passives.Kind.PARCELS: "thunder", Passives.Kind.POCKET: "stolen", Passives.Kind.RISE: "rise", Passives.Kind.KETTLE: "boil",
-	Passives.Kind.CRUST: "lava_cools", Passives.Kind.FROZEN: "ice_shatter", Passives.Kind.CHEER: "sun_burst", Passives.Kind.LEFTOVERS: "bones_return", Passives.Kind.FEAR: "nightmare"}
+	Passives.Kind.CRUST: "lava_cools", Passives.Kind.FROZEN: "ice_shatter", Passives.Kind.CHEER: "sun_burst", Passives.Kind.LEFTOVERS: "bones_return", Passives.Kind.FEAR: "nightmare", Passives.Kind.ROLE: "role_taken"}
 
 static var mine: Heroes.Hero
 static var theirs: Heroes.Hero
@@ -156,16 +157,17 @@ func _news() -> void:
 				_say(f.hero.skills[4].title, BattleView.PICTURE_SECONDS, Elements.COLORS[f.hero.skills[4].element])
 				UiSound.play("ultimate")
 			"release":
-				var skill: Skill = event["skill"]
-				if OWN_SOUNDS.has(skill.trick):
-					if skill.trick not in [Skill.Trick.BILL, Skill.Trick.CLAWS]:  # heard later: when they strike
-						UiSound.play(OWN_SOUNDS[skill.trick])
-				elif not VOICES.has(skill.element):
-					UiSound.play("swing")
-				else:
-					UiSound.play(("cast_%s" if skill.card else "shot_%s") % VOICES[skill.element])
-				if skill.kind == Skill.Kind.SHIELD:
-					UiSound.play("shield_up")
+				_used_sound(event["skill"])
+			"role" when event["skill"] != null:
+				if sim.sees(me, sim.fighters[event["who"]]):
+					UiSound.play("role_taken", -2.0)
+			"mirror_plays":
+				UiSound.play("mirror_breaks", -7.0, 1.2)
+				_used_sound(event["skill"])
+			"double_hit":
+				UiSound.play("deflect", -5.0, 1.3)
+			"double_breaks":
+				UiSound.play("mirror_breaks")
 			"dodge":
 				UiSound.play("dodge")
 			"hurt":
@@ -272,6 +274,18 @@ func _news() -> void:
 				view.show_aim(null, Vector2.ZERO)
 
 
+func _used_sound(skill: Skill) -> void:
+	if OWN_SOUNDS.has(skill.trick):
+		if skill.trick not in [Skill.Trick.BILL, Skill.Trick.CLAWS]:  # heard later: when they strike
+			UiSound.play(OWN_SOUNDS[skill.trick])
+	elif not VOICES.has(skill.element):
+		UiSound.play("swing")
+	else:
+		UiSound.play(("cast_%s" if skill.card else "shot_%s") % VOICES[skill.element])
+	if skill.kind == Skill.Kind.SHIELD:
+		UiSound.play("shield_up")
+
+
 func _tell_result() -> void:
 	_told = true
 	view.end_finale()
@@ -294,7 +308,7 @@ static func sounds(fighters: Array[BattleSim.Fighter]) -> Array[String]:
 			if OWN_SOUNDS.has(skill.trick) and OWN_SOUNDS[skill.trick] not in list:
 				list.append(OWN_SOUNDS[skill.trick])
 			for own: Array in [[Skill.Trick.FURROW, "roots"], [Skill.Trick.LADLE, "lava_splash"], [Skill.Trick.ZERO, "ice_shatter"], [Skill.Trick.THIN_ICE, "ice_crack"], [Skill.Trick.DARE, "sun_fist"], [Skill.Trick.QUICKSAND, "sand_burst"],
-					[Skill.Trick.NOTE, "note_burst"], [Skill.Trick.VERNISSAGE, "aurora_burst"], [Skill.Trick.NIGHT, "night_eyes"], [Skill.Trick.NIGHT, "dream_claws"]]:
+					[Skill.Trick.NOTE, "note_burst"], [Skill.Trick.VERNISSAGE, "aurora_burst"], [Skill.Trick.NIGHT, "night_eyes"], [Skill.Trick.NIGHT, "dream_claws"], [Skill.Trick.DOUBLE, "mirror_breaks"], [Skill.Trick.ENCORE, "mirror_breaks"]]:
 				if skill.trick == own[0] and own[1] not in list:
 					list.append(own[1])
 			if skill.trick == Skill.Trick.HALVES and "thunder" not in list:
@@ -344,6 +358,8 @@ func _on_used(slot: int, aim: Vector2, by_hand: bool) -> void:
 		sim.cast(me, slot, aim if aim.length() > 0.1 else me.facing)
 		return
 	var skill := me.skill(slot)
+	if skill == null:  # a stolen role that is gone
+		return
 	if skill.trick == Skill.Trick.NOTE:
 		me.holds = true  # until let_go
 	sim.cast(me, slot, aim * (skill.reach if skill.is_placed() else 1.0) if by_hand else auto_aim(skill))
@@ -362,7 +378,7 @@ func _show_aim() -> void:
 		view.show_aim(null, Vector2.ZERO)
 	elif hud.aiming >= 0:
 		var skill := me.skill(hud.aiming)
-		view.show_aim(skill, hud.aim * (skill.reach if skill.is_placed() else 1.0))
+		view.show_aim(skill, hud.aim * (skill.reach if skill and skill.is_placed() else 1.0))
 	elif not hud.touch and _mouse_seen:
 		view.show_aim(me.skill(0), _mouse_aim())
 	else:
@@ -396,15 +412,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		_mouse_fire = event.is_pressed() and hud.active
 		_tapped = _tapped or _mouse_fire
 	elif event is InputEventKey and event.is_pressed() and not event.is_echo() and hud.active and view.picture <= 0.0:
-		var slot := [KEY_Q, KEY_E, KEY_R, KEY_F, KEY_SPACE].find((event as InputEventKey).physical_keycode) + 1
+		var slot := [KEY_Q, KEY_E, KEY_R, KEY_F, KEY_SPACE, KEY_C].find((event as InputEventKey).physical_keycode) + 1
 		if slot == 5:
 			sim.cast(me, BattleSim.DODGE, me.move if me.move.length() > 0.1 else _mouse_aim())
-		elif slot > 0:
+		elif slot > 0 and me.skill(slot):
 			me.holds = me.holds or me.skill(slot).trick == Skill.Trick.NOTE
 			sim.cast(me, slot, _mouse_aim() if _mouse_seen else auto_aim(me.skill(slot)))
 	elif event is InputEventKey and not event.is_pressed():
-		var slot := [KEY_Q, KEY_E, KEY_R].find((event as InputEventKey).physical_keycode) + 1
-		if slot > 0 and me.skill(slot).trick == Skill.Trick.NOTE:
+		var key := (event as InputEventKey).physical_keycode
+		var slot := [KEY_Q, KEY_E, KEY_R].find(key) + 1
+		if (slot > 0 and me.skill(slot).trick == Skill.Trick.NOTE) or (key == KEY_C and me.playing and me.playing.trick == Skill.Trick.NOTE):
 			_let_go()
 
 

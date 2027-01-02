@@ -147,6 +147,8 @@ func _draw_creature(c: LandSim.Creature) -> void:
 		return
 	var color := Cards.get_card(c.card).color()
 	var at := _screen(c.at, 2.9 if not c.wisp else 2.1)
+	if c.card == &"mirello":  # which one he is, everybody has to see for themselves
+		at = _screen(sim.stage.middle, 0.3)
 	var box := Rect2(46.0, 110.0, size.x - 92.0, size.y - 156.0)
 	if not Rect2(Vector2.ZERO, size).grow(-20.0).has_point(at):  # an echo calls from behind the edge of the screen
 		var way := (at - box.get_center()).normalized()
@@ -191,6 +193,12 @@ func _draw_creature(c: LandSim.Creature) -> void:
 				tint = Passives.TINTS[wants]
 			elif c.card == &"morvane":
 				words = "!" if not c.lit and c.at.distance_to(sim.at) < 4.0 else ""
+			elif c.card == &"mirello":
+				match sim.stage.act:
+					LandSim.Act.BOW: words = Lang.t("to ja!")
+					LandSim.Act.CHANGE: words = Lang.t("patrz uważnie…")
+					LandSim.Act.GUESS: words = Lang.t("no, który?")
+					LandSim.Act.END: words = Lang.t("brawo!") if sim.stage.picked == 0 else Lang.t("pudło!")
 			elif c.card in [&"zgliszcz", &"kettlo"]:
 				words = "" if c.willing else "?"
 	if words in ["!", Lang.t("zamknięte"), Lang.t("zaraz wykipi!"), Lang.t("błyśnij!")]:

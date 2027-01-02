@@ -8,7 +8,7 @@ signal used(slot: int, aim: Vector2, by_hand: bool)
 ## The button of Trick.NOTE is not held any more.
 signal let_go
 
-const KEYS: Array[String] = ["LPM", "Q", "E", "R", "F", "SPACJA"]
+const KEYS: Array[String] = ["LPM", "Q", "E", "R", "F", "SPACJA", "C"]
 const STICK := 85.0
 const DEAD := 0.25
 const DRAG := 95.0
@@ -32,6 +32,8 @@ var _stick_from := Vector2.ZERO
 var _fingers: Dictionary[int, int] = {}  # finger -> slot
 var _from: Dictionary[int, Vector2] = {}
 var _dragged: Dictionary[int, bool] = {}
+## The finger that holds a note: a stolen one is gone from its button as soon as it is sung.
+var _singing: Dictionary[int, bool] = {}
 var _ghost: Array[float] = [1.0, 1.0]
 ## How much the health bars jump after a blow, and how red the edges of the screen are after one that hit me.
 var _jolt: Array[float] = [0.0, 0.0]
@@ -72,14 +74,14 @@ func struck(f: BattleSim.Fighter, weight: int) -> void:
 func spot(slot: int) -> Vector2:
 	var corner := size - Vector2(_free.z, _free.w)
 	if not touch:
-		return Vector2(size.x * 0.5 + ([-250, -150, -50, 50, 160, 265][slot] as int), corner.y - 48.0)
-	return corner - [Vector2(120, 118), Vector2(282, 78), Vector2(262, 214), Vector2(140, 290), Vector2(410, 100), Vector2(395, 232)][slot]
+		return Vector2(size.x * 0.5 + ([-250, -150, -50, 50, 160, 265, -350][slot] as int), corner.y - 48.0)
+	return corner - [Vector2(120, 118), Vector2(282, 78), Vector2(262, 214), Vector2(140, 290), Vector2(410, 100), Vector2(395, 232), Vector2(272, 348)][slot]
 
 
 func radius(slot: int) -> float:
 	if not touch:
 		return 46.0 if slot == 4 else 40.0
-	return [80.0, 54.0, 54.0, 54.0, 62.0, 46.0][slot]
+	return [80.0, 54.0, 54.0, 54.0, 62.0, 46.0, 52.0][slot]
 
 
 func release_all() -> void:
@@ -113,7 +115,7 @@ func finger(event: InputEvent) -> bool:
 			var pull := (e.position - _from[e.index]).limit_length(DRAG) / DRAG
 			if pull.length() > DEAD:
 				_dragged[e.index] = true
-			if _dragged.get(e.index, false) and slot != BattleSim.DODGE and not _sings(slot):
+			if _dragged.get(e.index, false) and slot != BattleSim.DODGE and not _singing.get(e.index, false):
 				aiming = slot
 				aim = pull
 			return true
@@ -122,12 +124,15 @@ func finger(event: InputEvent) -> bool:
 
 func _press(index: int, at: Vector2) -> bool:
 	touch = true
-	for slot: int in 6:
+	for slot: int in 7:
+		if slot == BattleSim.ROLE and me.skill(slot) == null:
+			continue
 		if at.distance_to(spot(slot)) < radius(slot) * 1.18:
 			_fingers[index] = slot
 			_from[index] = at
 			_dragged[index] = false
-			if _sings(slot):
+			_singing[index] = _sings(slot)
+			if _singing[index]:
 				used.emit(slot, Vector2.ZERO, false)
 				return true
 			if slot == 0:
@@ -145,7 +150,17 @@ func _press(index: int, at: Vector2) -> bool:
 
 ## The button works for as long as it is held, and is not aimed.
 func _sings(slot: int) -> bool:
-	return slot != BattleSim.DODGE and me.skill(slot).trick == Skill.Trick.NOTE
+	var skill := _shown(slot)
+	return skill != null and skill.trick == Skill.Trick.NOTE
+
+
+## What is on the button; the one of a stolen role (Passives.ROLE) is there only while there is a role, or its note still sounds.
+func _shown(slot: int) -> Skill:
+	if slot == BattleSim.DODGE:
+		return null
+	if slot == BattleSim.ROLE and me.skill(slot) == null and me.playing and me.playing.trick == Skill.Trick.NOTE and me.note and _singing.get(_fingers.find_key(slot), true):
+		return me.playing
+	return me.skill(slot)
 
 
 func _lift(index: int, canceled: bool) -> bool:
@@ -159,7 +174,7 @@ func _lift(index: int, canceled: bool) -> bool:
 	_fingers.erase(index)
 	if slot == 0:
 		firing = false
-	elif _sings(slot):
+	elif _singing.get(index, false):
 		let_go.emit()
 	elif slot != BattleSim.DODGE and not canceled:
 		if not _dragged[index]:
@@ -187,8 +202,9 @@ func _draw() -> void:
 		draw_circle(at, STICK + 14.0, Color(0.08, 0.07, 0.18, 0.38))
 		draw_arc(at, STICK + 14.0, 0, TAU, 40, Color(UiTheme.SOFT, 0.5), 3.0, true)
 		draw_circle(at + move * STICK, 38.0, Color(UiTheme.SOFT, 0.8 if _stick_finger >= 0 else 0.4))
-	for slot: int in 6:
-		_draw_button(slot)
+	for slot: int in 7:
+		if slot != BattleSim.ROLE or _shown(slot):
+			_draw_button(slot)
 
 
 ## Trick.NIGHT of a rival: a circle of sight around my hero; outside it is dark, but not black.
@@ -304,7 +320,7 @@ func _draw_button(slot: int) -> void:
 	var able := slot == 0 or sim.ready(me, slot)
 	var held := slot in _fingers.values()
 	draw_circle(at, r, Color(color.darkened(0.55) if able else Color("#1c1a33"), 0.82))
-	var picture: Texture2D = null if dodge else _picture(me.skill(slot).card)
+	var picture: Texture2D = null if dodge else _picture(_shown(slot).card)
 	if picture:
 		_draw_round(picture, at, r - 1.0, Color.WHITE if able else Color(0.42, 0.40, 0.55))
 	if slot == 4:
@@ -313,28 +329,34 @@ func _draw_button(slot: int) -> void:
 		if able:
 			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
 			draw_arc(at, r + 6.0 + pulse * 5.0, 0, TAU, 48, Color(UiTheme.GOLD, 0.9 - pulse * 0.5), 5.0, true)
-	if me.rush_slot == slot and able and slot > 0 and me.skill(slot).trick == Skill.Trick.AGAIN:  # the second jump waits
+	if me.rush_slot == slot and able and slot > 0 and me.skill(slot) and me.skill(slot).trick == Skill.Trick.AGAIN:  # the second jump waits
 		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.016)
 		draw_arc(at, r + 5.0 + pulse * 5.0, 0, TAU, 48, Color(Elements.COLORS[Elements.Kind.AIR], 1.0 - pulse * 0.4), 6.0, true)
 	if me.has(Passives.Kind.COLOURS) and slot in [1, 2, 3]:  # all three wait in the same colour: the one used now gets it
 		var tint := Passives.TINTS[me.colour]
 		draw_arc(at, r + 7.0, 0, TAU, 48, Color(tint, 1.0 if able else 0.35), 6.0, true)
+	if slot == BattleSim.ROLE:  # the frame of a mirror: points of silver and gold that turn
+		var turn := Time.get_ticks_msec() * 0.0012
+		for i: int in 8:
+			var way := Vector2.from_angle(turn + i * TAU / 8.0)
+			var side := way.orthogonal() * 9.0
+			draw_colored_polygon(PackedVector2Array([at + way * (r + 15.0), at + way * (r + 3.0) + side, at + way * (r + 3.0) - side]), UiTheme.GOLD if i % 2 else Color("#eef3ff"))
 	if me.note and _sings(slot):  # how long it has been held
 		draw_arc(at, r + 8.0, 0, TAU, 48, Color(UiTheme.NIGHT, 0.8), 12.0, true)
 		draw_arc(at, r + 8.0, -PI * 0.5, -PI * 0.5 + TAU * maxf(0.02, me.note.held), 48, Color("#3fe8dc").lerp(Color.WHITE, me.note.held * 0.6), 8.0, true)
 	draw_arc(at, r, 0, TAU, 48, Color.WHITE if held else (color if able else Color("#4a4668")), 5.0 if held else 3.0, true)
 	if picture == null:
-		SkillSymbol.draw(self, null if dodge else me.skill(slot), at, r * 0.5, Color.WHITE if able else Color(1, 1, 1, 0.35))
-	var whole := BattleSim.DODGE_COOLDOWN if dodge else me.skill(slot).cooldown
+		SkillSymbol.draw(self, _shown(slot), at, r * 0.5, Color.WHITE if able else Color(1, 1, 1, 0.35))
+	var whole := BattleSim.DODGE_COOLDOWN if dodge else _shown(slot).cooldown
 	var wait := me.waits[slot]
-	if wait > 0.0 and whole > 1.0 and slot != 4:
+	if wait > 0.0 and whole > 1.0 and slot not in [4, BattleSim.ROLE]:
 		var pie := PackedVector2Array([at])
 		for i: int in 25:
 			pie.append(at + Vector2.UP.rotated(-TAU * minf(wait / whole, 0.995) * i / 24.0) * (r - 3.0))
 		draw_colored_polygon(pie, Color(0.03, 0.03, 0.1, 0.62))
 		_words(_title_font, at + Vector2(-r, 12), "%.0f" % ceilf(wait), 34, Color.WHITE, r * 2.0, HORIZONTAL_ALIGNMENT_CENTER)
 	if not touch:
-		_words(_font, at + Vector2(-60, -r - 8.0), Lang.t(KEYS[slot]), 18, UiTheme.SOFT, 120.0, HORIZONTAL_ALIGNMENT_CENTER)
+		_words(_font, at + Vector2(-60, -r - (18.0 if slot == BattleSim.ROLE else 8.0)), Lang.t(KEYS[slot]), 18, UiTheme.SOFT, 120.0, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _picture(card: StringName) -> Texture2D:

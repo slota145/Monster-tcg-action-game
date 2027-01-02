@@ -28,6 +28,8 @@ func run() -> void:
 	_benthra()
 	_aurelin()
 	_morvane()
+	_mirello()
+	_every_role()
 	_unique()
 
 
@@ -614,6 +616,90 @@ func _morvane() -> void:
 	check(_heard("eyes") == 3 and _heard("leap") == 3 and _heard("dawn") == 1 and _lost(b) > 100.0 and not sim.in_night(b), "three leaps, each after a flash of the eyes, then it is day")
 
 
+func _mirello() -> void:
+	_duel(&"mirello", &"iskrak", 5.0)
+	_go(1.0)
+	check(a.role == null and a.skill(BattleSim.ROLE) == null and not sim.cast(a, BattleSim.ROLE, Vector2.RIGHT), "Kradziona rola: nothing to play before the enemy did anything")
+	sim.cast(b, 0, Vector2.LEFT)
+	_go(0.6)
+	check(a.role == null, "a basic attack is no role")
+	sim.cast(b, 1, a.at - b.at)
+	_go(1.0)
+	var used := b.skill(1)
+	check(a.role != null and a.role.card == used.card and is_equal_approx(a.role.damage, used.damage * Passives.ROLE) and _heard("role") == 1, "a skill of the enemy is, a little weaker")
+	sim.cast(b, 3, a.at - b.at)
+	_go(1.2)
+	check(a.role.card == b.skill(3).card, "a new one takes its place")
+	check(sim.cast(a, BattleSim.ROLE, b.at - a.at) and a.role == null, "he plays it")
+	_go(1.0)
+	check(not sim.cast(a, BattleSim.ROLE, b.at - a.at) and a.last_role != null and b.role == null, "once; the mirrors remember it")
+	a.role = null
+	b.charge = 100.0
+	sim.cast(b, 4, a.at - b.at)
+	_go(1.0)
+	check(a.role == null, "ultimates are not stolen")
+	# the double
+	_duel(&"mirello", &"glazomir", 5.0)
+	sim.cast(a, 1, Vector2.RIGHT)
+	_go(0.3)
+	check(sim.doubles(b).size() == 1 and sim.doubles(a).is_empty(), "Dubler: leaves a double, and only the enemy can break it")
+	a.at = Vector2(-9, 6)
+	_go(1.6)
+	check(_lost(b) > 0.0, "it attacks by itself")
+	var before := _lost(b)
+	var mine := _lost(a)
+	sim.call("_hurt_double", sim.doubles(b)[0], b, 999.0)
+	_go(0.8)
+	check(sim.doubles(b).is_empty() and _heard("double_breaks") == 1 and _lost(b) > before + 30.0 and _lost(a) == mine, "shards hurt who broke it")
+	_duel(&"mirello", &"glazomir", 5.0)
+	sim.cast(a, 1, Vector2.RIGHT)
+	_go(7.0)
+	check(sim.helpers.is_empty() and _heard("double_breaks") == 0, "left alone it melts")
+	# three mirrors
+	var lost: Array[float] = []
+	for known: bool in [false, true]:
+		_duel(&"mirello", &"tarkana", 5.0)
+		if known:
+			sim.call("_steal", b, Cards.get_card(&"skalny_szpic").skill)
+		a.charge = 100.0
+		sim.cast(a, 4, b.at - a.at)
+		_go(2.5)
+		check(_heard("mirrors") == 1 and _heard("mirror_plays") == BattleSim.MIRRORS, "Bis!: three mirrors play")
+		lost.append(_lost(b))
+	check(lost[0] > 0.0 and lost[1] > 0.0, "with a role and without one %s" % [lost])
+
+
+## Every skill that can be stolen works in his hands, and in the mirrors: it does something, and nothing breaks.
+func _every_role() -> void:
+	var idle: Array[StringName] = []
+	var count := 0
+	for id: StringName in Cards.all():
+		var card := Cards.get_card(id)
+		if card.type != Cards.Type.SKILL:
+			continue
+		count += 1
+		for mirrored: bool in [false, true]:
+			_duel(&"mirello", &"glazomir", 3.0)
+			a.health *= 0.5
+			sim.call("_steal", b, card.skill)
+			_go(0.5)
+			var health := a.health
+			var spot := a.at
+			var things := sim.zones.size() + sim.shots.size() + sim.pools.size() + sim.helpers.size()
+			a.charge = 100.0
+			var slot := 4 if mirrored else BattleSim.ROLE
+			var did := false
+			var played := sim.cast(a, slot, b.at - a.at)
+			for i: int in 150:
+				sim.cast(b, 0, a.at - b.at)
+				sim.step()
+				did = did or _lost(b) > 0.0 or a.health > health + 5.0 or a.shield > 0.0 or a.dare > 0.0 or a.quick_left > 0.0 or b.slow > 0.0 or b.stun > 0.0 or b.root > 0.0 \
+					or (not mirrored and (a.at.distance_to(spot) > 2.0 or sim.zones.size() + sim.shots.size() + sim.pools.size() + sim.helpers.size() > things + 1))
+			if not played or not did or (mirrored and _heard("mirror_plays") != BattleSim.MIRRORS):
+				idle.append(id)
+	check(count > 45 and idle.is_empty(), "all %d skills can be stolen and played, also by the mirrors %s" % [count, idle])
+
+
 func _unique() -> void:
 	var fine := true
 	var all: Array[StringName] = []
@@ -624,7 +710,7 @@ func _unique() -> void:
 		all.append(id)
 		for hero: StringName in Heroes.IDS:
 			fine = fine and Cards.fits(card, hero) == (hero == card.owner)
-	check(fine and all.size() == 28, "unique cards are only for their heroes %s" % [all])
+	check(fine and all.size() == 30, "unique cards are only for their heroes %s" % [all])
 	var game := {}
 	Collection.prepare(game)
 	var news := Collection.add(game, &"fulmi")

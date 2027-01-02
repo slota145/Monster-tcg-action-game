@@ -19,6 +19,8 @@ const PAUSE: Array[float] = [0.85, 0.35, 0.2]
 const RETREAT: Array[float] = [0.3, 0.45, 0.85]
 ## Chance to use a skill when it could.
 const EAGER: Array[float] = [0.22, 0.45, 0.8]
+## Chance to take the double of Mirello for himself.
+const FOOLED: Array[float] = [0.8, 0.55, 0.35]
 
 var me: BattleSim.Fighter
 var _sim: BattleSim
@@ -252,9 +254,11 @@ func _attack(foe: BattleSim.Fighter) -> void:
 		return
 	var to := foe.at - me.at
 	var far := to.length()
-	for slot: int in [4, 3, 2, 1]:
+	if _hits_double(foe):
+		return
+	for slot: int in [4, BattleSim.ROLE, 3, 2, 1]:
 		var skill := me.skill(slot)
-		if not _sim.ready(me, slot):
+		if skill == null or not _sim.ready(me, slot):
 			continue
 		if skill.trick == Skill.Trick.HOOK and me.part() < 0.35 and far < 4.0 and _escape(slot, foe):
 			return
@@ -267,6 +271,23 @@ func _attack(foe: BattleSim.Fighter) -> void:
 	var basic := me.skill(0)
 	if _sim.ready(me, 0) and far < basic.reach + BattleSim.BODY and (basic.kind != Skill.Kind.SHOT or not _sim.blocked(me.at, foe.at) or _sim.gem_aim(me, foe, false)):
 		_use(0, basic, foe)
+
+
+## Trick.DOUBLE: a mirror fools those who do not look closely; the better the rival, the less often. The double has to be closer than the real one.
+func _hits_double(foe: BattleSim.Fighter) -> bool:
+	for double: BattleSim.Helper in _sim.doubles(me):
+		var to := double.at - me.at
+		if not _noticed.has(double.id):
+			_noticed[double.id] = [0.0, _dice.randf() < FOOLED[_level]]
+		if not _noticed[double.id][1] or to.length() > foe.at.distance_to(me.at) + 0.5 or _sim.blocked(me.at, double.at):
+			continue
+		for slot: int in [0, 1, 2, 3]:
+			var skill := me.skill(slot)
+			if _sim.ready(me, slot) and to.length() < skill.reach and (slot == 0 or (skill.kind in [Skill.Kind.SHOT, Skill.Kind.SLASH] and _dice.randf() < EAGER[_level] * 0.5)):
+				if _sim.cast(me, slot, to.rotated(_dice.randfn(0.0, MISS[_level]))):
+					_rest = PAUSE[_level] * _dice.randf_range(0.6, 1.4)
+					return true
+	return false
 
 
 func _use(slot: int, skill: Skill, foe: BattleSim.Fighter) -> bool:
@@ -285,7 +306,7 @@ static func tap_aim(sim: BattleSim, from: BattleSim.Fighter, foe: BattleSim.Figh
 	var aim := lead(from, foe, skill, moving)
 	if skill.trick == Skill.Trick.EXPRESS and sim.express_path(from, aim.normalized(), skill.reach).size() > 2:
 		return aim
-	if from.has(Passives.Kind.SPLIT) and (skill.kind == Skill.Kind.BEAM or (skill.kind == Skill.Kind.SHOT and skill.card.is_empty())):
+	if not sim.my_crystals(from).is_empty() and (skill.kind == Skill.Kind.BEAM or (skill.kind == Skill.Kind.SHOT and skill.card.is_empty())):
 		var through := sim.gem_aim(from, foe, skill.kind == Skill.Kind.BEAM)
 		if through:
 			return through
@@ -346,6 +367,8 @@ func _worth(skill: Skill, foe: BattleSim.Fighter, far: float) -> bool:
 			return far < skill.reach + 0.5
 		Skill.Kind.RUSH:
 			return far < skill.reach and far > 1.2 and not _sim.blocked(me.at, foe.at)
+		Skill.Kind.BLAST when skill.trick == Skill.Trick.ENCORE:  # with a role it is worth much more
+			return far < skill.reach and (me.last_role != null or _dice.randf() < 0.03)
 		Skill.Kind.BLAST, Skill.Kind.RAIN:
 			return far < skill.reach + skill.radius * 0.4
 		Skill.Kind.LINE:
@@ -355,6 +378,8 @@ func _worth(skill: Skill, foe: BattleSim.Fighter, far: float) -> bool:
 				return true
 			if skill.trick == Skill.Trick.PAL:
 				return far < 7.0
+			if skill.trick == Skill.Trick.DOUBLE:
+				return far < 7.5
 			if skill.trick == Skill.Trick.SHATTER and far < 8.0 and _sim.near_rocks(me).size() == 2 and _dice.randf() < 0.04:
 				return true
 			if skill.trick == Skill.Trick.NIGHT:

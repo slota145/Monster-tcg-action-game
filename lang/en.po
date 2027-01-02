@@ -1940,3 +1940,72 @@ msgstr "“Somebody hung an aurora between the trees like laundry. That's Aureli
 
 msgid "„W dolinie zrobiło się jakoś ciemniej. Jeśli poczujesz na karku czyjś wzrok, to Morvane. Odwróć się i świeć!”"
 msgstr "“It has got darker in the valley somehow. If you feel eyes on the back of your neck, that's Morvane. Turn around and shine!”"
+
+msgid "Sobowtór stoi %s s, strzał %d"
+msgstr "The double stands for %s s, shot %d"
+
+msgid "Rola z siłą %d%% w każdym z trzech luster"
+msgstr "The role at %d%% power in each of three mirrors"
+
+msgid "Samo światło %d%s"
+msgstr "Plain light %d%s"
+
+msgid "Dubler"
+msgstr "Stunt Double"
+
+msgid "Zostawiasz w lustrze swojego sobowtóra i wymykasz się na bok. Strzela jak Ty, tylko słabiej. Kto go rozbije, oberwie odłamkami."
+msgstr "You leave your double in a mirror and slip aside. It shoots like you, only weaker. Whoever breaks it gets hit by the shards."
+
+msgid "Bis!"
+msgstr "Encore!"
+
+msgid "Trzy lustra stają wokół wroga i naraz grają ostatnią rolę, którą mu skradłeś. Jeśli jeszcze żadnej nie masz, tylko błyskają, słabiej."
+msgstr "Three mirrors rise around the enemy and all play the last role you stole from them. If you have none yet, they only flash, more weakly."
+
+msgid "Rola: %s"
+msgstr "Role: %s"
+
+msgid "Aktor z płynnego lustra. Zagra Twoją rolę lepiej niż Ty i jeszcze się za Ciebie ukłoni."
+msgstr "An actor of liquid mirror. He will play your part better than you, and take the bow for you too."
+
+msgid "Zajączek"
+msgstr "Glint"
+
+msgid "Szybki odblask z lustra"
+msgstr "A quick flash from a mirror"
+
+msgid "Kradziona rola"
+msgstr "Stolen Role"
+
+msgid "Gdy wróg użyje umiejętności, Mirello dostaje dodatkowy przycisk i może zagrać ją sam, ale tylko raz. Nowa umiejętność wroga podmienia rolę. Supermocy nie kradnie."
+msgstr "When the enemy uses a skill, Mirello gets an extra button and can play it himself, but only once. A new enemy skill replaces the role. He does not steal ultimates."
+
+msgid "Między drzewami słychać brawa. Ktoś bije je sam sobie…"
+msgstr "There is applause between the trees. Somebody is clapping for himself…"
+
+msgid "To on! %d z %d. Teraz szybciej!"
+msgstr "That's him! %d of %d. Now faster!"
+
+msgid "Tylko szkło! Nie spuszczaj prawdziwego z oka."
+msgstr "Only glass! Keep your eyes on the real one."
+
+msgid "to ja!"
+msgstr "it's me!"
+
+msgid "patrz uważnie…"
+msgstr "watch closely…"
+
+msgid "no, który?"
+msgstr "well, which one?"
+
+msgid "brawo!"
+msgstr "bravo!"
+
+msgid "pudło!"
+msgstr "missed!"
+
+msgid "Gra w trzy lustra: najpierw się ukłoni, potem zamieni miejscami z odbiciami. Nie spuszczaj go z oka i zaświeć na prawdziwego. Trzy razy."
+msgstr "He plays three mirrors: first he bows, then he swaps places with his reflections. Keep your eyes on him and shine on the real one. Three times."
+
+msgid "„W dolinie teatr! Jeden aktor, trzy role i wszystkie główne. Patrz Mirello na ręce, a najlepiej patrz, który to on.”"
+msgstr "“A theatre in the valley! One actor, three roles, and all of them leading. Watch Mirello's hands, or better, watch which one is him.”"

@@ -28,6 +28,8 @@ const START := Vector2(0.0, 2.5)
 const LADDER := Vector2(0.0, 0.0)
 const POND := Vector3(19.0, 11.0, 6.0)
 
+## What Mirello does: waits for somebody to watch, bows, changes places, waits for the answer, takes it.
+enum Act { WAIT, BOW, CHANGE, GUESS, END }
 enum Mood { CALM, FLEE, EAT, HIDE, AWAKE, SCANNED, GONE }
 
 const PLACES: Dictionary[StringName, Vector2] = {
@@ -41,7 +43,7 @@ const NEEDS: Dictionary[StringName, float] = {
 	&"velmo": 5.5, &"fulmi": 3.5, &"kettlo": 4.0, &"rootusk": 5.0, &"umbrelle": 4.5,
 	&"basalda": 6.0, &"rimvald": 5.0, &"glimra": 3.5,
 	&"sirrok": 4.8, &"tarkana": 3.0, &"ossandra": 3.0,
-	&"benthra": 3.0, &"aurelin": 3.3, &"morvane": 4.6,
+	&"benthra": 3.0, &"aurelin": 3.3, &"morvane": 4.6, &"mirello": 3.0,
 }
 const HINTS: Dictionary[StringName, String] = {
 	&"iskrak": "Lubi się bawić w berka: goni tego, kto ucieka. Odejdź od niego, a potem stań i zaświeć.",
@@ -63,6 +65,7 @@ const HINTS: Dictionary[StringName, String] = {
 	&"benthra": "Śpiewa nutę i czeka na odpowiedź. Trzymaj światło tak długo, jak trwała nuta, aż krąg się wypełni. Cztery razy.",
 	&"aurelin": "Maluje trzema kolorami. Przejdź przez zasłonę w kolorze, o który prosi, i oświetl go zabarwioną latarnią.",
 	&"morvane": "Skrada się w ciemności i boi się światła. Szukaj jego oczu, odwróć się do niego i świeć, zanim podejdzie.",
+	&"mirello": "Gra w trzy lustra: najpierw się ukłoni, potem zamieni miejscami z odbiciami. Nie spuszczaj go z oka i zaświeć na prawdziwego. Trzy razy.",
 	&"kettlo": "Legenda doliny. Ma dużo zdrowia, więc walczy z nim cała drużyna, bohater po bohaterze.",
 }
 const WISP_NEEDS := 2.6
@@ -131,6 +134,14 @@ const CREEPS := 2.2
 const STANDS_LIGHT := 1.6
 const SCARES := 1.75
 const SMOKE := 1.0
+## Mirello: how far from the middle he and his two reflections stand, shows to guess, changes of places in each of them
+## and how long one takes, how long he bows first, and for how long light on one of them is the answer.
+const STAGE := 2.7
+const SHOWS := 3
+const CHANGES: Array[int] = [3, 4, 5]
+const CHANGE_TIME: Array[float] = [0.85, 0.72, 0.6]
+const BOWS := 1.5
+const ANSWER := 0.9
 const PARCELS := 3
 const DELIVERY := 40.0
 
@@ -186,6 +197,26 @@ class Creature:
 
 	func here() -> bool:
 		return mood != Mood.SCANNED and mood != Mood.GONE
+
+
+## The theatre of Mirello: three of them, and the first one is real.
+class Stage:
+	extends RefCounted
+	var middle: Vector2
+	var act := Act.WAIT
+	var at: Array[Vector2] = []
+	var before: Array[Vector2] = []
+	## These two change places now, around the middle between them.
+	var pair := Vector2i(0, 1)
+	var from: Array[Vector2] = []
+	var part := 0.0
+	var way := 1.0
+	var changes := 0
+	## Which one the light is on, and for how long; the last answer.
+	var lit := -1
+	var held := 0.0
+	var picked := -1
+	var left := 0.0
 
 
 ## A piece of the ice that Rimvald brings to the pond.
@@ -259,6 +290,8 @@ var creatures: Array[Creature] = []
 var baits: Array[Bait] = []
 ## Only when Rimvald is here.
 var floes: Array[Floe] = []
+## Only when Mirello is here.
+var stage: Stage
 ## Only when Glimra is here.
 var prisms: Array[Prism] = []
 ## x, y = middle, z = radius
@@ -279,7 +312,7 @@ func _init(heroes: Array[StringName], wisps: Array[StringName], random_seed := 0
 	_dice.seed = random_seed if random_seed else randi()
 	_build()
 	for id: StringName in heroes:
-		_creature(id, PLACES[id] if PLACES.has(id) else Vector2(POND.x, POND.y) if id in [&"rimvald", &"benthra"] else _clearing() if id in [&"glimra", &"ossandra", &"tarkana", &"aurelin"] else _free_spot(15.0))
+		_creature(id, PLACES[id] if PLACES.has(id) else Vector2(POND.x, POND.y) if id in [&"rimvald", &"benthra"] else _clearing() if id in [&"glimra", &"ossandra", &"tarkana", &"aurelin", &"mirello"] else _free_spot(15.0))
 		if id == &"fulmi":
 			_lose_parcels()
 		elif id == &"rimvald":
@@ -290,6 +323,8 @@ func _init(heroes: Array[StringName], wisps: Array[StringName], random_seed := 0
 			_set_prisms(creatures[-1])
 		elif id == &"aurelin":
 			_hang_veils(creatures[-1])
+		elif id == &"mirello":
+			_set_stage(creatures[-1])
 	for id: StringName in wisps:
 		_creature(id, _free_spot(9.0)).wisp = true
 
@@ -602,6 +637,91 @@ func _aurelin(c: Creature) -> void:
 			_won(c)
 
 
+func _set_stage(c: Creature) -> void:
+	stage = Stage.new()
+	stage.middle = c.at
+	for i: int in 3:
+		stage.at.append(c.at + Vector2.from_angle(PI * 0.5 + i * TAU / 3.0) * STAGE)
+	stage.before = stage.at.duplicate()
+	c.at = stage.at[0]
+	c.before = c.at
+
+
+## Three cups and a ball, only that the ball is an actor: watch him, then shine on the right one.
+func _mirello(c: Creature) -> void:
+	c.pace = 0.0
+	stage.before = stage.at.duplicate()
+	stage.left = maxf(0.0, stage.left - STEP)
+	var watched := at.distance_to(stage.middle) < REACH + 2.0
+	match stage.act:
+		Act.WAIT:
+			if watched and stage.left <= 0.0:
+				stage.act = Act.BOW
+				stage.left = BOWS
+				_tell("bows", {"at": stage.at[0]})
+		Act.BOW:
+			if stage.left <= 0.0:
+				stage.act = Act.CHANGE
+				stage.changes = CHANGES[c.row]
+				_change_places()
+		Act.CHANGE:
+			stage.part = minf(1.0, stage.part + STEP / CHANGE_TIME[c.row])
+			var middle := (stage.from[0] + stage.from[1]) * 0.5
+			var turn := smoothstep(0.0, 1.0, stage.part) * PI * stage.way
+			stage.at[stage.pair.x] = middle + (stage.from[0] - middle).rotated(turn)
+			stage.at[stage.pair.y] = middle + (stage.from[1] - middle).rotated(turn)
+			if stage.part >= 1.0:
+				stage.changes -= 1
+				if stage.changes > 0:
+					_change_places()
+				else:
+					stage.act = Act.GUESS
+					stage.held = 0.0
+		Act.GUESS:
+			_wait_for_answer(c)
+			if not watched and at.distance_to(stage.middle) > REACH + 6.0:  # nobody plays to an empty house
+				stage.act = Act.WAIT
+		Act.END:
+			if stage.left <= 0.0:
+				if c.row >= SHOWS:
+					_won(c)
+					return
+				stage.act = Act.WAIT
+				stage.left = 0.3
+	c.at = stage.at[0]
+	c.goal = c.at
+	c.facing = (at - c.at).normalized()
+
+
+func _change_places() -> void:
+	var first := 0 if _dice.randf() < 0.55 else 1
+	var other: int = [_dice.randi_range(1, 2), 2][first]
+	stage.pair = Vector2i(first, other)
+	stage.from = [stage.at[first], stage.at[other]]
+	stage.part = 0.0
+	stage.way = 1.0 if _dice.randf() < 0.5 else -1.0
+	_tell("change", {"at": (stage.from[0] + stage.from[1]) * 0.5})
+
+
+func _wait_for_answer(c: Creature) -> void:
+	var best := -1
+	for i: int in 3:  # the one nearest to the middle of the light
+		if shines_on(stage.at[i]) and (best < 0 or absf(beam.angle_to(stage.at[i] - at)) < absf(beam.angle_to(stage.at[best] - at))):
+			best = i
+	stage.held = stage.held + STEP if best >= 0 and best == stage.lit else 0.0
+	stage.lit = best
+	if stage.held < ANSWER:
+		return
+	stage.picked = best
+	stage.act = Act.END
+	stage.left = 1.3
+	stage.held = 0.0
+	stage.lit = -1
+	c.row = c.row + 1 if best == 0 else maxi(0, c.row - 1)
+	c.progress = float(c.row) / SHOWS
+	_tell("unmasked" if best == 0 else "only_glass", {"at": stage.at[best], "real": stage.at[0], "count": c.row})
+
+
 ## Creeps nearer as long as nobody shines on him; in the light he stands, but soon he is somewhere else.
 func _morvane(c: Creature) -> void:
 	c.pace = 0.0
@@ -767,6 +887,13 @@ func _step_keeper() -> void:
 				if prism.at.distance_to(at) < best:
 					best = prism.at.distance_to(at)
 					wanted = prism.at - at
+		elif _target and _target.card == &"mirello":  # nor does it know which one is real: it takes the one the keeper looks at
+			var best := INF
+			for spot: Vector2 in stage.at:
+				var worth := spot.distance_to(at) + absf(facing.angle_to(spot - at)) * 4.0
+				if worth < best:
+					best = worth
+					wanted = spot - at
 	beam = Vector2.from_angle(rotate_toward(beam.angle(), wanted.angle(), TURN * STEP))
 	if light_on:
 		rested = 0.0
@@ -866,7 +993,7 @@ func open(c: Creature) -> bool:
 		return shines_on(c.shade)
 	if c.card == &"glimra":
 		return c.colours >= PRISMS
-	if c.card in [&"tarkana", &"ossandra", &"benthra", &"aurelin"]:  # light alone is not what they came for
+	if c.card in [&"tarkana", &"ossandra", &"benthra", &"aurelin", &"mirello"]:  # light alone is not what they came for
 		return false
 	if c.card == &"rimvald":
 		return at.distance_to(c.at) < ICE_NEAR
@@ -884,6 +1011,11 @@ func keep_in(spot: Vector2, body: float, bodies: bool) -> Vector2:
 			var off := spot - prism.at
 			if off.length() < 0.6 + body and off.length() > 0.01:
 				spot = prism.at + off.normalized() * (0.6 + body)
+		if stage:
+			for mask: Vector2 in stage.at:
+				var off := spot - mask
+				if off.length() < body + 0.7 and off.length() > 0.01:
+					spot = mask + off.normalized() * (body + 0.7)
 		for c: Creature in creatures:
 			var off := spot - c.at
 			if c.here() and not c.wisp and not (c.card in [&"sirrok", &"morvane"] and c.running) and off.length() < body + 0.7 and off.length() > 0.01:
@@ -926,6 +1058,7 @@ func _step_creature(c: Creature) -> void:
 			&"benthra": _benthra(c)
 			&"aurelin": _aurelin(c)
 			&"morvane": _morvane(c)
+			&"mirello": _mirello(c)
 	var to := c.goal - c.at
 	if to.length() > 0.1 and c.pace > 0.0:
 		var flies := c.wisp or c.card == &"switka"
@@ -938,7 +1071,7 @@ func _step_creature(c: Creature) -> void:
 		c.progress += STEP / (WISP_NEEDS if c.wisp else NEEDS[c.card])
 		if c.progress >= 1.0:
 			_won(c)
-	elif c.card not in [&"perlosz", &"sirrok", &"tarkana", &"ossandra", &"benthra", &"aurelin", &"morvane"]:
+	elif c.card not in [&"perlosz", &"sirrok", &"tarkana", &"ossandra", &"benthra", &"aurelin", &"morvane", &"mirello"]:
 		c.progress = maxf(0.0, c.progress - 0.05 * STEP)
 
 
@@ -953,6 +1086,8 @@ func _won(c: Creature) -> void:
 	elif c.card == &"aurelin":
 		veils.clear()
 		tint = -1
+	elif c.card == &"mirello":
+		stage = null
 	_tell("scanned", {"who": c.id, "card": c.card, "at": c.at})
 
 

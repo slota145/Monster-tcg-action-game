@@ -155,6 +155,25 @@ func step() -> bool:
 				_sim.light(false)
 				return true
 			stop = 5.0
+		&"mirello":  # loses sight of him now and then, the more often the faster it goes
+			var stage := _sim.stage
+			if stage.act != LandSim.Act.GUESS:
+				_wait = _dice.randf_range(0.4, 1.0)
+				_error = 0.0 if _dice.randf() < [0.85, 0.72, 0.6][mini(2, _target.row)] else float(_dice.randi_range(1, 2))
+				_sim.light(false)
+				if _sim.at.distance_to(stage.middle) > 6.5:
+					_walk(stage.middle - _sim.at)
+				else:
+					_sim.move = Vector2.ZERO
+				return true
+			_wait -= LandSim.STEP
+			var one := stage.at[int(_error)] - _sim.at
+			_sim.light(_wait <= 0.0)
+			if _wait > 0.0 or (one.length() < 6.5 and absf(_sim.facing.angle_to(one)) < 0.2):
+				_sim.move = Vector2.ZERO
+			else:
+				_walk(one)
+			return true
 		&"morvane":  # turns to the eyes, a little late
 			if _target.running:
 				_wait = _dice.randf_range(0.3, 0.9)

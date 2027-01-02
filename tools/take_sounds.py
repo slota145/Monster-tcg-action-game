@@ -105,7 +105,7 @@ for e in ("fire", "water", "lumen", "air"):
     make("shot_" + e, 0.40, -27, L("shot_" + e, 1, THIN, 0.14, pitch=0.28 if e == "lumen" else 1.0), attack=0.002)
 for e in ("earth", "dark"):
     make("shot_" + e, 0.42, -26, L("swing_" + e, 1, THIN), attack=0.004)
-for hero in ("iskrak", "glazomir", "szkwalia", "perlosz", "switka", "zgliszcz", "velmo", "fulmi", "kettlo", "rootusk", "umbrelle", "basalda", "rimvald", "glimra", "tarkana", "sirrok", "ossandra", "benthra", "aurelin", "morvane"):
+for hero in ("iskrak", "glazomir", "szkwalia", "perlosz", "switka", "zgliszcz", "velmo", "fulmi", "kettlo", "rootusk", "umbrelle", "basalda", "rimvald", "glimra", "tarkana", "sirrok", "ossandra", "benthra", "aurelin", "morvane", "mirello"):
     make("hurt_" + hero, 0.60, -20, L("hurt_" + hero, 1, PLAIN if hero != "glazomir" else THIN, 0.30, hold=0.20), attack=0.004)
 # passives and unique cards (passives.gd)
 make("thunder", 0.90, -17, L("thunder", 1, FULL, 0.25, 2.2, hold=0.10), L("hit_none_2", 0.4, FULL, 0.05))
@@ -138,4 +138,8 @@ make("dream_claws", 0.80, -18, L("dream_claws", 1, FULL, 0.25, 2, hold=0.12), at
 make("night_falls", 1.70, -17, L("night_falls", 1, PLAIN, 0.55, hold=0.70), attack=0.02)
 make("night_eyes", 0.60, -20, L("night_eyes", 1, PLAIN, 0.25, hold=0.20), attack=0.004)
 make("nightmare", 1.00, -17, L("nightmare", 1, FULL, 0.35, 2, hold=0.25), attack=0.006)
+make("mirror_double", 1.10, -20, L("mirror_double", 1, PLAIN, 0.40, hold=0.35), attack=0.006)
+make("mirror_breaks", 1.00, -17, L("mirror_breaks", 1, FULL, 0.32, 2, hold=0.10), L("hit_none_2", 0.4, FULL, 0.05))
+make("role_taken", 0.60, -23, L("role_taken", 1, PLAIN, 0.28, hold=0.20), attack=0.004)
+make("mirrors_rise", 1.50, -18, L("mirrors_rise", 1, PLAIN, 0.50, hold=0.60), attack=0.01)
 make("bones_return", 0.80, -21, L("bones_return", 1, PLAIN, 0.30, hold=0.20), attack=0.004)
