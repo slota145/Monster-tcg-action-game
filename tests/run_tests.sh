@@ -16,8 +16,8 @@ echo "Importing resources..."
 run_one() {
     local name="$1" args=()
     [[ "$name" == "test_updater.gd" ]] && args=(-- --with-updates)
-    # the long ones take about two minutes here and up to three times that on a slow CI machine
-    timeout 480 "$godot" --headless --path "$project" -s "res://tests/$name" "${args[@]}" >"$out/$name.txt" 2>&1
+    # the long ones (every pair of heroes) take a few minutes here and over eight on a slow CI machine
+    timeout 900 "$godot" --headless --path "$project" -s "res://tests/$name" "${args[@]}" >"$out/$name.txt" 2>&1
     echo $? >"$out/$name.code"
 }
 export -f run_one
