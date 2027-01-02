@@ -488,16 +488,7 @@ for i in range(9):
     k.box((math.cos(a) * 1.15, math.sin(a) * 1.15, -0.12), (0.34, 0.60, 0.20), k.near(ASH_L, 0.08), 0.05, math.degrees(a))
 
 k = thing("leg", 92)  # a leg of the colossus that waits here, with the ladder up to the town
-stone_limb(k, [(0, 0, -0.8, 2.15), (0, 0.1, 2.0, 1.75), (0, 0.4, 7.0, 1.75), (0.2, 1.0, 13.0, 2.3), (0.3, 1.6, 20.0, 3.0)], 7, 8, 41, 1.0, 0.3)
-for i in range(5):  # toes
-    a = math.radians(-90 + (i - 2) * 38)
-    k.blocks([Rock("x", vec(math.cos(a) * 2.05, math.sin(a) * 2.05, 0.35), (0.85, 0.62, 0.72), 300 + i, 1.5, [vec(math.cos(a), math.sin(a), 0), vec(-math.sin(a), math.cos(a), 0), UP])], ROCK, ROCK_L, 0.07)
-for s in (-0.42, 0.42):
-    k.line([(s, -3.0, 0, 0.07), (s, -1.95, 5.5, 0.065), (s, -1.75, 16.0, 0.06)], WOOD_L, 5)
-for i in range(22):
-    z = 0.5 + 0.5 * i
-    y = -3.0 + 1.05 * min(1, z / 5.5) + 0.2 * max(0, (z - 5.5) / 10.5)
-    k.line([(-0.46, y, z, 0.05), (0.46, y, z, 0.05)], WOOD_L * 1.15, 4)
+colossus_leg(k)
 
 # --- the volcano with the city of forges; only seen on arrival
 k = thing("volcano", 90)

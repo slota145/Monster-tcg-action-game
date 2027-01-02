@@ -2397,9 +2397,6 @@ msgstr "The hearth burns again! %d of 3, and new sparks in your pocket."
 msgid "Lawa oddycha. Biegnij, gdy ciemnieje."
 msgstr "The lava breathes. Run when it goes dark."
 
-msgid "Gdzieś między lawą gwiżdże czajnik…"
-msgstr "Somewhere among the lava a kettle is whistling…"
-
 msgid "Cyndra, królestwo ognia"
 msgstr "Cyndra, the kingdom of fire"
 
@@ -2415,14 +2412,137 @@ msgstr "Don't want to wait? Shine your lantern on a bell and the lava cools at o
 msgid "W kuźni na środku mieszka Brasa. Zagląda tu głównie ogień: Ignik, Ashorn i ich gorący znajomi."
 msgstr "Brasa lives in the forge in the middle. Mostly fire comes here: Ignik, Ashorn and their hot-headed friends."
 
-msgid "%s: tego nie uszyję. Podobno płonie gdzieś w Cyndrze."
-msgstr "%s: that I can't sew. They say it burns somewhere in Cyndra."
-
 msgid "Tego się nie kupi"
 msgstr "Not for sale"
 
 msgid "Żar Cyndry"
 msgstr "Ember of Cyndra"
 
-msgid "Brasa"
-msgstr "Brasa"
+msgid "Dom na grzbiecie olbrzyma. Kołysze jak łódź, więc śpię tu lepiej niż na lądzie."
+msgstr "A house on a giant's back. It rocks like a boat, so I sleep better here than on land."
+
+msgid "Ta fontanna pamięta morze. Czasem robi przypływ i Fela zbiera karty z kałuży."
+msgstr "This fountain remembers the sea. Sometimes it makes a tide, and Fela picks her cards out of a puddle."
+
+msgid "Patrzę przez lunetę na światła w dole. Bez obaw, w okna nie zaglądam. Zwykle."
+msgstr "I watch the lights below through my spyglass. Don't worry, I never look into windows. Usually."
+
+msgid "Tidara sprawdzała, czy na fontannie da się pływać na desce. Da się. Raz."
+msgstr "Tidara checked whether you can surf on a fountain. You can. Once."
+
+msgid "muszla z fontanną"
+msgstr "a shell with a fountain"
+
+msgid "Fontanna Nacrei"
+msgstr "Nacrea's fountain"
+
+msgid "Stare perły Nereth: %d / 3"
+msgstr "Old pearls of Nereth: %d / 3"
+
+msgid "Wszystkie trzy perły świecą. Perła Nereth jest Twoja, znajdziesz ją u Igiełki."
+msgstr "All three pearls are shining. The Pearl of Nereth is yours, look for it at Needle's tent."
+
+msgid "Uruchom fontannę!"
+msgstr "Start the fountain!"
+
+msgid "Muszle szumią: woda wraca! Na brzeg!"
+msgstr "The shells are humming: the water is coming back! Get ashore!"
+
+msgid "Morze rusza do brzegu!"
+msgstr "The sea is coming in!"
+
+msgid "Morze odchodzi!"
+msgstr "The sea is going out!"
+
+msgid "Fala odniosła Cię na brzeg! Gdy szumią muszle, uciekaj z dna."
+msgstr "A wave carried you ashore! When the shells hum, get off the seabed."
+
+msgid "Wszystkie stare perły świecą! Nowy płomień latarni czeka u Mistrza Igiełki."
+msgstr "All the old pearls are shining! A new lantern flame is waiting at Master Needle's."
+
+msgid "Stara perła znów świeci! %d z 3, a w kieszeni nowe iskierki."
+msgstr "An old pearl shines again! %d of 3, and new sparks in your pocket."
+
+msgid "Nereth, królestwo wody"
+msgstr "Nereth, the kingdom of water"
+
+msgid "Morze przychodzi i odchodzi. Gdy jest odpływ, przejdziesz po dnie z wyspy na wyspę, a pod wodą czeka sporo do znalezienia."
+msgstr "The sea comes and goes. At low tide you can walk on the seabed from island to island, and there is a lot to find down there."
+
+msgid "Przy wysokiej wodzie pływają łodzie bez załogi. Stań na końcu pomostu, a same Cię zabiorą."
+msgstr "At high tide, boats sail without a crew. Stand at the end of a pier and they will take you along."
+
+msgid "Wielkie muszle zaszumią, zanim woda wróci. Kto zostanie na dnie, tego fala odniesie na brzeg i zabierze mu trochę światła."
+msgstr "The great shells hum before the water returns. Whoever stays on the seabed is carried ashore by a wave and loses some light."
+
+msgid "Nie chcesz czekać? Oświetl latarnią wielką muszlę, a morze zawróci. O resztę pytaj Nacreę przy latarni morskiej."
+msgstr "Don't want to wait? Shine your lantern on a great shell and the sea turns around. For the rest, ask Nacrea by the lighthouse."
+
+msgid "Morze oddycha. Zerknij na zegar z falą w rogu."
+msgstr "The sea breathes. Keep an eye on the wave clock in the corner."
+
+msgid "Gdzieś w oddali gwiżdże czajnik…"
+msgstr "Somewhere far away a kettle is whistling…"
+
+msgid "Królestwo wody. Odpływ odsłania dno, przypływ unosi łodzie. Żyją tu bohaterowie wody."
+msgstr "The kingdom of water. Low tide bares the seabed, high tide lifts the boats. Home of the heroes of water."
+
+msgid "Morze pożycza nam piasek dwa razy na minutę. Oddaj go na czas, a będziecie w zgodzie."
+msgstr "The sea lends us its sand twice a minute. Give it back on time and you two will get along."
+
+msgid "Nie chce Ci się czekać na przypływ? Poświeć na wielką muszlę. Morze udaje, że to był jego pomysł."
+msgstr "Tired of waiting for the tide? Shine on a great shell. The sea pretends it was its own idea."
+
+msgid "Łodzie? Same pływają. Kiedyś miały załogę, ale załoga za dużo gadała."
+msgstr "The boats? They sail by themselves. They used to have a crew, but the crew talked too much."
+
+msgid "Trzy stare perły zgasły, gdy zasnęła moja babka. Obudź je, a dam Ci płomień, który pamięta całe morze."
+msgstr "Three old pearls went dark when my grandmother fell asleep. Wake them, and I'll give you a flame that remembers the whole sea."
+
+msgid "Perlok mieszka na zachodzie. Udaje kamień, gdy świecisz za długo. Kiepsko, ale nie mów mu tego."
+msgstr "Perlok lives in the west. He plays a stone when you shine too long. Badly, but don't tell him."
+
+msgid "Ta latarnia prowadzi statki do domu. Te w koralach? Nie posłuchały."
+msgstr "This lighthouse guides ships home. The ones in the corals? They didn't listen."
+
+msgid "Stara perła"
+msgstr "Old pearl"
+
+msgid "Świeci jak za czasów babki Nacrei."
+msgstr "It shines as it did in the days of Nacrea's grandmother."
+
+msgid "Oświetl ją latarnią, aż się obudzi."
+msgstr "Shine your lantern on it until it wakes up."
+
+msgid "Muszla otwiera się przy wysokiej wodzie."
+msgstr "The shell opens at high tide."
+
+msgid "Muszla otwiera się, gdy morze odejdzie."
+msgstr "The shell opens when the sea goes out."
+
+msgid "Łódź bez załogi"
+msgstr "Boat without a crew"
+
+msgid "Stań na końcu pomostu, a łódź Cię zabierze."
+msgstr "Stand at the end of the pier and the boat will take you."
+
+msgid "Woda jest za nisko. Poczekaj na przypływ albo poświeć na wielką muszlę."
+msgstr "The water is too low. Wait for the tide or shine on a great shell."
+
+msgid "Wielka muszla"
+msgstr "Great shell"
+
+msgid "Jeszcze szumi. Daj jej chwilę."
+msgstr "It is still humming. Give it a moment."
+
+msgid "Oświetl ją latarnią, a morze ruszy do brzegu."
+msgstr "Shine your lantern on it and the sea will come in."
+
+msgid "Oświetl ją latarnią, a morze zacznie odchodzić."
+msgstr "Shine your lantern on it and the sea will go out."
+
+msgid "%s: tego nie uszyję. Szukaj w krainie: %s."
+msgstr "%s: that I can't sew. Look for it in %s."
+
+msgid "Perła Nereth"
+msgstr "Pearl of Nereth"

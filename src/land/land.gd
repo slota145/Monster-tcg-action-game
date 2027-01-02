@@ -30,7 +30,7 @@ func _ready() -> void:
 	sim = trip.sim
 	sim.move = Vector2.ZERO
 	sim.light(false)
-	view = CyndraView.new(sim) if sim is CyndraSim else LandView.new(sim)
+	view = CyndraView.new(sim) if sim is CyndraSim else NerethView.new(sim) if sim is NerethSim else LandView.new(sim)
 	view.who = Trade.keeper(Session.game)
 	view.coat = Trade.coat_color(Session.game)
 	view.flame = Trade.flame_color(Session.game)
@@ -53,11 +53,11 @@ func _ready() -> void:
 	add_child(_home_button)
 	resized.connect(_fit)
 	_fit()
-	Music.play(self, Music.CYNDRA if sim is CyndraSim else Music.VALLEY)
+	Music.play(self, Music.CYNDRA if sim is CyndraSim else Music.NERETH if sim is NerethSim else Music.VALLEY)
 	if not trip.begun:
 		trip.begun = true
-		if sim is CyndraSim:
-			_welcome_to_cyndra()
+		if sim is KingdomSim:
+			_welcome_to_kingdom(Lands.here(Session.game))
 		elif int(Session.game.get("trips", 0)) == 0:
 			_welcome()
 		elif trip.stranger:
@@ -80,8 +80,8 @@ func _process(delta: float) -> void:
 		return
 	delta = minf(delta, 0.1)
 	_steer()
-	if view is CyndraView:
-		hud.active = not (view as CyndraView).flying()
+	if view is KingdomView:
+		hud.active = not (view as KingdomView).flying()
 		_pause_button.visible = hud.active
 	_left_over += delta
 	while _left_over >= LandSim.STEP and _window == null:
@@ -241,13 +241,33 @@ func _news() -> void:
 				hud.say(Lang.t("Lawa Cię wyrzuciła! Gdy biją dzwony, zejdź z płyt."))
 			"vent": UiSound.play("steam", -2.0)
 			"landed": UiSound.play("slam", -12.0)
+			"warns":
+				UiSound.play("conch", -6.0, 0.8)
+				if (sim as NerethSim).bed(sim.at) < NerethSim.HIGH_SEA - 0.1 and (sim as NerethSim).pier_at(sim.at) < 0:
+					hud.say(Lang.t("Muszle szumią: woda wraca! Na brzeg!"))
+			"rises": UiSound.play("surf", -6.0)
+			"falls": UiSound.play("surf", -10.0, 0.8)
+			"conch":
+				UiSound.play("conch")
+				Settings.buzz(40)
+				hud.say(Lang.t("Morze rusza do brzegu!") if event["rises"] else Lang.t("Morze odchodzi!"))
+			"boards": UiSound.play("step", 4.0, 0.7)
+			"sails": UiSound.play("surf", -12.0, 1.4)
+			"swept":
+				UiSound.play("surf", 0.0, 1.2)
+				Settings.buzz(80)
+				hud.say(Lang.t("Fala odniosła Cię na brzeg! Gdy szumią muszle, uciekaj z dna."))
 			"kindled":
-				var last := Lands.kindle(Session.game, event["which"])
+				var last := Lands.kindle(Session.game, Lands.here(Session.game), event["which"])
 				Session.save()
 				trip.earned += Lands.SECRET
 				UiSound.play("rise")
 				Settings.buzz(80)
-				hud.say(Lang.t("Wszystkie paleniska płoną! Nowy płomień latarni czeka u Mistrza Igiełki.") if last else Lang.t("Palenisko znów płonie! %d z 3, a w kieszeni nowe iskierki.") % Lands.secrets(Session.game, Lands.CYNDRA).size(), 5.0)
+				var found := Lands.secrets(Session.game, Lands.here(Session.game)).size()
+				if sim is NerethSim:
+					hud.say(Lang.t("Wszystkie stare perły świecą! Nowy płomień latarni czeka u Mistrza Igiełki.") if last else Lang.t("Stara perła znów świeci! %d z 3, a w kieszeni nowe iskierki.") % found, 5.0)
+				else:
+					hud.say(Lang.t("Wszystkie paleniska płoną! Nowy płomień latarni czeka u Mistrza Igiełki.") if last else Lang.t("Palenisko znów płonie! %d z 3, a w kieszeni nowe iskierki.") % found, 5.0)
 			"dark": UiSound.play("tap")
 			"bait": UiSound.play("throw")
 			"eats": UiSound.play("tap")
@@ -285,26 +305,40 @@ func _welcome() -> void:
 	window.add_back(Lang.t("Ruszam!")).theme_type_variation = "Gold"
 
 
-## The first time there are words; later only a short look at the volcano.
-func _welcome_to_cyndra() -> void:
-	var first := not Lands.visited(Session.game, Lands.CYNDRA)
-	Lands.visit(Session.game, Lands.CYNDRA)
+## A few words about a kingdom: the title, what to know, and what is said on later visits.
+func _about(land: StringName) -> Array:
+	match land:
+		Lands.NERETH: return [Lang.t("Nereth, królestwo wody"), [Lang.t("Morze przychodzi i odchodzi. Gdy jest odpływ, przejdziesz po dnie z wyspy na wyspę, a pod wodą czeka sporo do znalezienia."),
+			Lang.t("Przy wysokiej wodzie pływają łodzie bez załogi. Stań na końcu pomostu, a same Cię zabiorą."),
+			Lang.t("Wielkie muszle zaszumią, zanim woda wróci. Kto zostanie na dnie, tego fala odniesie na brzeg i zabierze mu trochę światła."),
+			Lang.t("Nie chcesz czekać? Oświetl latarnią wielką muszlę, a morze zawróci. O resztę pytaj Nacreę przy latarni morskiej.")],
+			Lang.t("Morze oddycha. Zerknij na zegar z falą w rogu.")]
+	return [Lang.t("Cyndra, królestwo ognia"), [Lang.t("Lawa oddycha. Gdy płynie, nikt przez nią nie przejdzie. Gdy stygnie, na brodach pojawiają się płyty i możesz przebiec."),
+			Lang.t("Dzwony ostrzegają, że zaraz znów popłynie. Kto zostanie na płytach, tego lawa wyrzuci na brzeg i zabierze mu trochę światła."),
+			Lang.t("Nie chcesz czekać? Oświetl latarnią dzwon, a lawa ostygnie od razu. Są też kamienne mosty i otwory z gorącą parą."),
+			Lang.t("W kuźni na środku mieszka Brasa. Zagląda tu głównie ogień: Ignik, Ashorn i ich gorący znajomi.")],
+			Lang.t("Lawa oddycha. Biegnij, gdy ciemnieje.")]
+
+
+## The first time there are words; later only a short look from above.
+func _welcome_to_kingdom(land: StringName) -> void:
+	var first := not Lands.visited(Session.game, land)
+	Lands.visit(Session.game, land)
 	Session.save()
-	(view as CyndraView).fly_in()
+	var from_above := view as KingdomView
+	from_above.fly_in()
+	var about := _about(land)
 	if not first:
-		hud.say(Lang.t("Lawa oddycha. Biegnij, gdy ciemnieje.") if trip.stranger == &"" else Lang.t("Gdzieś między lawą gwiżdże czajnik…"), 5.0)
+		hud.say(about[2] if trip.stranger == &"" else Lang.t("Gdzieś w oddali gwiżdże czajnik…"), 5.0)
 		return
-	while (view as CyndraView).flying():
+	while from_above.flying():
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
 	if _window:
 		return
-	var window := _open(Lang.t("Cyndra, królestwo ognia"), 860.0)
-	for words: String in [Lang.t("Lawa oddycha. Gdy płynie, nikt przez nią nie przejdzie. Gdy stygnie, na brodach pojawiają się płyty i możesz przebiec."),
-			Lang.t("Dzwony ostrzegają, że zaraz znów popłynie. Kto zostanie na płytach, tego lawa wyrzuci na brzeg i zabierze mu trochę światła."),
-			Lang.t("Nie chcesz czekać? Oświetl latarnią dzwon, a lawa ostygnie od razu. Są też kamienne mosty i otwory z gorącą parą."),
-			Lang.t("W kuźni na środku mieszka Brasa. Zagląda tu głównie ogień: Ignik, Ashorn i ich gorący znajomi.")]:
+	var window := _open(about[0], 860.0)
+	for words: String in about[1]:
 		var line := UiTheme.label(words, 23)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		window.body.add_child(line)
@@ -438,8 +472,8 @@ func _open(title_text: String, width: float) -> WindowPanel:
 func _input(event: InputEvent) -> void:
 	if _window:
 		return
-	if view is CyndraView and event.is_pressed() and (event is InputEventScreenTouch or event is InputEventKey or event is InputEventMouseButton):
-		(view as CyndraView).skip_flight()
+	if view is KingdomView and event.is_pressed() and (event is InputEventScreenTouch or event is InputEventKey or event is InputEventMouseButton):
+		(view as KingdomView).skip_flight()
 	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
 		for b: Button in [_pause_button, _home_button]:
 			if b.visible and b.get_global_rect().grow(8).has_point((event as InputEventScreenTouch).position):

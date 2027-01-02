@@ -21,8 +21,8 @@ var keeper: HeroBody
 var who := Trade.KEEPERS[0]
 var coat := Color("#2596a0")
 var flame := Color("#ffc65a")
-## The colossus stands in the kingdom of fire.
-var over_lava := false
+## The land where the colossus stands.
+var over: StringName = Lands.VALLEY
 ## Everybody who can be talked to, by the id of their spot.
 var people: Dictionary[StringName, Array] = {}
 var walkers: Dictionary[StringName, HeroBody] = {}
@@ -105,15 +105,60 @@ func stand(id: StringName, body: Node3D, at: Vector2, turn: float) -> void:
 	people[id].append(body)
 
 
-## The Embari have built their forge on the first terrace.
-func add_forge() -> void:
-	var at := HubSim.TERRACES[0]
-	var model := preload("res://assets/models/cyndra_district.glb").instantiate()
+## Those who live in a kingdom have built their part of the town on its terrace; the light stands over `bright`.
+func add_district(land: StringName, bright: Vector3) -> void:
+	var at := HubSim.TERRACES[Lands.terrace(land)]
+	var model := (load("res://assets/models/%s_district.glb" % land) as PackedScene).instantiate()
 	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
 		StoneLook.dress(node as MeshInstance3D)
 	model.position = to_3d(at, 0.06)
 	add_child(model)
-	_places.append([to_3d(at + Vector2(1.1, -0.6), 1.2), 6.5, 3.4])
+	_places.append([to_3d(at + Vector2(bright.x, bright.y), bright.z), 6.5, 3.4])
+
+
+## The fountain of the Nerai: jets, rings and glowing bubbles that fly over the town.
+func fountain() -> void:
+	var at := to_3d(HubSim.TERRACES[Lands.terrace(Lands.NERETH)] + Vector2(0.55, 1.55), 1.3)
+	UiSound.play("surf", -4.0, 1.3)
+	var tween := create_tween()
+	for i: int in 26:
+		tween.tween_callback(_jet.bind(at, i))
+		tween.tween_interval(0.14)
+
+
+func _jet(at: Vector3, i: int) -> void:
+	_chunks(at, Color("#d8fbff"), 22, 9.0 + 1.5 * sin(i * 0.9), 1.1, 0.17, Vector3.UP, Bits.Kind.DROP)
+	if i % 4 == 0:
+		_ring(at - Vector3.UP * 1.1, Color("#7ff0e4"), 2.6, 0.7)
+		_flash_at(at + Vector3.UP * 1.5, Color("#8af0ff"), 5.0)
+	if i % 2 == 0:
+		UiSound.play("surf", -22.0, 2.0)
+		_bubble(at)
+
+
+func _bubble(from: Vector3) -> void:
+	var bubble := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = _dice.randf_range(0.16, 0.42)
+	ball.height = ball.radius * 2.0
+	ball.radial_segments = 16
+	ball.rings = 8
+	bubble.mesh = ball
+	var color: Color = [Color("#8af0ec"), Color("#ffc9f2"), Color("#b8a8ff")][_dice.randi() % 3]
+	var look := ShaderMaterial.new()
+	look.shader = preload("res://src/hub/bubble.gdshader")
+	look.set_shader_parameter("color", color)
+	bubble.material_override = look
+	bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bubble.position = from
+	add_child(bubble)
+	var long := _dice.randf_range(3.0, 5.0)
+	var tween := create_tween()
+	tween.tween_property(bubble, "position", from + Vector3(_dice.randf_range(-2.0, 7.0), _dice.randf_range(4.0, 7.5), _dice.randf_range(-3.0, 3.0)), long).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	tween.parallel().tween_property(bubble, "scale", Vector3.ONE * 1.25, long).from(Vector3.ONE * 0.2).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(func() -> void:
+		_chunks(bubble.position, color, 8, 2.5, 0.4, 0.08, Vector3.ZERO, Bits.Kind.DROP)
+		bubble.queue_free())
 
 
 ## Rockets over the forge, one after another.
@@ -249,7 +294,7 @@ func _light() -> void:
 	var sky_look := ShaderMaterial.new()
 	sky_look.shader = preload("res://src/world/night_sky.gdshader")
 	sky_look.set_shader_parameter("moon_dir", Vector3(0.42, 0.24, -0.8))
-	sky_look.set_shader_parameter("ember", 1.0 if over_lava else 0.0)
+	sky_look.set_shader_parameter("ember", 1.0 if over == Lands.CYNDRA else 0.0)
 	var sky := Sky.new()
 	sky.sky_material = sky_look
 	sky.process_mode = Sky.PROCESS_MODE_QUALITY
@@ -263,7 +308,7 @@ func _light() -> void:
 	_environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_environment.glow_intensity = 0.6
 	_environment.fog_enabled = true
-	_environment.fog_light_color = Color("#4a1c34") if over_lava else Color("#2a1f4c")
+	_environment.fog_light_color = Color("#4a1c34") if over == Lands.CYNDRA else Color("#2a1f4c")
 	_environment.fog_density = 0.0016
 	_environment.fog_height = -9.0
 	_environment.fog_height_density = 0.045
@@ -327,8 +372,10 @@ func _below() -> void:
 				c.append(Vector3(x, high.call(x, z), z))
 			for t: Array in [[0, 3, 2], [0, 2, 1]]:
 				var low := (c[t[0]].y + c[t[1]].y + c[t[2]].y) / 3.0
-				if over_lava:
+				if over == Lands.CYNDRA:
 					st.set_color(Color("#ff6a1c").lerp(Color("#ffb040"), _dice.randf()) if low < -2.2 else Color("#3a2634").lerp(Color("#5c3a40"), _dice.randf()))
+				elif over == Lands.NERETH:
+					st.set_color(Color("#0f3a58").lerp(Color("#1f7a8c"), pow(_dice.randf(), 2.0)) if low < 0.5 else Color("#8a7a78").lerp(Color("#3a8a8c"), _dice.randf()))
 				else:
 					st.set_color(Color("#24405a").lerp(Color("#2f5f62"), _dice.randf()))
 				for k: int in t:
@@ -343,7 +390,7 @@ func _below() -> void:
 	var mesh := st.commit()
 	var cone := HeroBody._cone(2.4, 0.0, 9.0, 5)
 	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color("#1c141c") if over_lava else Color("#1d3a4c")
+	dark.albedo_color = Color("#1c141c") if over == Lands.CYNDRA else Color("#5a2c50") if over == Lands.NERETH else Color("#1d3a4c")
 	dark.roughness = 1.0
 	cone.material = dark
 	var wood := MultiMesh.new()
@@ -368,7 +415,7 @@ func _below() -> void:
 		var soft := ShaderMaterial.new()
 		soft.shader = preload("res://src/hub/clouds.gdshader")
 		soft.set_shader_parameter("clouds", puffs)
-		soft.set_shader_parameter("color", Color(0.55, 0.22, 0.28, float(sheet[1]) * 0.45) if over_lava else Color(0.40, 0.33, 0.62, sheet[1]))
+		soft.set_shader_parameter("color", Color(0.55, 0.22, 0.28, float(sheet[1]) * 0.45) if over == Lands.CYNDRA else Color(0.26, 0.42, 0.62, float(sheet[1]) * 0.6) if over == Lands.NERETH else Color(0.40, 0.33, 0.62, sheet[1]))
 		soft.set_shader_parameter("speed", Vector2(sheet[2], 0.002))
 		mist.material_override = soft
 		mist.position = Vector3(0, sheet[0], -40.0)

@@ -39,9 +39,12 @@ class Kit:
         self.at, self.turn, self.size = vec(*at), np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]], F), size
         return self
 
-    def put(self, v, f, c, glow=False, part="paint"):
+    def put(self, v, f, c, glow=False, part="paint", sure=False, soft=1.0):
+        """sure = the order of the corners already says which side is out (counter-clockwise); for sheets that close nothing.
+        soft = how much of the shadow in corners it takes."""
         v = np.asarray(v, F).reshape(-1, 3) @ self.turn * self.size + self.at
         self.pieces.append(Piece("water" if part == "water" else "paint", v, f, c, glow))
+        self.pieces[-1].sure, self.pieces[-1].soft = sure, soft
 
     def take(self, piece):
         self.put(piece.v, piece.f, piece.c, piece.glow)
@@ -491,6 +494,20 @@ def stone_limb(kit, line, along, around, seed, wide=1.0, lit=0.35, tone=1.0, cap
     return rocks
 
 
+def colossus_leg(k):
+    """A leg of the colossus that waits in a kingdom, with the ladder up to the town."""
+    stone_limb(k, [(0, 0, -0.8, 2.15), (0, 0.1, 2.0, 1.75), (0, 0.4, 7.0, 1.75), (0.2, 1.0, 13.0, 2.3), (0.3, 1.6, 20.0, 3.0)], 7, 8, 41, 1.0, 0.3)
+    for i in range(5):  # toes
+        a = math.radians(-90 + (i - 2) * 38)
+        k.blocks([Rock("x", vec(math.cos(a) * 2.05, math.sin(a) * 2.05, 0.35), (0.85, 0.62, 0.72), 300 + i, 1.5, [vec(math.cos(a), math.sin(a), 0), vec(-math.sin(a), math.cos(a), 0), UP])], ROCK, ROCK_L, 0.07)
+    for s in (-0.42, 0.42):
+        k.line([(s, -3.0, 0, 0.07), (s, -1.95, 5.5, 0.065), (s, -1.75, 16.0, 0.06)], WOOD_L, 5)
+    for i in range(22):
+        z = 0.5 + 0.5 * i
+        y = -3.0 + 1.05 * min(1, z / 5.5) + 0.2 * max(0, (z - 5.5) / 10.5)
+        k.line([(-0.46, y, z, 0.05), (0.46, y, z, 0.05)], WOOD_L * 1.15, 4)
+
+
 def save(things, out, joints=None, parents=None, shadow=1.2, rays=18, seed=3):
     """things = {name: Kit}. Soft shadows where faces are close, then one object per name. joints = where its origin is."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -501,12 +518,14 @@ def save(things, out, joints=None, parents=None, shadow=1.2, rays=18, seed=3):
     ways /= np.linalg.norm(ways, axis=1, keepdims=True)
     done, sizes = {}, {}
     for name, kit in things.items():
-        v, f, c, g, start = [], [], [], [], 0
+        v, f, c, g, start, sure, soft = [], [], [], [], 0, [], []
         for p in kit.pieces:
             v.append(p.v)
             f += [tuple(i + start for i in one) for one in p.f]
             c.append(p.c)
             g += [1 if p.glow else 2 if p.part == "water" else 0] * len(p.f)
+            sure += [p.sure] * len(p.f)
+            soft += [p.soft] * len(p.f)
             start += len(p.v)
         v, c = np.vstack(v), np.vstack(c).astype(float)
         tree = BVHTree.FromPolygons(v.tolist(), f)
@@ -517,6 +536,12 @@ def save(things, out, joints=None, parents=None, shadow=1.2, rays=18, seed=3):
         b = bmesh.new()
         b.from_mesh(mesh)
         bmesh.ops.recalc_face_normals(b, faces=b.faces)
+        for face, one, known in zip(b.faces, f, sure):
+            if known:
+                p = v[list(one)]
+                way = sum(np.cross(p[k] - p[0], p[k + 1] - p[0]) for k in range(1, len(one) - 1))
+                if float(np.dot(way, face.normal)) < 0:
+                    face.normal_flip()
         b.to_mesh(mesh)
         b.free()
         assert len(mesh.polygons) == len(f), name
@@ -527,10 +552,13 @@ def save(things, out, joints=None, parents=None, shadow=1.2, rays=18, seed=3):
             at = Vector((p.center + p.normal * 0.02) + Vector(origin.tolist()))
             hits = 0.0
             for w in ways + n * 1.02:
-                hit = tree.ray_cast(at, Vector(w).normalized(), shadow)
+                w = Vector(w).normalized()
+                hit = tree.ray_cast(at, w, shadow)
+                if hit[0] is not None and hit[2] == i:  # a bent face in its own way
+                    hit = tree.ray_cast(hit[0] + w * 0.005, w, shadow)
                 if hit[0] is not None:
                     hits += 1 - 0.6 * hit[3] / shadow
-            c[i] *= (1 - 0.62 * hits / rays) * (0.90 + 0.14 * max(-0.5, n[2])) * rng.uniform(0.97, 1.03)
+            c[i] *= (1 - 0.62 * soft[i] * hits / rays) * (0.90 + 0.14 * max(-0.5, n[2])) * rng.uniform(0.97, 1.03)
         layer = mesh.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
         corner = np.repeat(np.arange(len(f)), [len(one) for one in f])
         layer.data.foreach_set("color", np.hstack([np.clip(c, 0, 1)[corner], np.ones((len(corner), 1))]).astype(F).ravel())

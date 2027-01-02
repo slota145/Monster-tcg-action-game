@@ -222,3 +222,44 @@ mix += 0.018 * breath
 for d, g in ((0.28, 0.26), (0.56, 0.20), (0.91, 0.12)):
     mix += g * np.roll(mix[::-1], int(d * R), axis=1)
 write_music("cyndra_night.ogg", mix * 0.77 / np.abs(mix).max())
+
+# Nereth: a slow waltz on the waves. A harp, a glass voice, low strings and the sea itself. Also the surf and the great conch.
+rng = np.random.default_rng(31)
+n = length(2.6); t = np.arange(n) / R
+surge = np.sin(np.pi * np.linspace(0, 1, n) ** 0.6) ** 2
+effect("surf", (noise(n, 26) * 0.9 + 0.35 * noise(n, 5) * surge) * surge, 0.5, 0.45, 0.25)
+n = length(2.8); t = np.arange(n) / R
+f = 110 * (1 + 0.06 * (1 - np.exp(-t * 5)) + 0.006 * np.sin(2 * np.pi * 5.2 * t) * np.minimum(1, t))
+a = 2 * np.pi * np.cumsum(f) / R
+effect("conch", sum(g * np.sin(a * h) for h, g in ((1, 1), (2, 0.75), (3, 0.5), (4, 0.22), (5, 0.12), (6, 0.05))) * (0.3 + 0.7 * np.minimum(1, t * 4)) + 0.10 * noise(n, 6), 0.9, 0.5, 0.12)
+BEAT = 0.62
+CHORDS = [(38, 50, 57, 62, 66, 73), (35, 50, 57, 62, 66, 71), (43, 50, 59, 62, 66, 74), (40, 52, 59, 62, 67, 71), (38, 50, 57, 62, 66, 69), (42, 49, 57, 61, 66, 73), (43, 50, 59, 62, 67, 76), (33, 49, 57, 62, 64, 71)] * 2
+N = int(R * BEAT * 12 * len(CHORDS)); mix = np.zeros((2, N))
+
+
+def glass(n, seconds):
+    t = np.arange(length(seconds)) / R; f = hz(n)
+    return sum(g * np.sin(2 * np.pi * f * h * t + 0.35 * np.sin(2 * np.pi * 4.4 * t)) for h, g in ((1, 1), (2, 0.22), (3, 0.10))) * np.sin(np.pi * np.minimum(1, t / seconds)) ** 0.8 * np.minimum(1, t * 6)
+
+
+TUNE = [((0, 5, 3), (3, 4, 2), (5, 5, 1), (6, 3, 4.5)), ((0, 4, 2), (2, 5, 1), (3, 4, 3), (6, 2, 5)), ((0, 5, 4), (4, 4, 2), (6, 5, 4.5)), ((0, 4, 3), (3, 3, 3), (6, 4, 5))]
+for b, c in enumerate(CHORDS):
+    s0 = b * 12 * BEAT
+    for i, n in enumerate(c[:4]):
+        put(pad(n, 12 * BEAT), s0, (-0.5, 0.5, -0.2, 0.3)[i], 0.036)
+    for bar in range(4):  # a harp that goes up and comes down like the water
+        for k, i in enumerate((0, 2, 4, 5, 3, 2) if bar % 2 == 0 else (1, 3, 5, 4, 3, 2)):
+            if rng.random() < 0.86:
+                put(pluck(c[i] + (12 if i > 1 else 0), 2.4), s0 + (bar * 3 + k * 0.5) * BEAT, 0.55 * np.sin(k + bar), 0.105 if k == 0 else 0.066)
+    if b % 8 > 1:
+        for at, i, long in TUNE[b % 4]:
+            put(glass(c[i] + (12 if b >= 8 and i < 5 else 0), long * BEAT + 0.6), s0 + at * BEAT, 0.15, 0.052)
+    if b % 2:
+        put(bell(c[3] + 12), s0 + 9 * BEAT, -0.4, 0.05)
+t = np.arange(N) / R
+for side in (0, 1):  # waves come from one side and leave on the other
+    swell = (0.5 - 0.5 * np.cos(2 * np.pi * np.round(t[-1] / 7.5) * t / t[-1] + side * 0.9)) ** 2
+    mix[side] += 0.024 * noise(N, 30) * swell
+for d, g in ((0.31, 0.30), (0.62, 0.22), (0.93, 0.15)):
+    mix += g * np.roll(mix[::-1], int(d * R), axis=1)
+write_music("nereth_night.ogg", mix * 0.6 / np.abs(mix).max())

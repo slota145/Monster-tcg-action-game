@@ -304,3 +304,22 @@ Tidara: roześmiana Nerai, która pływa na Brumbo, stworze z płetwami manty i 
 - „Łap mnie!” (`lap_mnie`): wyskakuje w górę (nikt jej nie dosięgnie, ale też nie atakuje), Brumbo taranuje sam, zawraca, trafia drugi raz i ją łapie.
 - Supermoc to zwykła Wielka Fala, bo Tidara jest rzadka, a nie epicka.
 - W dolinie: wyścig. Kto trzyma się fali za Brumbo, płynie tak szybko jak on.
+
+## Następna fala: po cztery podstawowe postacie na żywioł (decyzja autora, 2027-01-02)
+
+Zaczynamy **dopiero, gdy będą gotowe wszystkie królestwa**. Cel: każda kraina ma mieć własnych mieszkańców i więcej życia.
+
+| Żywioł | Są już | Dojdzie |
+|---|---|---|
+| Ogień | Ignik | 3 |
+| Ziemia | Boldrum | 3 |
+| Powietrze | Squalia | 3 |
+| Światło | Lumoth | 3 |
+| Woda | Perlok, Tidara | 2 |
+| Ciemność | Velmo, Carmesine | 2 |
+
+Razem 16 bohaterów jednego żywiołu. Propozycje do tej fali:
+
+- Dużo zwykłych i rzadkich: dziś wśród 23 bohaterów jest więcej epickich niż zwykłych, a krainy potrzebują kogoś, kogo spotyka się często.
+- Każdy mieszka w królestwie swojego żywiołu, pasuje do jego zasady (na przykład ktoś z wody, kogo można złapać tylko w czasie odpływu) i wymaga innego podejścia.
+- Robimy je falami po trzy lub cztery postacie, z różnych żywiołów, żeby każda była dopracowana i żeby charaktery się nie powtarzały.

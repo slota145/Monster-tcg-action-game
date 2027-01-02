@@ -134,7 +134,7 @@ func _things() -> void:
 		sim.energy = LandSim.ENERGY
 		sim.light(true)
 		check(_wait(sim, func() -> bool: return _heard(sim, "kindled"), 8.0) < 5.0, "the hearth %d can be lit" % i)
-	check(CyndraSim.new([], [], 1, [0, 2]).hearths == [1.0, 0.0, 1.0], "hearths lit before still burn")
+	check(CyndraSim.new([], [], 1, [0, 2]).secrets == [1.0, 0.0, 1.0], "hearths lit before still burn")
 	sim.at = CyndraSim.BRASA + Vector2(0, 2)
 	check(sim.thing_near()["title"] == "Brasa", "Brasa talks to who comes")
 
@@ -173,9 +173,9 @@ func _trips() -> void:
 	var again: Array = Expedition.new(game, 9).sim.creatures.filter(func(c: LandSim.Creature) -> bool: return not c.wisp).map(func(c: LandSim.Creature) -> StringName: return c.card)
 	check(first == again, "going in and out does not change the guests")
 	var sparks := Trade.sparks(game)
-	check(not Lands.kindle(game, 1) and not Lands.kindle(game, 1) and Trade.sparks(game) == sparks + Lands.SECRET, "a hearth pays once")
-	check((Expedition.new(game, 4).sim as CyndraSim).hearths[1] >= 1.0, "and still burns next time")
-	check(not Lands.kindle(game, 0) and Lands.kindle(game, 2) and Trade.has_look(game, Lands.CYNDRA_FLAME), "three hearths: the flame of Cyndra")
+	check(not Lands.kindle(game, Lands.CYNDRA, 1) and not Lands.kindle(game, Lands.CYNDRA, 1) and Trade.sparks(game) == sparks + Lands.SECRET, "a hearth pays once")
+	check((Expedition.new(game, 4).sim as CyndraSim).secrets[1] >= 1.0, "and still burns next time")
+	check(not Lands.kindle(game, Lands.CYNDRA, 0) and Lands.kindle(game, Lands.CYNDRA, 2) and Trade.has_look(game, &"zar"), "three hearths: the flame of Cyndra")
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(game))
 	saved["lands"]["cyndra"]["hearths"].append("x")
 	saved["lands"]["moon"] = {}

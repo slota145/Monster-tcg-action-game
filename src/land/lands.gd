@@ -5,10 +5,11 @@ extends RefCounted
 
 const VALLEY: StringName = &"valley"
 const CYNDRA: StringName = &"cyndra"
+const NERETH: StringName = &"nereth"
 ## What a secret is worth, in sparks.
 const SECRET := 60
-## The flame of the lantern for all three hearths of Cyndra.
-const CYNDRA_FLAME: StringName = &"zar"
+## The flame of the lantern for all three secrets of a kingdom.
+const FLAMES: Dictionary[StringName, StringName] = {CYNDRA: &"zar", NERETH: &"perla"}
 
 
 class Land:
@@ -41,7 +42,7 @@ static func all() -> Array[Land]:
 		_all = [
 			Land.new(VALLEY, e.NONE, "Dolina Szeptów", "Spokojna kraina u stóp kolosa. Zagląda tu każdy, kto akurat przechodzi.", true),
 			Land.new(CYNDRA, e.FIRE, "Cyndra", "Królestwo ognia. Lawa oddycha: gdy stygnie, otwiera przejścia. Żyją tu bohaterowie ognia.", true),
-			Land.new(&"water", e.WATER, "", "", false),
+			Land.new(NERETH, e.WATER, "Nereth", "Królestwo wody. Odpływ odsłania dno, przypływ unosi łodzie. Żyją tu bohaterowie wody.", true),
 			Land.new(&"earth", e.EARTH, "", "", false),
 			Land.new(&"air", e.AIR, "", "", false),
 			Land.new(&"light", e.LIGHT, "", "", false),
@@ -73,6 +74,11 @@ static func prepare(game: Dictionary) -> void:
 	game["lands"] = now
 
 
+## Which terrace of the town belongs to a kingdom.
+static func terrace(id: StringName) -> int:
+	return get_land(id).element - Elements.Kind.FIRE
+
+
 ## The first trip belongs to the valley, where the lantern is explained.
 static func open(game: Dictionary) -> bool:
 	return int(game.get("trips", 0)) > 0
@@ -96,15 +102,15 @@ static func secrets(game: Dictionary, id: StringName) -> Array:
 	return game["lands"][String(id)]["hearths"] if visited(game, id) else []
 
 
-## A hearth of Cyndra burns again. Returns true when it was the last one.
-static func kindle(game: Dictionary, which: int) -> bool:
-	var found := secrets(game, CYNDRA)
+## A secret of a kingdom shines again. Returns true when it was the last one.
+static func kindle(game: Dictionary, id: StringName, which: int) -> bool:
+	var found := secrets(game, id)
 	if which in found:
 		return false
 	found.append(which)
 	Trade.earn(game, SECRET)
 	if found.size() < 3:
 		return false
-	if not Trade.has_look(game, CYNDRA_FLAME):
-		game["looks"].append(String(CYNDRA_FLAME))
+	if not Trade.has_look(game, FLAMES[id]):
+		game["looks"].append(String(FLAMES[id]))
 	return true

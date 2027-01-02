@@ -6,9 +6,9 @@ const HEROES := 4
 const WISPS := 2
 ## In a kingdom there is more room.
 const KINGDOM_WISPS := 3
-## Who can be met in Cyndra: those who live there, and those of whom one or two come.
-const CYNDRA: Array[StringName] = [&"iskrak", &"zgliszcz"]
-const CYNDRA_GUESTS: Array[StringName] = [&"basalda", &"tarkana", &"fulmi"]
+## Who can be met in the kingdoms: those who live there, and those of whom one or two come.
+const RESIDENTS: Dictionary[StringName, Array] = {Lands.CYNDRA: [&"iskrak", &"zgliszcz"], Lands.NERETH: [&"perlosz", &"rootusk"]}
+const GUESTS: Dictionary[StringName, Array] = {Lands.CYNDRA: [&"basalda", &"tarkana", &"fulmi"], Lands.NERETH: [&"tidara", &"benthra", &"rimvald"]}
 
 ## The trip going on, or null.
 static var current: Expedition
@@ -30,8 +30,8 @@ func _init(game: Dictionary, random_seed := 0) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = random_seed if random_seed else randi()
 	stranger = Strangers.who(game)
-	if Lands.here(game) == Lands.CYNDRA:
-		_to_cyndra(game, dice)
+	if Lands.here(game) != Lands.VALLEY:
+		_to_kingdom(game, dice, Lands.here(game))
 		return
 	var heroes := _heroes(game, dice, &"perlosz" if stranger == &"rimvald" else &"")  # his pond is frozen
 	if stranger:
@@ -41,23 +41,30 @@ func _init(game: Dictionary, random_seed := 0) -> void:
 		sim.leave_track()
 
 
-func _to_cyndra(game: Dictionary, dice: RandomNumberGenerator) -> void:
-	var heroes := CYNDRA.duplicate()
+func _to_kingdom(game: Dictionary, dice: RandomNumberGenerator, land: StringName) -> void:
+	var heroes: Array[StringName] = []
+	heroes.assign(RESIDENTS[land])
 	stranger = &"kettlo" if stranger == &"kettlo" else &""
 	if stranger:
 		heroes.append(stranger)
 	else:  # the same ones until a trip ends with something caught, like the strangers of the valley
 		var luck := RandomNumberGenerator.new()
 		luck.seed = int(game["strangers"]["luck"])
-		var ids := CYNDRA_GUESTS.duplicate()
+		var ids := GUESTS[land].duplicate()
 		for i: int in (2 if luck.randf() < 0.5 else 1):
 			var weights := PackedFloat32Array()
 			for id: StringName in ids:
 				weights.append(6.0 if not Collection.owns(game, id) else 1.0 if not Strangers.finished(game, id) else 0.3)
 			heroes.append(ids.pop_at(luck.rand_weighted(weights)))
-	sim = CyndraSim.new(heroes, _wisps(game, dice, KINGDOM_WISPS, Elements.Kind.FIRE), dice.randi(), Lands.secrets(game, Lands.CYNDRA))
+	sim = kingdom(land, heroes, _wisps(game, dice, KINGDOM_WISPS, Lands.get_land(land).element), dice.randi(), Lands.secrets(game, land))
 	if Strangers.has_track(game):
 		sim.leave_track()
+
+
+static func kingdom(land: StringName, heroes: Array[StringName], wisps: Array[StringName], random_seed: int, found: Array) -> KingdomSim:
+	match land:
+		Lands.NERETH: return NerethSim.new(heroes, wisps, random_seed, found)
+	return CyndraSim.new(heroes, wisps, random_seed, found)
 
 
 ## Two new heroes at most, then those worth another scan, then anybody.

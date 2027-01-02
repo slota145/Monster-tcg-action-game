@@ -125,6 +125,9 @@ func _draw() -> void:
 	_draw_clock()
 	if sim is CyndraSim:
 		_draw_breath(sim as CyndraSim)
+	if sim is NerethSim:
+		_draw_tide(sim as NerethSim)
+	if sim is KingdomSim:
 		_draw_home()
 	for parcel: Vector2 in sim.parcels:
 		_draw_lost(parcel, false)
@@ -226,7 +229,11 @@ func _draw_creature(c: LandSim.Creature) -> void:
 
 
 func _edge(box: Rect2, way: Vector2) -> Vector2:
-	return box.get_center() + way * minf((box.size.x * 0.5) / maxf(absf(way.x), 0.01), (box.size.y * 0.5) / maxf(absf(way.y), 0.01))
+	var at := box.get_center() + way * minf((box.size.x * 0.5) / maxf(absf(way.x), 0.01), (box.size.y * 0.5) / maxf(absf(way.y), 0.01))
+	var clock := Vector2(_free.x + 34.0, _free.y + 112.0)
+	if sim is KingdomSim and at.distance_to(clock) < 56.0:  # not over the clock of the lava or the sea
+		at.y = clock.y + 56.0
+	return at
 
 
 ## Behind the edge of the screen: a small parcel, or a puff of steam, on that side.
@@ -276,6 +283,28 @@ func _draw_breath(land: CyndraSim) -> void:
 	draw_colored_polygon([at + Vector2(0, -19), at + Vector2(11, 2), at + Vector2(8, 11), at + Vector2(0, 15), at + Vector2(-8, 11), at + Vector2(-11, 2)], Color("#4a3a44") if land.cold else Color("#ff8a2a"))
 	if not land.cold:
 		draw_colored_polygon([at + Vector2(0, -5), at + Vector2(5, 5), at + Vector2(0, 11), at + Vector2(-5, 5)], Color("#ffe08a"))
+
+
+## The sea: a glass that fills and empties, and how long it stays so.
+func _draw_tide(land: NerethSim) -> void:
+	var at := Vector2(_free.x + 34.0, _free.y + 112.0)
+	var still := land.tide in [NerethSim.Tide.LOW, NerethSim.Tide.HIGH]
+	var late := land.tide == NerethSim.Tide.LOW and land.wait < NerethSim.WARNS
+	var color := UiTheme.RED if late and int(land.time * 6.0) % 2 == 0 else Color("#5ae0e0") if land.tide in [NerethSim.Tide.HIGH, NerethSim.Tide.RISES] else Color("#e8cf9a")
+	draw_circle(at, 34.0, Color(UiTheme.NIGHT, 0.8))
+	draw_arc(at, 29.0, -PI * 0.5, -PI * 0.5 + TAU * (land.wait / (NerethSim.DRY if land.tide == NerethSim.Tide.LOW else NerethSim.FULL) if still else 1.0), 40, color, 7.0, true)
+	var top := lerpf(13.0, -9.0, land.full)
+	var water := PackedVector2Array()
+	for i: int in 13:  # from one side of the glass to the other, over the waves
+		var x := lerpf(-1.0, 1.0, i / 12.0) * sqrt(maxf(0.0, 22.0 * 22.0 - top * top))
+		water.append(at + Vector2(x, top + 2.0 * sin(x * 0.45 + land.time * 3.0)))
+	for i: int in range(1, 12):
+		var from := asin(clampf(top / 22.0, -1.0, 1.0))
+		water.append(at + Vector2.from_angle(lerpf(from, PI - from, i / 12.0)) * 22.0)
+	draw_colored_polygon(water, Color("#2aa8b8"))
+	if not still:  # which way it goes
+		var up := -1.0 if land.tide == NerethSim.Tide.RISES else 1.0
+		draw_polyline([at + Vector2(-8, -4 * up), at + Vector2(0, 5 * up), at + Vector2(8, -4 * up)], UiTheme.TEXT, 4.0, true)
 
 
 ## In a big land one has to know where the ladder is.

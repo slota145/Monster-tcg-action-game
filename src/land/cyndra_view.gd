@@ -1,5 +1,5 @@
 class_name CyndraView
-extends LandView
+extends KingdomView
 ## Shows Cyndra: the same keeper and creatures, another land. Everything that stands comes from tools/blender/make_cyndra.py;
 ## the lava, the plates at the fords, steam and bells move here.
 
@@ -7,7 +7,6 @@ const KINGDOM := preload("res://assets/models/cyndra.glb")
 const LAVA_AT := -0.30
 ## The size of a plate at a ford.
 const PLATE := 0.84
-const FLIGHT := 4.6
 const SPARKS := Color("#ff9a3c")
 const FOG := 0.011
 
@@ -23,11 +22,7 @@ var _fire := OmniLight3D.new()
 ## Lights that stand over the nearest lava.
 var _glows: Array[OmniLight3D] = []
 var _glow_spots: Array[Vector3] = []
-var _volcano: MeshInstance3D
-## The camera comes back right through it, so until then it is not there.
-var _leg: MeshInstance3D
 var _swing := 0.0
-var _flight := 0.0
 var _last_heat := -1.0
 
 
@@ -54,23 +49,7 @@ func _apply_quality() -> void:
 		_glows.append(light)
 
 
-## The first look: the volcano and its city, then back to the keeper.
-func fly_in() -> void:
-	_flight = FLIGHT
-	_volcano.visible = true
-	_move_camera(0.0)
-
-
-func flying() -> bool:
-	return _flight > 0.0
-
-
-func skip_flight() -> void:
-	_flight = minf(_flight, 0.6)
-
-
 func show_state(delta: float, part: float) -> void:
-	_flight = maxf(0.0, _flight - delta)
 	super(delta, part)
 	var land := kingdom()
 	var heat := land.heat()
@@ -83,7 +62,7 @@ func show_state(delta: float, part: float) -> void:
 		look.set_shader_parameter("fill", land.bells[i].lit)
 		look.set_shader_parameter("strength", 0.0 if land.bells[i].rest > 0.0 else 1.3 if land.bells[i].lit > 0.0 else (0.25 if land.cold else 0.6 + 0.2 * sin(_time * 2.5)))
 	for i: int in _hearths.size():
-		var burns := land.hearths[i] >= 1.0
+		var burns := land.secrets[i] >= 1.0
 		_hearths[i].visible = burns
 		if burns:
 			for k: int in _hearths[i].get_child_count():
@@ -91,18 +70,13 @@ func show_state(delta: float, part: float) -> void:
 				tongue.scale = Vector3(1.0 + 0.10 * sin(_time * 9.0 + k * 2.0), 1.0 + 0.2 * sin(_time * 7.0 + k * 1.7), 1.0) if tongue is MeshInstance3D else Vector3.ONE
 				tongue.rotation.y = _time * 0.6 + k
 		var look := _hearth_marks[i].material_override as ShaderMaterial
-		look.set_shader_parameter("fill", land.hearths[i])
+		look.set_shader_parameter("fill", land.secrets[i])
 		look.set_shader_parameter("strength", 0.0 if burns else 0.9)
 	_fire.light_energy = 4.5 + 0.5 * sin(_time * 9.0) + 0.3 * sin(_time * 21.0)
 	_sparks.position = Vector3(_look_at.x, 0.2, _look_at.z - 1.0)
 	_choose_glows()
 	for light: OmniLight3D in _glows:
 		light.light_energy *= 0.25 + 0.75 * heat
-	_volcano.visible = _flight > 0.0
-	var behind := CyndraSim.FOOT.y - sim.at.y
-	var hides := absf(sim.at.x - CyndraSim.FOOT.x) < 3.6 and behind > 1.0 and behind < 13.0
-	StoneLook.fade(_leg, smoothstep(0.0, 0.7, _flight) if _flight > 0.0 else move_toward(float(_leg.get_meta("faded", 0.0)), 0.72 if hides else 0.0, delta * 3.5))
-	_leg.visible = _flight < 0.7
 	_environment.fog_density = lerpf(FOG, 0.0032, smoothstep(0.0, 1.2, _flight))
 
 
@@ -217,17 +191,7 @@ func _height(_spot: Vector2) -> float:
 
 
 func _ground() -> void:
-	var model := KINGDOM.instantiate()
-	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
-		var part := node as MeshInstance3D
-		StoneLook.dress_mesh(part.mesh)
-		if String(part.name).begins_with("tile_"):
-			part.owner = null
-			part.get_parent().remove_child(part)
-			add_child(part)
-		else:
-			_things[String(part.name)] = part.mesh
-	model.free()
+	_load_model(KINGDOM.instantiate())
 	_lava = ShaderMaterial.new()
 	_lava.shader = preload("res://src/world/lava.gdshader")
 	for river: Array in CyndraSim.RIVERS:
@@ -292,14 +256,10 @@ func _ford(one: CyndraSim.Crossing) -> void:
 
 
 func _plants() -> void:
-	_leg = _thing("leg", Vector2(CyndraSim.FOOT.x, CyndraSim.FOOT.y), 1.0)
+	_put_leg()
 	for tree: Vector3 in sim.trees:
 		_trees.append(_thing("coal_%d" % (_dice.randi() % 3), Vector2(tree.x, tree.y), _dice.randf_range(0.85, 1.2), _dice.randf() * TAU))
-	for i: int in sim.lamps.size():
-		var at := Vector2(sim.lamps[i].x, sim.lamps[i].y)
-		_thing("lamp", at, 1.0)
-		var shine := _thing("lamp_light", at, 1.0)
-		_lamps.append([shine, _lamp_light(at, 2.6, 7.0, 3.0)])
+	_put_lamps()
 	for bell: CyndraSim.Bell in kingdom().bells:
 		_thing("bell_stand", bell.at, 1.0)
 		var body := _thing("bell", bell.at, 1.0)
@@ -357,52 +317,14 @@ func _plants() -> void:
 	brasa.rotation.y = deg_to_rad(-70.0)
 	add_child(brasa)
 	_ferns()
-	_sparks = _particles(SPARKS, 46, 0.05)
-	_sparks.one_shot = false
-	_sparks.lifetime = 4.0
-	_sparks.preprocess = 3.0
-	_sparks.local_coords = false
-	_sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_sparks.emission_box_extents = Vector3(13, 0.2, 9)
-	_sparks.direction = Vector3(0.3, 1, 0)
-	_sparks.spread = 20.0
-	_sparks.gravity = Vector3(0.1, 0.25, 0)
-	_sparks.initial_velocity_min = 0.5
-	_sparks.initial_velocity_max = 1.4
-	add_child(_sparks)
-	_sparks.emitting = true
-	_volcano = _thing("volcano", Vector2.ZERO, 1.0)
-	_volcano.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_volcano.visible = false
-
-
-func _lamp_light(at: Vector2, up: float, reach: float, energy: float) -> OmniLight3D:
-	var light := OmniLight3D.new()
-	light.light_color = Color("#ffa550")
-	light.light_energy = energy
-	light.omni_range = reach
-	light.position = to_3d(at, up) + Vector3(0.8, 0, 0)
-	add_child(light)
-	return light
+	_sparks = _drifting(SPARKS)
+	_put_horizon("volcano")
 
 
 func _ferns() -> void:
 	var spots: Array[Vector3] = []
-	for bush: Vector3 in sim.bushes:
-		for i: int in 16:
-			var off := Vector2.from_angle(i * 2.4) * sqrt(i / 16.0) * bush.z
-			spots.append(Vector3(bush.x + off.x, bush.y + off.y, 1.5))
 	for i: int in 170:
 		var at := Vector2(_dice.randf_range(-1, 1), _dice.randf_range(-1, 1)) * sim.half
 		if not kingdom().in_river(at, 1.5) and at.distance_to(CyndraSim.FORGE) > 8.0:
 			spots.append(Vector3(at.x, at.y, _dice.randf_range(0.6, 1.1)))
-	var many := MultiMesh.new()
-	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.mesh = _things["fern"]
-	many.instance_count = spots.size()
-	for i: int in spots.size():
-		many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, _dice.randf() * TAU).scaled(Vector3.ONE * spots[i].z), Vector3(spots[i].x, -0.04, spots[i].y)))
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = many
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
+	_tufts("fern", spots)

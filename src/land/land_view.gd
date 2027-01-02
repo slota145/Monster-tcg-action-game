@@ -820,7 +820,7 @@ func ground_at(point: Vector2) -> Vector2:
 	var way := camera.project_ray_normal(point)
 	if way.y > -0.01:
 		return sim.at
-	var hit := from + way * (-from.y / way.y)
+	var hit := from + way * ((to_3d(sim.at).y - from.y) / way.y)
 	return Vector2(hit.x, hit.z)
 
 

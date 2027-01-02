@@ -1,5 +1,5 @@
 class_name CyndraSim
-extends LandSim
+extends KingdomSim
 ## The rules of Cyndra, the kingdom of fire: the same as in the valley, and the lava breathes. Most of the time it flows
 ## and nobody crosses it but the creatures of fire; then it cools, and the plates at the fords carry everyone. A bell of
 ## the Embari makes it cool at once when the lantern shines on it. tools/blender/make_cyndra.py reads the plan below.
@@ -61,10 +61,9 @@ const FERNS: Array[Vector3] = [Vector3(-48.5, 7.5, 1.9), Vector3(-38.5, -6.0, 1.
 const FLOWS := 11.0
 const COLD := 10.0
 const WARNS := 3.0
-## Light on a bell until it rings, and its rest afterwards; light on an old hearth until it burns.
+## Light on a bell until it rings, and its rest afterwards.
 const RINGS := 0.9
 const BELL_REST := 8.0
-const KINDLES := 2.6
 ## Part of the light lost by whom the lava throws out.
 const BURNS := 0.25
 const ON_VENT := 0.3
@@ -95,25 +94,11 @@ class Bell:
 	var rest := 0.0
 
 
-class Flight:
-	extends RefCounted
-	var from: Vector2
-	var to: Vector2
-	var part := 0.0
-	var seconds := 1.0
-	var high := 3.0
-
-
 var cold := false
 ## Until the lava changes again.
 var breath := FLOWS
 var crossings: Array[Crossing] = []
 var bells: Array[Bell] = []
-## How much of each old hearth is lit; 1 = it burns.
-var hearths: Array[float] = []
-var flight: Flight
-## Things to walk around that are neither rocks nor trees.
-var solid: Array[Vector3] = []
 var _from: Array[Vector2] = []
 var _to: Array[Vector2] = []
 var _box: Array[Rect2] = []
@@ -121,16 +106,12 @@ var _on_vent := 0.0
 var _warned := false
 
 
-## `burning` = which hearths have been lit on earlier trips.
-func _init(heroes: Array[StringName], wisps: Array[StringName], random_seed := 0, burning: Array = []) -> void:
+func _plan() -> void:
 	half = CYNDRA
 	start = ARRIVE
 	ladder = WAY_HOME
-	pond = Vector3(999, 999, 0)
 	homes = CYNDRA_HOMES
-	for i: int in HEARTHS.size():
-		hearths.append(1.0 if i in burning else 0.0)
-	super(heroes, wisps, random_seed)
+	secret_spots = HEARTHS
 
 
 func _build() -> void:
@@ -196,10 +177,6 @@ func crossing_at(spot: Vector2, more := 0.0) -> Crossing:
 
 
 func keep_in(spot: Vector2, body: float, bodies: bool) -> Vector2:
-	for one: Vector3 in solid:
-		var off := spot - Vector2(one.x, one.y)
-		if off.length() < one.z + body:
-			spot = Vector2(one.x, one.y) + (off.normalized() if off.length() > 0.01 else Vector2.DOWN) * (one.z + body)
 	spot = super(spot, body, bodies)
 	for i: int in 4:
 		var part := _part_at(spot, WIDE_LAVA + body)
@@ -242,11 +219,6 @@ func step() -> void:
 			bell.rest = BELL_REST
 			_breathe(true)
 			_tell("rung", {"at": bell.at})
-	for i: int in hearths.size():
-		if hearths[i] < 1.0 and shines_on(HEARTHS[i]):
-			hearths[i] = minf(1.0, hearths[i] + STEP / KINDLES)
-			if hearths[i] >= 1.0:
-				_tell("kindled", {"at": HEARTHS[i], "which": i})
 	super()
 
 
@@ -267,19 +239,7 @@ func heat() -> float:
 
 func _step_keeper() -> void:
 	if flight:
-		move = Vector2.ZERO
-		push = Vector2.ZERO
-		super()
-		flight.part = minf(1.0, flight.part + STEP / flight.seconds)
-		at = flight.from.lerp(flight.to, flight.part)
-		air = flight.high * 4.0 * flight.part * (1.0 - flight.part)
-		facing = (flight.to - flight.from).normalized()
-		noise = 0.0
-		if flight.part >= 1.0:
-			at = keep_in(at, BODY, true)
-			air = 0.0
-			flight = null
-			_tell("landed", {"at": at})
+		_step_flight()
 		return
 	if not cold:
 		var one := crossing_at(at)
@@ -300,14 +260,6 @@ func _step_keeper() -> void:
 		_fly(VENTS[steam][1], 6.0)
 
 
-func _fly(to: Vector2, high: float) -> void:
-	flight = Flight.new()
-	flight.from = at
-	flight.to = to
-	flight.high = high
-	flight.seconds = clampf(at.distance_to(to) / 15.0, 0.55, 1.5)
-
-
 func vent_at(spot: Vector2) -> int:
 	for i: int in VENTS.size():
 		if spot.distance_to(VENTS[i][0]) < 1.0:
@@ -316,14 +268,10 @@ func vent_at(spot: Vector2) -> int:
 
 
 func _thing_to_light() -> Vector2:
-	var best := Vector2.INF
 	if _target and _target.progress > 0.0:
-		return best
-	var within := REACH - 1.0
-	for i: int in hearths.size():
-		if hearths[i] < 1.0 and at.distance_to(HEARTHS[i]) < within:
-			within = at.distance_to(HEARTHS[i])
-			best = HEARTHS[i]
+		return Vector2.INF
+	var best := _secret_to_light(REACH - 1.0)
+	var within := at.distance_to(best) if best.is_finite() else REACH - 1.0
 	if cold:
 		return best
 	for bell: Bell in bells:
@@ -336,9 +284,9 @@ func _thing_to_light() -> Vector2:
 func thing_near() -> Dictionary:
 	if at.distance_to(BRASA) < 4.2:
 		return {"title": "Brasa", "words": SAYS[int(time / 8.0) % SAYS.size()], "color": Color("#ff9a4a"), "far": at.distance_to(BRASA)}
-	for i: int in hearths.size():
+	for i: int in secrets.size():
 		if at.distance_to(HEARTHS[i]) < 7.0:
-			return {"title": Lang.t("Stare palenisko"), "words": "Płonie jak za dawnych lat." if hearths[i] >= 1.0 else "Zgasło wieki temu. Oświetl je latarnią, aż znów zapłonie.", "color": Color("#ffb040"), "far": at.distance_to(HEARTHS[i])}
+			return {"title": Lang.t("Stare palenisko"), "words": "Płonie jak za dawnych lat." if secrets[i] >= 1.0 else "Zgasło wieki temu. Oświetl je latarnią, aż znów zapłonie.", "color": Color("#ffb040"), "far": at.distance_to(HEARTHS[i])}
 	for i: int in VENTS.size():
 		if at.distance_to(VENTS[i][0]) < 2.6:
 			return {"title": "Gorąca para", "words": "Stań na otworze, a przerzuci Cię nad lawą.", "color": Color("#ffd8b0"), "far": at.distance_to(VENTS[i][0])}

@@ -9,8 +9,12 @@ var _flash := OmniLight3D.new()
 var _dice := RandomNumberGenerator.new()
 
 
+## How high the ground is at a place (Vector2 -> float); null where the land is flat.
+static var terrain := Callable()
+
+
 static func to_3d(at: Vector2, up := 0.0) -> Vector3:
-	return Vector3(at.x, up, at.y)
+	return Vector3(at.x, up if terrain.is_null() else up + float(terrain.call(at)), at.y)
 
 
 func _apply_quality() -> void:

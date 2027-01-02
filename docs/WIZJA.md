@@ -55,8 +55,11 @@ Kolejność:
 3. Jedno królestwo na próbę, dopracowane do końca: Cyndra (gotowa; autor sprawdza na telefonie rozmiar i płynność).
    Jest w niej siedem dzwonów, które studzą lawę, gorąca para do przelotów, kowalka Brasa i trzy stare paleniska do zapalenia.
    Pierwsza wizyta stawia kuźnię na tarasie ognia na kolosie, a trzy paleniska dają płomień „Żar Cyndry”, którego nie da się kupić.
-4. Pozostałe pięć, po jednym.
-5. Władcy i fabuła, a potem 2v2 i 3v3.
+4. Pozostałe pięć, po jednym. Nereth (woda) jest gotowa: dziesięć wielkich muszli, które zawracają morze, pięć łodzi bez załogi,
+   latarniczka morska Nacrea, trzy stare perły (płomień „Perła Nereth”) i dom z fontanną na tarasie wody. Zostały: Gorrmar, Avelia, Solmira, Noxmere.
+5. Nowi bohaterowie jednego żywiołu, żeby krainy miały więcej życia (decyzja autora, 2027-01-02): po trzech na żywioł, a po dwóch z wody i ciemności.
+   Ma wyjść po cztery podstawowe postacie na żywioł. Zaczynamy dopiero, gdy będą gotowe wszystkie królestwa. Szczegóły: `docs/BOHATEROWIE.md`.
+6. Władcy i fabuła, a potem 2v2 i 3v3.
 
 Propozycja (do sprawdzenia; nazwy trzeba jeszcze sprawdzić, czy nie są zajęte):
 

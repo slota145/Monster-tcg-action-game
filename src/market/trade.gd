@@ -59,6 +59,7 @@ static func looks(coats: bool) -> Array[Look]:
 			Look.new(&"fiolet", false, "Wróżebny fiolet", Color("#b98cff"), 220),
 			Look.new(&"gwiazda", false, "Światło gwiazd", Color("#fff6e0"), 400),
 			Look.new(&"zar", false, "Żar Cyndry", Color("#ff5a24"), FOUND),
+			Look.new(&"perla", false, "Perła Nereth", Color("#ffc9f2"), FOUND),
 		]
 	return _looks.filter(func(l: Look) -> bool: return l.coat == coats)
 

@@ -89,7 +89,7 @@ func pick(id: StringName) -> void:
 		_coat = id
 	else:
 		_flame = id
-	_about.text = one.title if one.price != Trade.FOUND or Trade.has_look(Session.game, id) else Lang.t("%s: tego nie uszyję. Podobno płonie gdzieś w Cyndrze.") % one.title
+	_about.text = one.title if one.price != Trade.FOUND or Trade.has_look(Session.game, id) else Lang.t("%s: tego nie uszyję. Szukaj w krainie: %s.") % [one.title, Lands.get_land(Lands.FLAMES.find_key(id)).title]
 	_show()
 
 

@@ -12,13 +12,23 @@ const PEOPLE: Array[Array] = [
 const RIVALS_AT: Array[Vector2] = [Vector2(9.0, -1.3), Vector2(8.4, 3.2), Vector2(9.7, 3.9)]
 const ARENA_AT := Vector2(9.6, 1.1)
 const DOCK_AT := Vector2(13.4, 14.2)
-## Brasa and her forge, once Cyndra has been visited.
-const BRASA_AT := Vector2(25.0, 6.5)
+## Who has moved in from a kingdom, once it has been visited: who, where they look, their sign, what stands in the way on
+## their terrace, where their light is (from its middle).
+const DISTRICTS: Dictionary[StringName, Array] = {
+	Lands.CYNDRA: [&"brasa", Vector2(25.0, 6.5), -130.0, "Brasa", "kuźnia z Cyndry", [Vector3(1.15, -1.75, 0.4), Vector3(2.05, 0.0, 0.4), Vector3(-0.75, -2.25, 0.4)], Vector3(1.1, -0.6, 1.2)],
+	Lands.NERETH: [&"nacrea", Vector2(-23.7, 1.5), -75.0, "Nacrea", "muszla z fontanną", [Vector3(-1.15, -1.55, 1.3), Vector3(0.55, 1.55, 0.95), Vector3(2.25, -1.5, 0.3)], Vector3(0.7, 1.7, 1.7)],
+}
 const BRASA_SAYS: Array[String] = [
 	"Mam dwie kuźnie i jedne nogi. Dlatego chodzę szybko.",
 	"Kolos pozwolił mi rozpalić piec. Pod warunkiem, że nie będę kuć, gdy śpi.",
 	"Te rakiety? Testowe. Ta większa też. Cofnij się o krok. Jeszcze o krok.",
 	"Ashorn wpada tu się ogrzać. Ja przy nim też.",
+]
+const NACREA_SAYS: Array[String] = [
+	"Dom na grzbiecie olbrzyma. Kołysze jak łódź, więc śpię tu lepiej niż na lądzie.",
+	"Ta fontanna pamięta morze. Czasem robi przypływ i Fela zbiera karty z kałuży.",
+	"Patrzę przez lunetę na światła w dole. Bez obaw, w okna nie zaglądam. Zwykle.",
+	"Tidara sprawdzała, czy na fontannie da się pływać na desce. Da się. Raz.",
 ]
 const TREE_AT := Vector2(-11.3, -0.9)
 ## How many heroes walk here besides the team.
@@ -56,7 +66,7 @@ func _ready() -> void:
 		sim.before = sim.at
 	view = HubView.new(sim, not _left_at.is_finite())
 	_left_at = sim.at
-	view.over_lava = Lands.here(Session.game) == Lands.CYNDRA
+	view.over = Lands.here(Session.game)
 	view.who = Trade.keeper(Session.game)
 	view.coat = Trade.coat_color(Session.game)
 	view.flame = Trade.flame_color(Session.game)
@@ -155,15 +165,19 @@ func _place_people() -> void:
 	_sign(&"arena", ARENA_AT + Vector2(0.9, 0.0), 4.4, Lang.t("Arena"), Lang.t("trening"), func() -> void: open(ArenaWindow.new()), ARENA_AT)
 	_sign(&"dock", DOCK_AT, 3.4, Lang.t("Pomost"), Lang.t("wyprawa z latarnią"), _set_out)
 	_sign(&"tree", TREE_AT, 2.9, Lang.t("Stare drzewo"), Lang.t("Twoje karty"), func() -> void: _go(Session.CARDS))
-	var forge := Lands.visited(Session.game, Lands.CYNDRA)
-	if forge:
-		view.add_forge()
-		_stand(&"brasa", &"brasa", BRASA_AT, -130.0)
-		_sign(&"brasa", BRASA_AT, 2.55, Lang.t("Brasa"), Lang.t("kuźnia z Cyndry"), func() -> void: open(_forge()))
-		for off: Vector2 in [Vector2(1.15, -1.75), Vector2(2.05, 0.0), Vector2(-0.75, -2.25)]:
-			sim.add_solid(HubSim.TERRACES[0] + off)
-	for i: int in range(1 if forge else 0, HubSim.TERRACES.size()):
-		sim.add_spot(StringName("terrace_%d" % i), HubSim.TERRACES[i], 2.6)
+	for land: Lands.Land in Lands.all():
+		if land.element == Elements.Kind.NONE:
+			continue
+		var i := Lands.terrace(land.id)
+		if not Lands.visited(Session.game, land.id):
+			sim.add_spot(StringName("terrace_%d" % i), HubSim.TERRACES[i], 2.6)
+			continue
+		var one := DISTRICTS[land.id]
+		view.add_district(land.id, one[6])
+		_stand(one[0], one[0], one[1], one[2])
+		_sign(one[0], one[1], 2.55, Lang.t(one[3]), Lang.t(one[4]), func() -> void: open(_forge() if land.id == Lands.CYNDRA else _fountain()))
+		for off: Vector3 in one[5]:
+			sim.add_solid(HubSim.TERRACES[i] + Vector2(off.x, off.y), off.z)
 
 
 func _stand(spot: StringName, who: StringName, at: Vector2, turn: float) -> void:
@@ -253,7 +267,7 @@ func _show_near() -> void:
 		_act.visible = near != &""
 		_act.text = _act_words(near)
 	var walker := _walker(near)
-	view.mark(walker.at if walker else _places[near][0] if _places.has(near) else Vector2.ZERO, walker != null or near in [&"fela", &"igielka", &"plotka", &"rywale", &"brasa"])
+	view.mark(walker.at if walker else _places[near][0] if _places.has(near) else Vector2.ZERO, walker != null or near in [&"fela", &"igielka", &"plotka", &"rywale", &"brasa", &"nacrea"])
 
 
 func _act_words(id: StringName) -> String:
@@ -289,17 +303,29 @@ func act() -> void:
 
 
 func _forge() -> WindowPanel:
-	var window := WindowPanel.new(Lang.t("Kuźnia Brasy"), 640.0)
-	var words := UiTheme.label("„%s”" % Lang.t(BRASA_SAYS.pick_random()), 24)
+	var found := Lands.secrets(Session.game, Lands.CYNDRA).size()
+	return _district(Lang.t("Kuźnia Brasy"), BRASA_SAYS, Lang.t("Stare paleniska Cyndry: %d / 3") % found if found < 3 else Lang.t("Wszystkie trzy paleniska płoną. Żar Cyndry jest Twój, znajdziesz go u Igiełki."),
+			Lang.t("Puść fajerwerki!"), view.fireworks)
+
+
+func _fountain() -> WindowPanel:
+	var found := Lands.secrets(Session.game, Lands.NERETH).size()
+	return _district(Lang.t("Fontanna Nacrei"), NACREA_SAYS, Lang.t("Stare perły Nereth: %d / 3") % found if found < 3 else Lang.t("Wszystkie trzy perły świecą. Perła Nereth jest Twoja, znajdziesz ją u Igiełki."),
+			Lang.t("Uruchom fontannę!"), view.fountain)
+
+
+## A word from somebody who has moved in, how the secrets of their kingdom are doing, and something to play with.
+func _district(title: String, says: Array[String], about: String, play: String, action: Callable) -> WindowPanel:
+	var window := WindowPanel.new(title, 640.0)
+	var words := UiTheme.label("„%s”" % Lang.t(says.pick_random()), 24)
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	window.body.add_child(words)
-	var found := Lands.secrets(Session.game, Lands.CYNDRA).size()
-	window.body.add_child(UiTheme.label(Lang.t("Stare paleniska Cyndry: %d / 3") % found if found < 3 else Lang.t("Wszystkie trzy paleniska płoną. Żar Cyndry jest Twój, znajdziesz go u Igiełki."), 20, UiTheme.SOFT))
-	var fire := UiTheme.button(Lang.t("Puść fajerwerki!"), true)
-	fire.pressed.connect(func() -> void:
+	window.body.add_child(UiTheme.label(about, 20, UiTheme.SOFT))
+	var toy := UiTheme.button(play, true)
+	toy.pressed.connect(func() -> void:
 		window.close()
-		view.fireworks())
-	window.body.add_child(fire)
+		action.call())
+	window.body.add_child(toy)
 	window.add_back()
 	return window
 

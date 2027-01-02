@@ -44,6 +44,10 @@ func _ready() -> void:
 		Session.game["trips"] = 1
 		if OS.has_environment("CYNDRA"):  # it has been visited, its forge stands here
 			Lands.visit(Session.game, Lands.CYNDRA)
+		if OS.has_environment("NERETH"):
+			Lands.visit(Session.game, Lands.NERETH)
+		if OS.has_environment("OVER"):  # where the colossus stands
+			Session.game["land"] = OS.get_environment("OVER")
 	get_tree().change_scene_to_file(Session.BATTLE if fight else Session.LAND if args[2].begins_with("land") else places.get(args[2], Session.MENU))
 	for i: int in 3:
 		await get_tree().process_frame
@@ -143,8 +147,11 @@ func _hub(market: Node, shot: String) -> void:
 	(market.get("hud") as Control).visible = true
 	if shot == "hub_map":
 		market.call("_set_out")
-	elif OS.has_environment("FIREWORKS"):
-		view.fireworks()
+	elif OS.has_environment("FIREWORKS") or OS.has_environment("FOUNTAIN"):
+		if OS.has_environment("FOUNTAIN"):
+			view.fountain()
+		else:
+			view.fireworks()
 		for i: int in 75:
 			await get_tree().process_frame
 
@@ -496,12 +503,16 @@ func _skill(card: StringName, folder: String, tag: String) -> void:
 func _trip(shot: String) -> void:
 	if shot != "land_welcome":
 		Session.game["trips"] = 1
-	if shot.begins_with("land_cyndra"):
-		if shot != "land_cyndra_welcome":
-			Lands.visit(Session.game, Lands.CYNDRA)
-		Session.game["land"] = "cyndra"
+	for land: StringName in [Lands.CYNDRA, Lands.NERETH]:
+		if not shot.begins_with("land_" + land):
+			continue
+		if not shot.ends_with("welcome"):
+			Lands.visit(Session.game, land)
+		Session.game["land"] = String(land)
 		Expedition.current = Expedition.new(Session.game, 3)
-		Expedition.current.sim = CyndraSim.new([&"iskrak", &"zgliszcz", &"basalda", &"tarkana", &"fulmi"], [&"echo", &"gejzer"], 6, [0] if OS.has_environment("FOUND") else [])
+		var heroes: Array[StringName] = []
+		heroes.assign(Expedition.RESIDENTS[land] + Expedition.GUESTS[land])
+		Expedition.current.sim = Expedition.kingdom(land, heroes, [&"echo", &"gejzer"], 6, [0] if OS.has_environment("FOUND") else [])
 		return
 	Expedition.current = Expedition.new(Session.game, 3)
 	Expedition.current.sim = LandSim.new(Heroes.WILD, [&"echo", &"gejzer"], 6)
@@ -520,8 +531,8 @@ func _land(land: Node, shot: String) -> void:
 	hud.touch = true
 	hud.visible = not OS.has_environment("BARE")
 	land.set_process(false)
-	if sim is CyndraSim:  # land_cyndra (the arrival), land_cyndra_<x>,<y>; COLD=1: the lava has just cooled
-		await _cyndra(land, sim as CyndraSim, view as CyndraView, hud, shot.trim_prefix("land_cyndra").trim_prefix("_"))
+	if sim is KingdomSim:  # land_cyndra (the arrival), land_cyndra_<x>,<y>; COLD=7: the lava has just cooled
+		await _kingdom(land, sim as KingdomSim, view as KingdomView, hud, shot.trim_prefix("land_cyndra").trim_prefix("land_nereth").trim_prefix("_"))
 		return
 	var id := {"land_start": &"", "land_track": &"", "land_boss": &"kettlo", "land_caught": &"switka", "land_duel": &"zgliszcz", "land_dark": &"iskrak"}.get(shot, StringName(shot.trim_prefix("land_"))) as StringName
 	if id:
@@ -620,8 +631,17 @@ func _land(land: Node, shot: String) -> void:
 		await get_tree().process_frame
 
 
-func _cyndra(land: Node, sim: CyndraSim, view: CyndraView, hud: LandHud, where: String) -> void:
+func _kingdom(land: Node, sim: KingdomSim, view: KingdomView, hud: LandHud, where: String) -> void:
+	if "+" in where:  # many places in one run: 6,15+10,9~1 (~1 = high tide, ~0.5 = half way up)
+		for one: String in where.split("+"):
+			await _kingdom(land, sim, view, hud, one)
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(OS.get_cmdline_user_args()[0].path_join("%s_%s.png" % [Lands.here(Session.game), one]))
+		return
 	var ahead := 0.0
+	var high := where.get_slice("~", 1) if "~" in where else ""
+	where = where.get_slice("~", 0)
 	if "," in where:
 		sim.at = Vector2(float(where.get_slice(",", 0)), float(where.get_slice(",", 1)))
 		sim.before = sim.at
@@ -629,9 +649,14 @@ func _cyndra(land: Node, sim: CyndraSim, view: CyndraView, hud: LandHud, where: 
 		sim.beam = Vector2.UP
 		view.set("_flight", 0.0)
 		view._move_camera(1.0)
+		if sim is NerethSim:
+			var sea := sim as NerethSim
+			sea.full = float(high)
+			sea.tide = NerethSim.Tide.HIGH if sea.full >= 1.0 else NerethSim.Tide.RISES if sea.full > 0.0 else NerethSim.Tide.LOW
+			sea.wait = NerethSim.FULL
 		if OS.has_environment("COLD"):
-			sim._breathe(true)
-			sim.breath = float(OS.get_environment("COLD"))
+			(sim as CyndraSim)._breathe(true)
+			(sim as CyndraSim).breath = float(OS.get_environment("COLD"))
 		sim.light(OS.has_environment("LIGHT"))
 	elif where != "welcome":
 		ahead = float(OS.get_environment("AHEAD")) if OS.has_environment("AHEAD") else 0.2

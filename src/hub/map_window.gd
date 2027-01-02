@@ -4,12 +4,12 @@ extends WindowPanel
 
 signal picked(land: StringName)
 
-const BIG := Vector2(430.0, 186.0)
+const BIG := Vector2(350.0, 170.0)
 const SMALL := Vector2(166.0, 84.0)
 
 
 func _init() -> void:
-	super(Lang.t("Dokąd idzie kolos?"), 960.0)
+	super(Lang.t("Dokąd idzie kolos?"), 1160.0)
 	var near := HBoxContainer.new()
 	near.alignment = BoxContainer.ALIGNMENT_CENTER
 	near.add_theme_constant_override("separation", 22)
@@ -34,7 +34,7 @@ func _known(land: Lands.Land) -> Control:
 	column.add_child(_picture(land, BIG))
 	var about := UiTheme.label(land.about, 19, UiTheme.SOFT)
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	about.custom_minimum_size = Vector2(BIG.x, 78)
+	about.custom_minimum_size = Vector2(BIG.x, 84)
 	column.add_child(about)
 	var go := UiTheme.button(land.title, true)
 	go.name = String(land.id)
