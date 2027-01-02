@@ -92,6 +92,15 @@ func _rivals() -> void:
 			different[id] = Heroes.get_hero(id) != null
 		fine = fine and different.size() == 3 and one.says and one.wins and one.loses
 	check(fine and Rivals.all().size() == 7, "seven rivals with teams and something to say")
+	for who: StringName in Folk.ALL:
+		check(ResourceLoader.exists("res://assets/models/heroes/%s.glb" % who), "%s has a model" % who)
+	for one: Rivals.Rival in Rivals.all():
+		check(one.id in Folk.ALL, "%s can stand by the arena" % one.id)
+		var body := Folk.new(one.id)
+		body.wave()
+		body._process(0.4)
+		check(body.get_child_count() == (2 if one.id == &"trach" else 1), "%s is drawn whole" % one.id)
+		body.free()
 	check(not Rivals.is_open(game, Rivals.CHAMPION), "the champion does not fight with just anybody")
 	var paid := _match(game, &"mruk", 0, 0)
 	check(paid["star"] and paid["sparks"] == Trade.WIN[0] + Rivals.STAR_PAY[0] and Rivals.stars(game, &"mruk") == 1, "the first victory gives a star and more sparks")

@@ -88,7 +88,7 @@ func _ready() -> void:
 			Session.game["stars"].merge({"szprot": 3, "cesia": 1, "mruk": 4, "pyl": 2}, true)
 			var window := RivalsWindow.new()
 			menu.call("open", window)
-			window.choose(&"szprot")
+			window.choose(StringName(OS.get_environment("WHO") if OS.has_environment("WHO") else "szprot"))
 		"levels": menu.call("choose", 0, -1)
 		"cards" when OS.has_environment("SLOT"):  # the second hero; SLOT=-1 is the hero, 0-4 a card
 			menu.call("choose", 1, int(OS.get_environment("SLOT")))
@@ -120,6 +120,13 @@ func _hub(market: Node, shot: String) -> void:
 		view.show_state(0.0, 1.0)
 		return
 	view.set("_flight", 0.0)
+	if OS.has_environment("WHO"):  # WHO=mruk,trach,pyl: these rivals wait by the arena
+		for old: Node3D in view.people[&"rywale"]:
+			old.queue_free()
+		view.people.erase(&"rywale")
+		var spots: Array[Vector2] = (market.get_script() as GDScript).get("RIVALS_AT")
+		for i: int in spots.size():
+			view.stand(&"rywale", Folk.new(StringName(OS.get_environment("WHO").get_slice(",", i))), spots[i], -118.0 + 12.0 * i)
 	var place := shot.trim_prefix("hub_")
 	if "," in place:
 		sim.at = sim.settle(Vector2(float(place.get_slice(",", 0)), float(place.get_slice(",", 1))))
@@ -736,14 +743,14 @@ func _model(menu: Node) -> void:
 		camera.position.y *= 1.1
 	var sim := BattleSim.new()
 	var id := StringName(OS.get_environment("HERO")) if OS.has_environment("HERO") else &"iskrak"
-	var f := sim.add(Heroes.get_hero(id if id not in Trade.KEEPERS and id not in Folk.SCULPTED else &"iskrak"), 0, Vector2.ZERO)
+	var f := sim.add(Heroes.get_hero(id if id not in Trade.KEEPERS and id not in Folk.ALL else &"iskrak"), 0, Vector2.ZERO)
 	for i: int in 10:
 		var low := i >= 5
 		if face and low:
 			break
 		if OS.has_environment("NEAR") and i not in [0, 1, 3]:
 			continue
-		var body := HeroBody.keeper(Trade.look(StringName(OS.get_environment("COAT"))).color if OS.has_environment("COAT") else Trade.looks(true)[0].color, Trade.look(StringName(OS.get_environment("FLAME"))).color if OS.has_environment("FLAME") else Trade.looks(false)[0].color, id) if id in Trade.KEEPERS else HeroBody.folk(id) if id in Folk.SCULPTED else HeroBody.new(Heroes.get_hero(id), Color.WHITE, Color.WHITE, StringName(OS.get_environment("LOOK")))
+		var body := HeroBody.keeper(Trade.look(StringName(OS.get_environment("COAT"))).color if OS.has_environment("COAT") else Trade.looks(true)[0].color, Trade.look(StringName(OS.get_environment("FLAME"))).color if OS.has_environment("FLAME") else Trade.looks(false)[0].color, id) if id in Trade.KEEPERS else HeroBody.folk(id) if id in Folk.ALL else HeroBody.new(Heroes.get_hero(id), Color.WHITE, Color.WHITE, StringName(OS.get_environment("LOOK")))
 		world.add_child(body)
 		var angle: float = ([0.9, 0.0, 1.57, 3.14, -2.2] as Array[float])[i % 5]
 		f.facing = Vector2.from_angle(angle)
@@ -758,11 +765,17 @@ func _model(menu: Node) -> void:
 			body.position *= 1.75
 		if face:
 			body.position.x = (i - 2) * 0.47
+			if id in Folk.ALL:  # some of them are very tall
+				body.position.y -= body.part_height("head") - 1.5
 			if body._parts.has("lantern"):  # it would hang in front of the next face
 				body._parts["fore_r"].scale = Vector3.ONE * 0.001
 				body._bend()
 		if low:
 			body.rotate_x(0.75)
+		if OS.has_environment("WAVE"):  # in the middle of a greeting
+			body.greeting = Folk.WAVE.get(id, Vector2.ONE)
+			body.strike(0.9, 0.0)
+			body.animate(0.45, f, Vector2.ZERO)
 		if OS.has_environment("FADE"):  # as in a bush
 			body.fade(float(OS.get_environment("FADE")))
 	for i: int in 3:

@@ -43,6 +43,7 @@ var _pace := 0.0
 ## Time of the flames.
 var _fire := randf() * 10.0
 var _hit := 0.0
+var greeting := Vector2.ONE  ## how far a strike throws up the left and the right arm (Folk.WAVE)
 var _swing := 0.0
 var _swing_time := 0.3
 var _down := 0.0
@@ -201,6 +202,11 @@ static func folk(who: StringName) -> HeroBody:
 	return HeroBody.new(hero)
 
 
+## How high above the ground a part is joined when nobody moves.
+func part_height(part: String) -> float:
+	return _parts[part].position.y + (_parts["body"].position.y if part != "body" else 0.0)
+
+
 ## Where the lantern of the keeper hangs now.
 func lantern() -> Vector3:
 	return _parts["lantern"].global_position + Vector3.DOWN * 0.35
@@ -225,7 +231,7 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 		elif part.begins_with("leg"):
 			_parts[part].rotation.z = step * side * (0.35 if _parts.has("gown_f") else 1.0) * (0.8 if "front" not in part else -0.8)
 		elif part.begins_with("arm"):
-			var strike := sin(_swing * PI)
+			var strike := sin(_swing * PI) * (greeting.x if side > 0.0 else greeting.y)
 			_parts[part].rotation.z = -step * side * 0.6 + strike * 2.0 + _lean.length() * 2.2  # a blow throws them up
 			_parts[part].rotation.y = strike * side * -0.5
 			_open = lerpf(_open, 1.0 if fighter.dare > 0.0 else 0.0, 1.0 - exp(-14.0 * delta))
@@ -235,7 +241,7 @@ func animate(delta: float, fighter: BattleSim.Fighter, moving: Vector2) -> void:
 		elif part.begins_with("shin"):  # a knee bends when its leg swings forward
 			_parts[part].rotation.z = -maxf(0.0, cos(_walk) * side) * _pace * 1.1
 		elif part.begins_with("fore"):
-			_parts[part].rotation.z = _pace * 0.35 - sin(_swing * PI) * 0.5
+			_parts[part].rotation.z = _pace * 0.35 - sin(_swing * PI) * 0.5 * (greeting.x if side > 0.0 else greeting.y)
 			if side < 0.0 and _parts.has("lantern"):
 				_parts[part].rotation.z = -_parts["arm_r"].rotation.z + _pace * 0.10
 		elif part == "lantern":  # hangs straight down, a little late

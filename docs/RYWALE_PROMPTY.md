@@ -1,9 +1,9 @@
 # Prompty: rywale z areny (Gemini)
 
 Siedmioro rywali, ośmioro ludzi (Bliźniaki Trach to dwie osoby) na trzech obrazkach. Każdy prompt wklej w całości.
-Dziś to jeszcze kukiełki z brył. Z tych obrazków powstaną modele w stylu bohaterów i kupców.
+Z tych obrazków powstały modele w stylu bohaterów i kupców (`tools/blender/rivals.py`).
 
-Stan: czekają na obrazki.
+Stan: obrazki i modele gotowe.
 
 | Nr | Obrazek | Zapisz jako | Kształt |
 |---|---|---|---|

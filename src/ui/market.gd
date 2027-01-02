@@ -145,9 +145,13 @@ func _place_people() -> void:
 	for one: Rivals.Rival in Rivals.open_ones(Session.game):
 		here.append(one.id)
 	here.shuffle()
-	for i: int in mini(3, here.size()):
-		_stand(&"rywale", here[i], RIVALS_AT[i], -150.0 - 20.0 * i)
-	_sign(&"rywale", RIVALS_AT[0], 2.6, Lang.t("Rywale"), Lang.t("gwiazdki: %d / %d") % [Rivals.all_stars(Session.game), Rivals.all().size() * Rivals.STAGES], func() -> void: open(RivalsWindow.new()))
+	here.resize(mini(3, here.size()))
+	if &"trach" in here:  # two people need the widest place
+		here.erase(&"trach")
+		here.push_front(&"trach")
+	for i: int in here.size():
+		_stand(&"rywale", here[i], RIVALS_AT[i], -118.0 + 12.0 * i)
+	_sign(&"rywale", RIVALS_AT[0], 3.5, Lang.t("Rywale"), Lang.t("gwiazdki: %d / %d") % [Rivals.all_stars(Session.game), Rivals.all().size() * Rivals.STAGES], func() -> void: open(RivalsWindow.new()))
 	_sign(&"arena", ARENA_AT + Vector2(0.9, 0.0), 4.4, Lang.t("Arena"), Lang.t("trening"), func() -> void: open(ArenaWindow.new()), ARENA_AT)
 	_sign(&"dock", DOCK_AT, 3.4, Lang.t("Pomost"), Lang.t("wyprawa z latarnią"), _set_out)
 	_sign(&"tree", TREE_AT, 2.9, Lang.t("Stare drzewo"), Lang.t("Twoje karty"), func() -> void: _go(Session.CARDS))

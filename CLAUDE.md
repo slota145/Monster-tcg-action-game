@@ -77,12 +77,13 @@
 - Plan czyta też `tools/blender/make_hub.py` (model `hub.glb`, ok. 15 s). Po zmianie planu zbuduj model od nowa i uruchom `tests/test_hub.gd`.
   Kolosa w menu robi `make_colossus.py`. Wspólne klocki: `town_kit.py` (domy, latarnie, skały, drzewa, poroże); materiały daje `src/world/stone_look.gd`.
 - Sześć tarasów to miejsca na dzielnice królestw; taras ognia zabudowuje Brasa po pierwszej wizycie w Cyndrze. Podgląd: `tools/screenshot.sh [folder] [WxH] hub`, `hub_<miejsce>` albo `hub_<x>,<y>` (`TOUCH=1` = z joystickiem, `QUALITY=0` = niska jakość grafiki).
-- Kupcy (Fela, Igiełka, Plotka) to modele z `tools/blender/merchants.py`, podgląd jak u bohaterów: `HERO=fela ... model`.
+- Kupcy (Fela, Igiełka, Plotka) to modele z `tools/blender/merchants.py`, rywale (`szprot`, `mruk`, `pyl`, `cesia`, `jagna`, `oktawia`, `trach`, `trach_brat`) z `rivals.py`.
+  Podgląd jak u bohaterów: `HERO=fela ... model`, a przy arenie i w oknie rywali: `WHO=mruk,trach,pyl ... hub_9,1.5`, `WHO=mruk ... rivals`. `WAVE=1` = w połowie powitania.
 
 ## Targ
 
 - `src/market/`: zasady to `trade.gd` (iskierki, stragan, stroje), `errands.gd` (zlecenia) i `rivals.gd` (rywale, gwiazdki);
-  reszta to okna i `folk.gd` (kupcy z modelami, rywale jeszcze z brył). Wynik meczu rozlicza tylko `DuelMatch.settle()`.
+  reszta to okna i `folk.gd` (kupcy i rywale: kto jak macha, bliźniaki to dwa modele). Wynik meczu rozlicza tylko `DuelMatch.settle()`.
 - Nowy klucz w zapisie gry dodajemy w `prepare()` danej klasy, żeby stare zapisy działały (`Session._prepare()`).
   Po zmianie cen uruchom `tests/test_market.gd`.
 

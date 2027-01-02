@@ -2,6 +2,8 @@ class_name HeroPortrait
 extends SubViewport
 ## Takes one picture of a model (a hero, somebody from the market, the player) and keeps it.
 
+var _camera := Camera3D.new()
+
 static var _made: Dictionary[StringName, HeroPortrait] = {}
 
 
@@ -30,6 +32,11 @@ static func _take(key: StringName, make: Callable) -> Texture2D:
 		if key.begins_with("keeper_"):  # from the front: the staff stands beside them
 			portrait.get_child(0).rotation.y = deg_to_rad(-78.0)
 			portrait.get_child(0).position.x = 0.14
+		if key.begins_with("folk_"):  # down to the waist: the faces are the best part
+			var folk := portrait.get_child(0) as Folk
+			folk.rotation.y = deg_to_rad(-64.0)
+			portrait._camera.position = Vector3(0.0, folk.face() + 0.17, 3.3 if folk.alone() else 3.9)
+			portrait._camera.rotation_degrees.x = -3.5
 		_made[key] = portrait
 		Session.add_child(portrait)
 	return _made[key].get_texture()
@@ -59,8 +66,7 @@ func _init(body: Node3D, big := false) -> void:
 	world.environment.ambient_light_color = Color("#9a94c8")
 	world.environment.ambient_light_energy = 0.6
 	add_child(world)
-	var camera := Camera3D.new()
-	camera.fov = 30.0
-	camera.position = Vector3(0, 1.75, 5.0) if not big else Vector3(0, 2.1, 6.4)
-	camera.rotation_degrees.x = -7.0
-	add_child(camera)
+	_camera.fov = 30.0
+	_camera.position = Vector3(0, 1.75, 5.0) if not big else Vector3(0, 2.1, 6.4)
+	_camera.rotation_degrees.x = -7.0
+	add_child(_camera)

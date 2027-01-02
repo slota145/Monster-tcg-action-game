@@ -51,7 +51,7 @@ Ustalone:
 Kolejność:
 
 1. Postać gracza (gotowe: latarniczka i latarnik, do wyboru przy nowej grze i u Mistrza Igiełki).
-2. Kolos i hub do chodzenia (gotowe; rywale przy arenie czekają na nowy wygląd, prompty: `docs/RYWALE_PROMPTY.md`).
+2. Kolos i hub do chodzenia (gotowe, razem z modelami rywali; prompty: `docs/RYWALE_PROMPTY.md`).
 3. Jedno królestwo na próbę, dopracowane do końca: Cyndra (gotowa; autor sprawdza na telefonie rozmiar i płynność).
    Jest w niej siedem dzwonów, które studzą lawę, gorąca para do przelotów, kowalka Brasa i trzy stare paleniska do zapalenia.
    Pierwsza wizyta stawia kuźnię na tarasie ognia na kolosie, a trzy paleniska dają płomień „Żar Cyndry”, którego nie da się kupić.

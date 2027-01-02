@@ -21,6 +21,7 @@ STRAND = [rgb("#c8801c"), rgb("#ffc54a"), rgb("#ffe9a0")]
 class Keeper:
     DYED = {"coat": "coat", "skirt_l": "coat", "skirt_r": "coat", "cape": "coat", "hood": "coat", "flame": "flame"}
     HELD = {"staff": ("arms",)}
+    HAIR, STRAND = HAIR, STRAND
 
     def __init__(self, woman):
         self.woman = woman
@@ -454,7 +455,7 @@ class Keeper:
         """A lock along (azimuth, height, distance, radius)."""
         H = self.H
         pts = [(*self.on(az, h, far), r) for az, h, far, r in rows]
-        made = lock(H, vec(-0.092, 0, 0.10), pts, looks or HAIR, part, k, flat)
+        made = lock(H, vec(-0.092, 0, 0.10), pts, looks or self.HAIR, part, k, flat)
         made.glow = glow
         return made
 
@@ -466,7 +467,7 @@ class Keeper:
                                       ((0.245, 0.006, 0.395, 0.028), (0.165, 0.038, 0.520, 0.066), (0.010, 0.075, 0.590, 0.088), (-0.180, 0.095, 0.565, 0.096), (-0.370, 0.085, 0.420, 0.088), (-0.480, 0.060, 0.170, 0.008)),
                                       ((0.225, 0.075, 0.385, 0.050), (0.150, 0.165, 0.440, 0.085), (0.000, 0.225, 0.445, 0.100), (-0.180, 0.250, 0.390, 0.105), (-0.340, 0.215, 0.250, 0.090), (-0.440, 0.170, 0.060, 0.008)))):  # the last one closes the gap under the others
                 lift = 0.012 * (i if s > 0 else 1 - i) if i < 2 else 0.0
-                out.append(lock(self.H, vec(-0.092, 0, 0.10), [(x, s * y, z + lift, r) for x, y, z, r in line], HAIR, "hair", 0.92 + 0.05 * (i % 2) + 0.03 * (s > 0), 0.46))
+                out.append(lock(self.H, vec(-0.092, 0, 0.10), [(x, s * y, z + lift, r) for x, y, z, r in line], self.HAIR, "hair", 0.92 + 0.05 * (i % 2) + 0.03 * (s > 0), 0.46))
         return out
 
     def mens_hair(self):
@@ -483,7 +484,7 @@ class Keeper:
                 rows = [(mid_(0), 0.470, 0.94, 0.060), (mid_(0.18), 0.485, 1.06, 0.098), (mid_(0.55), 0.350, 1.10 + 0.02 * j[2], 0.116), (mid_(0.90), 0.120, 1.11, 0.112), (mid_(1.0) + swing * 0.5, -0.080, 1.13 + 0.03 * j[3], 0.098), (mid_(1.0) - swing, -0.220, 1.05, 0.078), (mid_(1.0) + swing * 0.6, end + 0.030, 1.20, 0.044), (mid_(1.0) + swing * 1.5, end + 0.010, 1.36, 0.003)]
                 out.append(self.falling(rows, None, 0.90 + 0.07 * ((i * 3) % 4)))
                 if gold:  # the one that shines
-                    out.append(self.falling([(s * 17, 0.455, 1.02, 0.026), (s * 27, 0.465, 1.18, 0.040), (s * 45, 0.345, 1.235, 0.042), (s * 62, 0.140, 1.235, 0.038), (s * 69, -0.050, 1.25, 0.030), (s * 64, -0.190, 1.20, 0.003)], STRAND, 0.92, True))
+                    out.append(self.falling([(s * 17, 0.455, 1.02, 0.026), (s * 27, 0.465, 1.18, 0.040), (s * 45, 0.345, 1.235, 0.042), (s * 62, 0.140, 1.235, 0.038), (s * 69, -0.050, 1.25, 0.030), (s * 64, -0.190, 1.20, 0.003)], self.STRAND, 0.92, True))
             for i in range(6):  # a second layer, so that it is thick from behind
                 j = rng.uniform(-1, 1, 3)
                 a = s * (98 + i * 15)
@@ -515,7 +516,7 @@ class Keeper:
         for s, gold, rows in ((1, False, ((30, 0.425, 1.03, 0.030), (52, 0.300, 1.15, 0.044), (70, 0.080, 1.13, 0.040), (64, -0.130, 1.14, 0.030), (70, -0.270, 1.05, 0.003))),
                               (-1, False, ((26, 0.430, 1.03, 0.032), (48, 0.310, 1.16, 0.050), (68, 0.090, 1.14, 0.046), (60, -0.130, 1.16, 0.036), (66, -0.300, 1.08, 0.022), (56, -0.400, 1.18, 0.003))),
                               (1, True, ((12, 0.460, 1.06, 0.018), (25, 0.455, 1.23, 0.030), (46, 0.325, 1.26, 0.036), (68, 0.130, 1.26, 0.034), (92, -0.060, 1.22, 0.028), (120, -0.200, 1.10, 0.008)))):
-            out.append(self.falling([(s * a, h, k, r) for a, h, k, r in rows], STRAND if gold else HAIR, 0.92 if gold else 1.0, gold))
+            out.append(self.falling([(s * a, h, k, r) for a, h, k, r in rows], self.STRAND if gold else self.HAIR, 0.92 if gold else 1.0, gold))
         return out + self.braid()
 
     def braid(self):
@@ -524,7 +525,7 @@ class Keeper:
         line = spline([(*self.H.h(-0.330, 0.215, -0.290), 0.030), (-0.030, 0.140, 1.560, 0.034), (0.050, 0.158, 1.500, 0.036), (0.118, 0.128, 1.415, 0.036), (0.166, 0.104, 1.315, 0.034), (0.166, 0.100, 1.210, 0.030), (0.150, 0.100, 1.125, 0.024)], 9)
         way = np.gradient(line[:, :3], axis=0)
         n = len(line)
-        out, looks = [], HAIR
+        out, looks = [], self.HAIR
         for k in range(3):
             pts, shine = [], []
             for i in range(n):
@@ -536,14 +537,14 @@ class Keeper:
                 r = line[i, 3]
                 pts.append((*(line[i, :3] + b * math.sin(q) * r * 0.80 + o * math.sin(2 * q) * r * 0.42), r * 0.66))
                 shine.append((*(vec(*pts[-1][:3]) + o * r * 0.56 + b * math.cos(q) * r * 0.1), r * 0.24))
-            out.append(strand("tress_a", pts, [HAIR[1], HAIR[2] if k == 1 else HAIR[1], HAIR[1]], 6, 1.0, None, (0.94, 1.0, 0.84)[k]))
+            out.append(strand("tress_a", pts, [self.HAIR[1], self.HAIR[2] if k == 1 else self.HAIR[1], self.HAIR[1]], 6, 1.0, None, (0.94, 1.0, 0.84)[k]))
             if k == 0:
-                out.append(strand("tress_a", shine[4:], STRAND[:2] * 2, 4, 1.0, None, 0.92, True))
+                out.append(strand("tress_a", shine[4:], self.STRAND[:2] * 2, 4, 1.0, None, 0.92, True))
         end = line[-1, :3]
         out.append(hoop("tress_a", end + UP * 0.004, UP, 0.019, 0.007, 8, 4, GOLD, False, 1.6))
         for i, (x, y, long) in enumerate(((0.010, 0.0, 0.130), (-0.004, 0.018, 0.112), (-0.004, -0.018, 0.118), (0.016, 0.012, 0.100))):
             o = vec(x, y, 0)
-            out.append(strand("tress_a", [(*(end + o * 0.3), 0.012), (*(end + o * 1.5 - UP * long * 0.35), 0.019), (*(end + o * 1.8 - UP * long * 0.70), 0.013), (*(end + o * 0.8 - UP * long), 0.001)], STRAND if i == 3 else HAIR[1:], 5, 0.7, None, 0.9, i == 3))
+            out.append(strand("tress_a", [(*(end + o * 0.3), 0.012), (*(end + o * 1.5 - UP * long * 0.35), 0.019), (*(end + o * 1.8 - UP * long * 0.70), 0.013), (*(end + o * 0.8 - UP * long), 0.001)], self.STRAND if i == 3 else self.HAIR[1:], 5, 0.7, None, 0.9, i == 3))
         return out
 
     def face(self, skin):
