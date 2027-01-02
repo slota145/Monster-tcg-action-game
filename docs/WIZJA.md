@@ -31,6 +31,45 @@ Cudze gry i seriale są tylko ogólną inspiracją; niczego z nich nie kopiujemy
 - Kolejność: grafiki kart, ładne modele obecnych bohaterów, potem nowi bohaterowie.
 - Zestaw bohatera: broń, 3 umiejętności i 1 supermoc. **Bez pojazdów**: dublowałyby umiejętności.
 
+## Nowy świat
+
+Plan zaakceptowany przez autora (2027-01-02). Nowi bohaterowie na razie czekają. Prompty: `docs/SWIAT_PROMPTY.md`.
+
+Ustalone:
+
+- **Sześć osobnych królestw**, po jednym na żywioł, zamiast jednego wielkiego świata: duży świat byłby pusty i za ciężki na telefon.
+  Każde jest otwarte, kilka razy większe od Doliny Szeptów, ma własny wygląd, sekrety, mieszkańców i jedną własną zasadę.
+- W królestwie łatwiej spotkać bohaterów jego żywiołu. Dwukolorowi pojawiają się w obu swoich królestwach, najczęściej na pograniczu.
+- Kolos łączy krainy: gracz wybiera kierunek na mapie, a kolos tam idzie.
+- **Nowy, większy i ładniejszy kolos**, a na jego grzbiecie większy hub, po którym się chodzi. Zostają szybkie przyciski do kart i areny.
+- **Nowa postać gracza do wyboru: kobieta albo mężczyzna.** Ta sama latarnia i te same stroje od Igiełki.
+- Złapani bohaterowie mieszkają na kolosie.
+- Każde odkryte królestwo dokłada kolosowi dzielnicę w swoim stylu.
+- Każde królestwo ma władcę: wielkiego bossa z własnymi zasadami i kartą, której nie da się kupić.
+- Fabuła: dokąd idzie kolos i czyje echa zbiera gracz.
+
+Kolejność:
+
+1. Postać gracza.
+2. Kolos i hub do chodzenia.
+3. Jedno królestwo na próbę, dopracowane do końca. Autor sprawdza na telefonie rozmiar i płynność.
+4. Pozostałe pięć, po jednym.
+5. Władcy i fabuła, a potem 2v2 i 3v3.
+
+Propozycja (do sprawdzenia; nazwy trzeba jeszcze sprawdzić, czy nie są zajęte):
+
+| Żywioł | Królestwo | Mieszkańcy | Zasada |
+|---|---|---|---|
+| Ogień | Cyndra | Embari | Lawa oddycha: co jakiś czas stygnie i otwiera przejścia, a potem znów płynie. |
+| Woda | Nereth | Nerai | Przypływ i odpływ: woda na zmianę odsłania i zalewa ścieżki. |
+| Ziemia | Gorrmar | Gorrun | Budzące się głazy: światło latarni budzi kamienne olbrzymy, a one przesuwają się i robią przejście. |
+| Powietrze | Avelia | Averi | Prądy powietrza niosą Cię z wyspy na wyspę. |
+| Światło | Solmira | Lumeni | Zwierciadła: promień latarni odbija się od luster i otwiera bramy. |
+| Ciemność | Noxmere | Umbrin | Widać tylko to, co oświetlisz: część ścieżek i mostów istnieje jedynie w świetle latarni. |
+
+- Pierwsze królestwo to Cyndra. Dolina Szeptów zostaje jako neutralna kraina na początek gry.
+- Kupcy dostają nowe modele i rasy: Fela to Gorrun, Mistrz Igiełka to Lumeni, a Ciotka Plotka to Averi.
+
 ## Pętla gry
 
 Targ -> wyprawa do krainy -> skan -> nowa lub mocniejsza karta -> pojedynek
@@ -105,4 +144,4 @@ około 20 umiejętności, 2 supermoce, 3 bronie i 4 rywali.
    Mecz daje umiejętności, supermoce i bronie. Bohaterów zdobywa się tylko skanowaniem.
 5. Kraina i skanowanie (**gotowe do sprawdzenia**: Dolina Szeptów, 6 istot, 2 echa umiejętności na wyprawę).
 6. Targ, kupcy i rywale (**gotowe do sprawdzenia**). Do pierwszej wersji brakuje jeszcze 2 bohaterów i obrazków kart.
-7. 2v2, potem 3v3. Następnie kolejne krainy i fabuła.
+7. Nowy świat: postać gracza, kolos i hub, królestwa (kolejność w „Nowy świat”), a potem 2v2 i 3v3.

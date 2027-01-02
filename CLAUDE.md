@@ -9,7 +9,7 @@
 
 ## Projekt
 
-- „Echa Kolosa” (tytuł roboczy): Godot 4.7.2, GDScript, telefon i PC, tylko singleplayer. Wizja: `docs/WIZJA.md`.
+- „Echa Kolosa” (tytuł roboczy): Godot 4.7.2, GDScript, telefon i PC, tylko singleplayer. Wizja: `docs/WIZJA.md` (plan nowego świata: „Nowy świat”).
   Plan bohaterów (pasywki, kombinacje żywiołów, rzadkości): `docs/BOHATEROWIE.md`.
 - To oryginalna gra. Nie kopiujemy nazw, postaci, wyglądu kart ani muzyki z cudzych gier i seriali.
 - Ton: power fantasy, nie gra dla dzieci. Nowi bohaterowie nie są słodcy ani infantylni (wyjątki rzadko), ale nie muszą być groźni ani źli:
