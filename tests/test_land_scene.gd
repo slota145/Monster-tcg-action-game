@@ -15,7 +15,9 @@ func run() -> void:
 	root.size = Vector2i(1280, 720)
 	change_scene_to_file("res://scenes/market.tscn")
 	await wait_frames(4)
-	_press("Wyrusz z latarnią")
+	current_scene.get("view").set("_flight", 0.0)  # the first look at the town
+	await wait_frames(2)
+	_press("Wyprawa")
 	await wait_frames(4)
 	var land := current_scene
 	check(land.name == "Land", "the market leads to the land")

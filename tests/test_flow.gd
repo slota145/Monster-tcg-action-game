@@ -23,6 +23,9 @@ func run() -> void:
 	check(current_scene.name == "Market" and session.get("game")["player"] == "Mewa", "new game leads to the market")
 	check(SaveFiles.list().size() == 1, "saved at once")
 	(session.get("game") as Dictionary)["seconds"] = 3700.0
+	current_scene.get("view").set("_flight", 0.0)  # the first look at the town
+	await wait_frames(2)
+	await _press("II")
 	await _press("Zapisz")
 	check(float(SaveFiles.newest()["seconds"]) >= 3700.0, "Save button saves")
 	await _press("Do menu")
@@ -38,8 +41,9 @@ func run() -> void:
 	await _press("Kontynuuj")
 	check(current_scene.name == "Market" and float(session.get("game")["seconds"]) >= 3700.0, "Continue loads the game")
 	current_scene.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-	await wait_frames(5)
-	check(current_scene.name == "MainMenu", "the back key of the phone leaves to the menu")
+	await wait_frames(3)
+	await _press("Do menu")
+	check(current_scene.name == "MainMenu", "the back key of the phone leads to the menu")
 	await _press("Wczytaj grę")
 	await _press("Usuń")
 	check(SaveFiles.list().size() == 1, "one tap does not delete")

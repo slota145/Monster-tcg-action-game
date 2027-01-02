@@ -8,13 +8,15 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	SaveFiles.folder = "user://shots/%s%s" % [args[2], args[1]]
 	Settings.file = "user://shots/none.cfg"
+	if OS.has_environment("QUALITY"):  # 0 = low, 1 = medium, 2 = high
+		Settings.quality = int(OS.get_environment("QUALITY")) as Settings.Quality
 	Lang.use(OS.get_environment("GAME_LANG"))  # Polish when not given
 	for game: Dictionary in SaveFiles.list():
 		SaveFiles.delete(str(game["id"]))
 	if args[2] not in ["menu_first", "new_game"]:
 		for player: String in ["Zdzisia", "Kapitan Mewa"]:
 			Session.start_new(player)
-		if args[2] not in ["market", "arena", "cards", "versus", "reward", "levels", "stall", "tailor", "errands", "rivals"] and not args[2].begins_with("land"):
+		if args[2] not in ["market", "arena", "cards", "versus", "reward", "levels", "stall", "tailor", "errands", "rivals"] and not args[2].begins_with("land") and not args[2].begins_with("hub"):
 			Session.game = {}
 	var fight := args[2].begins_with("fight")
 	if args[2] in ["versus", "reward"]:
@@ -37,6 +39,8 @@ func _ready() -> void:
 		Collection.set_hero(Session.game, 1, &"kettlo")
 		Collection.set_hero(Session.game, 2, &"velmo")
 	var places := {"market": Session.MARKET, "stall": Session.MARKET, "tailor": Session.MARKET, "errands": Session.MARKET, "rivals": Session.MARKET, "arena": Session.MARKET, "cards": Session.CARDS, "versus": Session.VERSUS, "reward": Session.VERSUS, "levels": Session.CARDS}
+	if args[2].begins_with("hub"):
+		places[args[2]] = Session.MARKET
 	get_tree().change_scene_to_file(Session.BATTLE if fight else Session.LAND if args[2].begins_with("land") else places.get(args[2], Session.MENU))
 	for i: int in 3:
 		await get_tree().process_frame
@@ -55,6 +59,8 @@ func _ready() -> void:
 		return
 	if args[2].begins_with("land") and args[2] != "land_welcome":
 		await _land(menu, args[2])
+	if menu.get("sim") is HubSim:
+		await _hub(menu, args[2])
 	match args[2]:
 		"model": await _model(menu)
 		"card_near": _card_sizes(menu)
@@ -97,6 +103,32 @@ func _ready() -> void:
 	get_viewport().get_texture().get_image().save_png(args[0].path_join(args[2] + args[1] + ".png"))
 	print("saved ", args[2])
 	get_tree().quit()
+
+
+## hub: the whole town from afar; hub_<place> (see HubSim.PLACES), hub_<x>,<y>: the keeper stands there. TOUCH=1: with the joystick.
+func _hub(market: Node, shot: String) -> void:
+	var view: HubView = market.get("view")
+	var sim: HubSim = market.get("sim")
+	if shot == "hub":
+		view.set("_flight", HubView.FLIGHT)
+		market.set_process(false)
+		view.show_state(0.0, 1.0)
+		return
+	view.set("_flight", 0.0)
+	var place := shot.trim_prefix("hub_")
+	if "," in place:
+		sim.at = sim.settle(Vector2(float(place.get_slice(",", 0)), float(place.get_slice(",", 1))))
+	elif HubSim.PLACES.has(StringName(place)):
+		sim.at = sim.settle(HubSim.PLACES[StringName(place)] + Vector2(0.5, 3.4))
+	else:
+		sim.at = Vector2(0.0, 3.6)
+	(market.get("hud") as Control).visible = false  # drawing it without frames only fills the memory
+	RenderingServer.render_loop_enabled = false  # needs --fixed-fps
+	for i: int in 200:
+		await get_tree().process_frame
+	RenderingServer.render_loop_enabled = true
+	(market.get("hud") as HubHud).touch = OS.has_environment("TOUCH")
+	(market.get("hud") as Control).visible = true
 
 
 ## fight_1 (touch buttons), fight_2 (a storm), fight_picture, fight_sun, fight_boom, fight_spikes: plays by AI until the moment.
@@ -653,14 +685,14 @@ func _model(menu: Node) -> void:
 		camera.position.y *= 1.1
 	var sim := BattleSim.new()
 	var id := StringName(OS.get_environment("HERO")) if OS.has_environment("HERO") else &"iskrak"
-	var f := sim.add(Heroes.get_hero(id if id not in Trade.KEEPERS else &"iskrak"), 0, Vector2.ZERO)
+	var f := sim.add(Heroes.get_hero(id if id not in Trade.KEEPERS and id not in Folk.SCULPTED else &"iskrak"), 0, Vector2.ZERO)
 	for i: int in 10:
 		var low := i >= 5
 		if face and low:
 			break
 		if OS.has_environment("NEAR") and i not in [0, 1, 3]:
 			continue
-		var body := HeroBody.keeper(Trade.look(StringName(OS.get_environment("COAT"))).color if OS.has_environment("COAT") else Trade.looks(true)[0].color, Trade.look(StringName(OS.get_environment("FLAME"))).color if OS.has_environment("FLAME") else Trade.looks(false)[0].color, id) if id in Trade.KEEPERS else HeroBody.new(Heroes.get_hero(id), Color.WHITE, Color.WHITE, StringName(OS.get_environment("LOOK")))
+		var body := HeroBody.keeper(Trade.look(StringName(OS.get_environment("COAT"))).color if OS.has_environment("COAT") else Trade.looks(true)[0].color, Trade.look(StringName(OS.get_environment("FLAME"))).color if OS.has_environment("FLAME") else Trade.looks(false)[0].color, id) if id in Trade.KEEPERS else HeroBody.folk(id) if id in Folk.SCULPTED else HeroBody.new(Heroes.get_hero(id), Color.WHITE, Color.WHITE, StringName(OS.get_environment("LOOK")))
 		world.add_child(body)
 		var angle: float = ([0.9, 0.0, 1.57, 3.14, -2.2] as Array[float])[i % 5]
 		f.facing = Vector2.from_angle(angle)

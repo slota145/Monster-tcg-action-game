@@ -13,7 +13,9 @@ func run() -> void:
 	root.size = Vector2i(1280, 720)
 	change_scene_to_file("res://scenes/market.tscn")
 	await wait_frames(4)
-	_press("Wejdź na arenę")
+	current_scene.get("view").set("_flight", 0.0)  # the first look at the town
+	await wait_frames(2)
+	_press("Arena")
 	await wait_frames(2)
 	_press("Jedna walka na próbę")
 	await wait_frames(4)

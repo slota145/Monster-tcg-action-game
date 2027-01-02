@@ -17,7 +17,36 @@ func run() -> void:
 		root.size = size
 		change_scene_to_file("res://scenes/market.tscn")
 		await wait_frames(5)
-		_places(size)
+		check(size.x != 1280 or not current_scene.get("view").landed(), "the town is shown from above first")
+		for at: Vector2 in [Vector2(0.0, -4.0), Vector2(-8.0, -5.5), Vector2(8.0, 2.0), Vector2(12.5, 13.0), Vector2(-10.0, 1.0)]:
+			await _go(at)
+			_places(size, at)
+
+	await _go(Vector2(0.0, -4.0))
+	var start: Vector2 = current_scene.get("sim").at
+	Input.action_press("ui_accept")  # not a way to walk
+	current_scene.get("hud").move = Vector2.DOWN
+	await create_timer(0.3).timeout
+	current_scene.call("_process", 0.1)
+	current_scene.get("hud").move = Vector2.ZERO
+	Input.action_release("ui_accept")
+	check(current_scene.get("sim").at.y > start.y + 0.3, "the joystick walks")
+	var friend: Object = current_scene.get("sim").walkers[0]
+	friend.at = current_scene.get("sim").at + Vector2(1.0, 0.0)
+	current_scene.call("_process", 0.02)
+	current_scene.call("act")
+	check(current_scene.get("hud")._words_ != "", "heroes have something to say")
+	await _go(HubSim.TERRACES[0])
+	_press("Obejrzyj taras")
+	await wait_frames(2)
+	current_scene.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await wait_frames(2)
+	await _go(Vector2(-8.6, -5.6))
+	_press("Zagadaj: Fela")
+	await wait_frames(2)
+	check(_card(&"gejzer") != null, "close to Fela one can talk to her")
+	current_scene.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await wait_frames(2)
 
 	_plate("fela").pressed.emit()
 	await wait_frames(2)
@@ -88,20 +117,35 @@ func run() -> void:
 	remove_tree(DIR)
 
 
-## Signs stay on the screen, do not cover each other nor the buttons.
-func _places(size: Vector2i) -> void:
+## Puts the keeper somewhere, with the camera over them.
+func _go(at: Vector2) -> void:
+	var sim: HubSim = current_scene.get("sim")
+	sim.at = sim.settle(at)
+	sim.before = sim.at
+	var view: Node3D = current_scene.get("view")
+	view.set("_flight", 0.0)
+	view.set("_look_at", Vector3(sim.at.x, 0.0, sim.at.y))
+	for i: int in 30:
+		current_scene.call("_process", 0.05)
+	await wait_frames(1)
+
+
+## Signs that are seen stay on the screen, do not cover each other nor the buttons; somebody is always in sight.
+func _places(size: Vector2i, at: Vector2) -> void:
 	var fine := true
 	var seen: Array[Rect2] = []
-	for id: String in ["fela", "igielka", "plotka", "rywale"]:
+	for id: String in ["fela", "igielka", "plotka", "rywale", "arena", "dock", "tree"]:
+		if not _plate(id).is_visible_in_tree():
+			continue
 		var box := _plate(id).get_global_rect()
 		fine = fine and Rect2(Vector2.ZERO, current_scene.size).encloses(box)
 		for other: Rect2 in seen:
 			fine = fine and not other.intersects(box)
 		seen.append(box)
-	for text: String in ["Wyrusz z latarnią", "Wejdź na arenę", "Zapisz", "Do menu"]:
+	for text: String in ["Arena", "Wyprawa", "II"]:
 		for box: Rect2 in seen:
 			fine = fine and not box.intersects(_button(text).get_global_rect())
-	check(fine, "all signs can be read and tapped at %dx%d" % [size.x, size.y])
+	check(fine and not seen.is_empty(), "signs can be read and tapped at %dx%d, at %s" % [size.x, size.y, at])
 
 
 func _round(hero: int) -> void:
@@ -128,7 +172,7 @@ func _pass(battle: Node, seconds: float) -> void:
 
 
 func _plate(id: String) -> Button:
-	return current_scene.find_child(id, true, false) as Button
+	return current_scene.get("_signs").get_node(id) as Button
 
 
 func _card(id: StringName) -> Button:

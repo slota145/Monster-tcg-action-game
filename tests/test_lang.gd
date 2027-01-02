@@ -2,7 +2,7 @@ extends "res://tests/test_base.gd"
 ## Every Polish text of the game must have a translation in each lang/<code>.po, with the same %d and %s.
 ## A missing text is printed as it should be written in the file.
 
-const PLACES: Array[String] = ["core", "ui", "cards", "battle", "battle/fx", "land", "market", "world"]
+const PLACES: Array[String] = ["hub", "core", "ui", "cards", "battle", "battle/fx", "land", "market", "world"]
 ## Shown in Polish to everybody, or not a text at all.
 const LEFT: Array[String] = ["Polski", "English", "Język / Language", "Test", "Skill has no "]
 
@@ -135,8 +135,11 @@ func _texts() -> Dictionary[String, String]:
 					elif file in data and _named(line, found.get_start(), text):
 						out[text] = file
 	for person: Array in (load("res://src/ui/market.gd") as GDScript).get_script_constant_map()["PEOPLE"]:
-		out[person[2]] = "market.gd"
 		out[person[3]] = "market.gd"
+		out[person[4]] = "market.gd"
+	for id: StringName in Talk.LINES:
+		for line: String in Talk.LINES[id]:
+			out[line] = "talk.gd"
 	for key: String in (load("res://src/battle/battle_hud.gd") as GDScript).get_script_constant_map()["KEYS"]:
 		if key.length() > 1:
 			out[key] = "battle_hud.gd"

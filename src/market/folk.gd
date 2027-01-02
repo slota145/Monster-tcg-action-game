@@ -1,13 +1,12 @@
 class_name Folk
 extends Node3D
-## People of the market, built from simple solids like the heroes. Forward is +X. They breathe, look around and
-## sometimes wave.
+## People of the market. The merchants have models like the heroes (tools/blender/merchants.py), the rivals are still built
+## from simple solids. Forward is +X. They breathe, look around and sometimes wave.
+
+const SCULPTED: Array[StringName] = [&"fela", &"igielka", &"plotka"]
 
 ## coat, trim, skin, size, hat, hold, beard, hair
 const LOOKS: Dictionary[StringName, Dictionary] = {
-	&"fela": {"coat": "#2f8f8a", "trim": "#ffd27a", "skin": "#d9a07a", "hat": "bun", "hair": "#4a2436", "hold": "cards", "wide": 1.15},
-	&"igielka": {"coat": "#8a4fb0", "trim": "#f0e0c8", "skin": "#f0c8a8", "hat": "cap", "hair": "#c8c4d8", "hold": "needle", "wide": 0.8, "tall": 1.12},
-	&"plotka": {"coat": "#c0683a", "trim": "#5a2f4a", "skin": "#e8b898", "hat": "scarf", "hair": "#d85a4a", "hold": "paper", "wide": 1.2, "tall": 0.88},
 	&"szprot": {"coat": "#28406e", "trim": "#f0e8d0", "skin": "#e0a888", "hat": "captain", "hair": "#e8e8f0", "beard": true, "hold": "", "wide": 1.1},
 	&"cesia": {"coat": "#e8c04a", "trim": "#fff4d0", "skin": "#f4d0b0", "hat": "braids", "hair": "#f0a040", "hold": "lamp", "wide": 0.85, "tall": 0.85},
 	&"mruk": {"coat": "#5c6068", "trim": "#7a5a3c", "skin": "#b88a70", "hat": "fur", "hair": "#a8a4a0", "beard": true, "hold": "", "wide": 1.4, "tall": 1.15},
@@ -17,6 +16,8 @@ const LOOKS: Dictionary[StringName, Dictionary] = {
 	&"oktawia": {"coat": "#e8e4f4", "trim": "#e0a930", "skin": "#8a5a44", "hat": "crown", "hair": "#241c30", "hold": "staff", "wide": 1.0, "tall": 1.2},
 }
 
+var _model: HeroBody
+var _pose := BattleSim.Fighter.new()
 var _body := Node3D.new()
 var _head := Node3D.new()
 var _arm := Node3D.new()
@@ -26,6 +27,11 @@ var _wave := 0.0
 
 
 func _init(who: StringName, second := false) -> void:
+	if who in SCULPTED:
+		_model = HeroBody.folk(who)
+		_pose.health = 1.0
+		add_child(_model)
+		return
 	var look := LOOKS[who]
 	var wide: float = look["wide"]
 	var coat := _paint(look["coat"] if not second else "#d0705a")
@@ -70,6 +76,9 @@ func _init(who: StringName, second := false) -> void:
 
 
 func _process(delta: float) -> void:
+	if _model:
+		_model.animate(delta, _pose, Vector2.ZERO)
+		return
 	_time += delta
 	_body.scale = Vector3(1, 1.0 + sin(_time * 1.9) * 0.012, 1)
 	_body.rotation.z = sin(_time * 0.8) * 0.02
@@ -81,6 +90,9 @@ func _process(delta: float) -> void:
 
 
 func wave() -> void:
+	if _model:
+		_model.strike(0.9, 0.0)
+		return
 	_wave = 1.4
 	if _twin:
 		_twin.wave()
@@ -88,18 +100,12 @@ func wave() -> void:
 
 func _hat(kind: String, hair: Material, trim: Material, coat: Material) -> void:
 	var up := Vector3(-0.03, 0.17, 0)
-	if kind != "fire" and kind != "scarf":
+	if kind != "fire":
 		_solid(_head, HeroBody._ball(0.28, 8), Vector3(-0.05, 0.05, 0), hair)
 	match kind:
-		"bun":
-			_solid(_head, HeroBody._ball(0.16, 7), up + Vector3(-0.1, 0.2, 0), hair)
-			_solid(_head, HeroBody._cone(0.02, 0.02, 0.5, 4), up + Vector3(-0.1, 0.2, 0), trim, Vector3(1.2, 0, 0))
 		"cap":
 			_solid(_head, HeroBody._cone(0.29, 0.24, 0.14, 8), up + Vector3(0, 0.06, 0), trim)
 			_solid(_head, HeroBody._box(0.22, 0.03, 0.34), up + Vector3(0.28, 0.0, 0), trim)
-		"scarf":
-			_solid(_head, HeroBody._ball(0.31, 8), Vector3(-0.07, 0.05, 0), hair)
-			_solid(_head, HeroBody._cone(0.02, 0.16, 0.26, 5), Vector3(-0.3, -0.12, 0), hair, Vector3(0, 0, -0.5))
 		"captain":
 			_solid(_head, HeroBody._cone(0.27, 0.36, 0.18, 9), up + Vector3(0, 0.09, 0), trim)
 			_solid(_head, HeroBody._cone(0.29, 0.29, 0.07, 9), up, coat)
@@ -129,13 +135,6 @@ func _hat(kind: String, hair: Material, trim: Material, coat: Material) -> void:
 func _thing(arm: Node3D, kind: String, trim: Material, dark: Material) -> void:
 	var hand := Vector3(0.3, -0.4, 0.05)
 	match kind:
-		"cards":
-			for i: int in 3:
-				_solid(arm, HeroBody._box(0.02, 0.3, 0.2), hand + Vector3(0.05, 0.17, (i - 1) * 0.1), _paint(["#ff9a40", "#5ab0ff", "#c080ff"][i], 0.5), Vector3((i - 1) * 0.35, 0, 0))
-		"needle":
-			_solid(arm, HeroBody._cone(0.03, 0.005, 1.0, 5), hand + Vector3(0, 0.3, 0), _paint("#e8ecff", 0.4))
-		"paper":
-			_solid(arm, HeroBody._box(0.02, 0.36, 0.28), hand + Vector3(0.05, 0.12, 0), _paint("#f4e8c8", 0.2), Vector3(0, 0, -0.3))
 		"lamp":
 			_solid(arm, HeroBody._cone(0.1, 0.13, 0.22, 6), hand + Vector3(0.02, -0.16, 0), _paint("#ffc65a", 2.6))
 			_solid(arm, HeroBody._cone(0.15, 0.02, 0.1, 6), hand + Vector3(0.02, -0.01, 0), dark)

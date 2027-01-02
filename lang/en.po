@@ -194,12 +194,6 @@ msgid "Jedna walka na próbę"
 msgstr "One practice fight"
 
 # Market
-msgid "Witaj, %s!"
-msgstr "Welcome, %s!"
-
-msgid "wędrowcze"
-msgstr "traveler"
-
 msgid "Wejdź na arenę"
 msgstr "Enter the arena"
 
@@ -217,9 +211,6 @@ msgstr "Saved!"
 
 msgid "Zapis się nie udał"
 msgstr "Saving failed"
-
-msgid "Moje karty  (%d / %d)"
-msgstr "My cards  (%d / %d)"
 
 msgid "Iskierki: %d"
 msgstr "Sparks: %d"
@@ -2129,3 +2120,183 @@ msgstr "Keeper (she)"
 
 msgid "Latarnik"
 msgstr "Keeper (he)"
+
+msgid "wyprawa z latarnią"
+msgstr "an expedition"
+
+msgid "Pomost"
+msgstr "The dock"
+
+msgid "Stare drzewo"
+msgstr "The old tree"
+
+msgid "Twoje karty"
+msgstr "Your cards"
+
+msgid "Wyprawa"
+msgstr "Expedition"
+
+msgid "trening"
+msgstr "practice"
+
+msgid "Karty  %d / %d"
+msgstr "Cards  %d / %d"
+
+msgid "Przejrzyj karty"
+msgstr "Look through cards"
+
+msgid "Wyzwij rywali"
+msgstr "Challenge rivals"
+
+msgid "Obejrzyj taras"
+msgstr "Look at the terrace"
+
+msgid "Zagadaj: %s"
+msgstr "Talk to: %s"
+
+msgid "Pusty taras: %s"
+msgstr "An empty terrace: %s"
+
+msgid "Kolos czeka, aż odkryjesz krainę tego żywiołu. Wtedy jej mieszkańcy zbudują tu swoją dzielnicę."
+msgstr "The colossus waits for you to discover the land of this element. Then its people will build their district here."
+
+msgid "Ten ogień na placu? Moja robota. No dobra, trochę pomagałem. No dobra, patrzyłem."
+msgstr "That fire in the square? My work. Fine, I helped a little. Fine, I watched."
+
+msgid "Kto ostatni przy ognisku, ten nosi drewno!"
+msgstr "Last one to the campfire carries the wood!"
+
+msgid "Kolos ma dobry krok. Równy. Kamień pozna kamień."
+msgstr "The colossus has a good stride. Steady. Stone knows stone."
+
+msgid "Nie stój w przeciągu. Ja mogę, mnie nie zwieje."
+msgstr "Don't stand in the draught. I can, it won't blow me away."
+
+msgid "Czujesz? Wiatr ze wschodu. Jutro coś upolujemy."
+msgstr "Smell that? Wind from the east. Tomorrow we hunt."
+
+msgid "Na grzbiecie olbrzyma wieje prawie jak w domu. Prawie."
+msgstr "It's almost as windy on a giant's back as it is at home. Almost."
+
+msgid "Woda w tej studni? Jest jej za mało. Studni też."
+msgstr "The water in this well? There is too little of it. Too few wells, too."
+
+msgid "Perłę trzyma się blisko, a przyjaciół jeszcze bliżej."
+msgstr "Keep a pearl close, and friends closer still."
+
+msgid "Policzyłam latarnie na porożu. Za każdym razem wychodzi inna liczba."
+msgstr "I counted the lanterns on the antlers. I get a different number every time."
+
+msgid "Z tak wysoka widać jutro. Jest trochę za mgłą."
+msgstr "From this high up you can see tomorrow. It's a little misty."
+
+msgid "Lubię siedzieć przy ogniu. On też kiedyś był lasem."
+msgstr "I like to sit by the fire. It was a forest once, too."
+
+msgid "Spłonąłem dwa razy. Do trzech razy sztuka, jak mówią."
+msgstr "I have burned down twice. Third time's the charm, as they say."
+
+msgid "Nie, nie widziałem Twojego zegarka. Ale jest dwadzieścia po."
+msgstr "No, I haven't seen your watch. But it's twenty past."
+
+msgid "Sekret za sekret? Ty zaczynasz."
+msgstr "A secret for a secret? You start."
+
+msgid "Paczka dla Ciebie! A nie, to dla sąsiada. Znowu."
+msgstr "A parcel for you! Oh no, it's for your neighbour. Again."
+
+msgid "Kolos idzie tak wolno, że zdążyłem obiec go trzy razy."
+msgstr "The colossus walks so slowly that I've run around it three times."
+
+msgid "Herbaty? Tylko nie podnoś pokrywki. Naprawdę."
+msgstr "Tea? Just don't lift the lid. Really."
+
+msgid "Ktoś postawił mnie wczoraj na palniku. Przeprosił. Długo przepraszał."
+msgstr "Someone put me on the stove yesterday. They apologised. They apologised for a long time."
+
+msgid "Zasadziłem coś za domem. Jak zacznie gryźć, daj znać."
+msgstr "I planted something behind the house. If it starts to bite, let me know."
+
+msgid "Ta trawa rośnie na grzbiecie olbrzyma i nie narzeka. Ucz się od trawy."
+msgstr "This grass grows on a giant's back and doesn't complain. Learn from the grass."
+
+msgid "Pogoda dopisuje. Mój cień jest innego zdania."
+msgstr "Lovely weather. My shadow disagrees."
+
+msgid "Ukłoń się mojemu cieniowi, bo potem marudzi cały wieczór."
+msgstr "Bow to my shadow, or it will sulk all evening."
+
+msgid "Dziś zupa lawowa. Próbujesz na własną odpowiedzialność!"
+msgstr "Lava soup today. Taste it at your own risk!"
+
+msgid "Kto nie zje, ten zmywa. Chochlę też."
+msgstr "Whoever doesn't eat does the dishes. The ladle too."
+
+msgid "Cisza przed bitwą trwa krótko. Cisza po niej dłużej."
+msgstr "The silence before a battle is short. The one after it is longer."
+
+msgid "Przy ognisku stoję z grzeczności."
+msgstr "I stand by the campfire out of politeness."
+
+msgid "Patrz, jak się mieni! Nie, nie ten. TEN!"
+msgstr "Look how it sparkles! No, not that one. THAT one!"
+
+msgid "Jeden kryształ oddałam Feli. Nadal mi się śni."
+msgstr "I gave one crystal to Fela. I still dream about it."
+
+msgid "Ha! Stajesz ze mną na arenie, czy dalej tylko spacerujesz?"
+msgstr "Ha! Will you face me in the arena, or just keep strolling?"
+
+msgid "Publiczność była wczoraj cudowna. Cała ósemka!"
+msgstr "The audience was wonderful yesterday. All eight of them!"
+
+msgid "Tu nie ma piasssku. Ale kamienie są ciepłe, więc zossstaję."
+msgstr "No sssand here. But the stones are warm, so I'm ssstaying."
+
+msgid "Ssspokojnie. Gdybym chciał ugryźć, nie mówiłbym dzień dobry."
+msgstr "Eassssy. If I wanted to bite, I wouldn't say good morning."
+
+msgid "Zatańczysz? Kości nie powiedziały jeszcze ostatniego słowa."
+msgstr "Care to dance? The bones haven't had their last word yet."
+
+msgid "Zgubiłam gdzieś mały palec. Jeśli znajdziesz, nie graj nim w kości."
+msgstr "I lost a little finger somewhere. If you find it, don't play dice with it."
+
+msgid "Akustyka na tym placu jest skandaliczna. Zaśpiewam mimo to."
+msgstr "The acoustics of this square are scandalous. I shall sing anyway."
+
+msgid "Cisza, proszę. Ćwiczę pauzę."
+msgstr "Silence, please. I am practising a pause."
+
+msgid "To niebo prosi się o odrobinę zieleni. Zajmę się tym."
+msgstr "This sky is begging for a touch of green. I'll see to it."
+
+msgid "Nie ruszaj się. Masz dziś wspaniałe światło na policzku."
+msgstr "Don't move. The light on your cheek is magnificent today."
+
+msgid "Śniło Ci się coś dzisiaj? Nie musisz mówić. Byłem tam."
+msgstr "Did you dream of anything tonight? You don't have to say. I was there."
+
+msgid "Zgaś tę latarnię. Żartuję. Chyba."
+msgstr "Put out that lantern. I'm joking. I think."
+
+msgid "Rozmawiasz ze mną czy z moim odbiciem? Ono jest lepiej ubrane."
+msgstr "Are you talking to me or to my reflection? It is better dressed."
+
+msgid "Brawa na wejście wystarczą. Kwiaty proszę do garderoby."
+msgstr "Applause on my entrance will do. Flowers to the dressing room, please."
+
+msgid "Kolacja o północy. Przyjdź w czerwieni i bez latarni."
+msgstr "Dinner at midnight. Come in red, and without a lantern."
+
+msgid "Nietoperze Cię polubiły. To się nie zdarza dwa razy."
+msgstr "The bats like you. That doesn't happen twice."
+
+msgid "Brumbo chce popływać w fontannie. Nie ma fontanny? To robimy fontannę!"
+msgstr "Brumbo wants to swim in the fountain. No fountain? Then we're making one!"
+
+msgid "Kolos to najwolniejsza fala, na jakiej stałam. Ale jaka wysoka!"
+msgstr "The colossus is the slowest wave I've ever stood on. But so tall!"
+
+msgid "Przerwa"
+msgstr "Paused"

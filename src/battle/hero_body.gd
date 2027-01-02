@@ -192,6 +192,14 @@ static func keeper(coat: Color, flame: Color, who: StringName) -> HeroBody:
 	return HeroBody.new(hero, coat, flame)
 
 
+## Somebody from the market with a model of their own.
+static func folk(who: StringName) -> HeroBody:
+	var hero := Heroes.Hero.new()
+	hero.id = who
+	hero.speed = 6.0
+	return HeroBody.new(hero)
+
+
 ## Where the lantern of the keeper hangs now.
 func lantern() -> Vector3:
 	return _parts["lantern"].global_position + Vector3.DOWN * 0.35

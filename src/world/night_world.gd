@@ -1,15 +1,11 @@
 class_name NightWorld
 extends Node3D
-## The world behind the menu and the market: the colossus walks at night through low-poly hills in the mist.
+## The world behind the menu: the colossus walks at night through low-poly hills in the mist.
 ## The hills repeat every LENGTH meters, so they can pass by for ever.
-
-enum View { MENU, MARKET }
 
 const LENGTH := 240.0
 const STEP := 6.0
 const MOON := Vector3(0.12, 0.27, -1.0)
-
-@export var view := View.MENU
 
 var colossus: Colossus
 var _camera := Camera3D.new()
@@ -46,11 +42,6 @@ func _ready() -> void:
 	_apply_quality()
 
 
-## Where a point of the world is on the screen.
-func on_screen(at: Vector3) -> Vector2:
-	return _camera.unproject_position(at)
-
-
 func _process(delta: float) -> void:
 	_time += delta
 	var x := fposmod(_time * Colossus.SPEED, LENGTH)
@@ -63,16 +54,11 @@ func _frame() -> void:
 	var size := get_viewport().get_visible_rect().size
 	var wide := size.x / maxf(size.y, 1.0)
 	var sway := Vector3(sin(_time * 0.17) * 0.5, sin(_time * 0.23) * 0.25, 0.0)
-	if view == View.MENU:
-		# the colossus keeps to the right of the buttons; narrow screens need more distance
-		var away := 52.0 * maxf(1.0, 1.78 / wide)
-		_camera.fov = 38.0
-		_camera.position = Vector3(2.0, 11.0, away) + sway
-		_camera.look_at(Vector3(-3.6, 13.4, 0.0) + sway * 0.5)
-	else:
-		_camera.fov = 42.0
-		_camera.position = Vector3(-7.0, 21.2, 15.5 * maxf(1.0, 1.6 / wide)) + sway * 0.4
-		_camera.look_at(Vector3(-1.2, 17.4, 0.0) + sway * 0.2)
+	# the colossus keeps to the right of the buttons; narrow screens need more distance
+	var away := 52.0 * maxf(1.0, 1.78 / wide)
+	_camera.fov = 38.0
+	_camera.position = Vector3(2.0, 11.0, away) + sway
+	_camera.look_at(Vector3(-3.6, 13.4, 0.0) + sway * 0.5)
 
 
 func _apply_quality() -> void:
