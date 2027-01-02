@@ -257,7 +257,7 @@ Karty unikalne drugiej fali (obrazki: `docs/FALA5_PROMPTY.md`). Aurelin i Morvan
 
 Trzecia fala, Mirello (w grze, obrazki: `docs/FALA6_PROMPTY.md`):
 
-- Kradziona rola (pasywka): przycisk pojawia się dopiero, gdy jest co zagrać. Rola działa raz, a nowa umiejętność wroga ją podmienia. Supermocy nie kradnie, bo sama rola wygrywałaby walki. Rola ma 75% siły oryginału.
+- Kradziona rola (pasywka): przycisk pojawia się dopiero, gdy jest co zagrać. Rola działa raz, a nowa umiejętność wroga ją podmienia. Supermocy nie kradnie, bo sama rola wygrywałaby walki. Rola ma 60% siły oryginału.
 - „Dubler” (`dubler`): zostawia lustrzanego sobowtóra, który wygląda i atakuje jak on, tylko słabiej. Kto go rozbije, oberwie odłamkami.
 - „Bis!” (`bis`, supermoc): trzy lustra wokół wroga grają naraz ostatnią skradzioną rolę. Gdy Mirello nic nie ukradł, lustra strzelają zwykłym światłem, słabiej.
   Gdy rola to zryw, skok albo tarcza, z lustra wychodzi jej odbicie (pocisk, wybuch, światło), a tarczę Mirello zakłada sam.

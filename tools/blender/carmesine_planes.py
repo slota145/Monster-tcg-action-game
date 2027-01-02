@@ -8,8 +8,9 @@ HELD = {}
 H = Head(0.325, (0.030, 0, 1.790))
 H.set_eyes((0.216, 0.126, -0.004), 0.100, 0.050, 0.036, 0.022)
 SKIN, PALE = rgb("#a894ba"), rgb("#dccbe4")
-INK = (rgb("#15101c"), rgb("#3a3248"), rgb("#62567c"))
+INK = (rgb("#1b1426"), rgb("#4a3d62"), rgb("#8272a6"))
 WINE = (rgb("#3c0814"), rgb("#8a1226"), rgb("#c0203a"))
+FIRE = (rgb("#5c0a1c"), rgb("#b0182f"), rgb("#e83a50"))  # the ruby streaks: they tell her from her shadow in a fight
 BLACK, SHEEN = rgb("#17131d"), rgb("#4b4159")
 SILK, DEEP, HEM = rgb("#c01c34"), rgb("#6a0c20"), rgb("#332b3e")
 RUBY, SPARK = rgb("#ea1434"), rgb("#ff6a68")
@@ -97,7 +98,7 @@ def mane():
         back = vec(-0.055 + x * 0.120, y * 0.172, 1.480)
         low = 1.120 + 0.050 * ((i * 5) % 4) / 3 + 0.06 * abs(y)
         end = vec(-0.085 + x * 0.120, y * 0.150, low)
-        out.append(waves("tress_b", root, end, 0.040, INK, (x, y, 0.15), 0.040, 2.1, i * 0.9, 0.85 + 0.45 * ((i * 4) % 7) / 6, (over, nape, back)))
+        out.append(waves("tress_b", root, end, 0.040, FIRE if i in (3, 4, 9) else INK, (x, y, 0.15), 0.040, 2.1, i * 0.9, 0.85 + 0.45 * ((i * 4) % 7) / 6, (over, nape, back)))
     for i in range(10):
         q = math.radians(82 + (278 - 82) * i / 9)
         x, y = math.cos(q), math.sin(q)
@@ -113,7 +114,7 @@ def mane():
         side = at(x0 * 0.62 + 0.12, -0.98, 0.08, 1.13)
         jaw = vec(0.030 + 0.048 * x0, -0.122 - 0.006 * i, 1.650)
         chest = vec(0.030 + 0.070 * x0, -0.135 - 0.020 * (i % 4), 1.470)
-        out.append(waves("tress_r", root, (x1, y1, z1), w, INK, (0.45, -1, 0.1), 0.040, 2.2, 0.5 + i * 0.7, 1.0 + 0.30 * ((i * 2) % 3) / 2, (lift, side, jaw, chest)))
+        out.append(waves("tress_r", root, (x1, y1, z1), w, FIRE if i in (1, 2) else INK, (0.45, -1, 0.1), 0.040, 2.2, 0.5 + i * 0.7, 1.0 + 0.30 * ((i * 2) % 3) / 2, (lift, side, jaw, chest)))
     for i in range(4):
         x0 = 0.25 + 0.17 * i
         root = vec(0.010 + 0.030 * i, -0.100, 1.740)
@@ -125,21 +126,21 @@ def mane():
         behind = at(-0.42, 0.92, 0.02 - 0.05 * i, 1.09)
         down = vec(-0.045 - 0.012 * i, 0.130, 1.620)
         shoulder = vec(-0.045 - 0.018 * i, 0.170, 1.480)
-        out.append(waves("tress_l", root, (-0.035 - 0.030 * i, 0.185 - 0.01 * i, 1.24 - 0.02 * i), 0.037, INK, (-0.2, 1, 0.1), 0.036, 2.2, i * 0.8, 0.95 + 0.35 * (i % 2), (side, behind, down, shoulder)))
+        out.append(waves("tress_l", root, (-0.035 - 0.030 * i, 0.185 - 0.01 * i, 1.24 - 0.02 * i), 0.037, FIRE if i == 1 else INK, (-0.2, 1, 0.1), 0.036, 2.2, i * 0.8, 0.95 + 0.35 * (i % 2), (side, behind, down, shoulder)))
     for i in range(6):  # over the parting, so that no skin is seen from above
         t = i / 5
         a = c + unit((0.78 - 1.25 * t, part_y * 0.50, 0.90)) * big * 1.00
         for w in (1, -1):
             b = c + unit((0.70 - 1.20 * t, part_y * 0.50 + w * 0.50, 0.86)) * big * 1.10
             d = c + unit((0.56 - 1.15 * t, part_y * 0.50 + w * 1.10, 0.50)) * big * 1.08
-            out.append(lock(H, c, [(*a, 0.050), (*b, 0.082), (*d, 0.060)], (INK[0], INK[1], INK[1]), k=0.95 + 0.3 * (i % 2), flat=0.45, up=(0, w * 0.5, 1)))
+            out.append(lock(H, c, [(*a, 0.050), (*b, 0.082), (*d, 0.060)], FIRE if i in (1, 2) and w < 0 else (INK[0], INK[1], INK[2]), k=0.95 + 0.3 * (i % 2), flat=0.45, up=(0, w * 0.5, 1)))
     # the volume on the crown
     for i in range(9):
         q = math.radians(-70 + 220 * i / 8 + 90)
         x, y = math.cos(q), math.sin(q)
         points = [(*(c + unit((0.45 - 0.11 * i, part_y * 0.75, 0.9)) * big * 1.0), 0.045), (*(c + unit((x * 0.45 - 0.05, y * 0.5 + 0.05, 0.80)) * big * 1.09), 0.085), (*(c + unit((x, y, 0.38)) * big * 1.08), 0.088), (*(c + unit((x, y, -0.05)) * big * 1.05), 0.055)]
         if x < 0.45:
-            out.append(lock(H, c, points, INK, k=0.9 + 0.35 * ((i * 4) % 5) / 4, flat=0.42, up=(x, y, 0.5)))
+            out.append(lock(H, c, points, FIRE if i == 6 else INK, k=0.9 + 0.35 * ((i * 4) % 5) / 4, flat=0.42, up=(x, y, 0.5)))
     return out
 
 
@@ -233,11 +234,14 @@ def gown(more=0.0):
 
 
 def skirt():
-    p = cloth("gown", gown(), 46, (0, 0.07, 0.16, 0.30, 0.46, 0.64, 0.82, 0.955, 1), 0.024, SHEEN * 0.62, SILK, rgb("#8a1428"), True, 0.022)
+    p = cloth("gown", gown(), 46, (0, 0.07, 0.16, 0.30, 0.40, 0.48, 0.56, 0.64, 0.72, 0.80, 0.88, 0.955, 1), 0.024, SHEEN * 0.62, SILK, rgb("#8a1428"), True, 0.022)
     middle = np.array([p.v[list(f)].mean(0) for f in p.f])
     a = np.arctan2(middle[:, 1], middle[:, 0])
     fold = np.sin(a * 8 + 0.4) * 0.7 + np.sin(a * 5 - 1.0) * 0.3
     p.c = np.clip(p.c * (0.94 + 0.26 * fold)[:, None], 0, 1)
+    outside = p.c[:, 0] < SILK[0] * 0.5
+    dye = smooth(0.62, 0.06, middle[:, 2] - 0.20 * np.sin(a * 8 + 0.4)) ** 1.3  # crimson climbs the folds from the hem, like flames
+    p.c[outside] = mix(p.c[outside], mix(SILK, RUBY, 0.45) * (0.90 + 0.14 * fold[outside])[:, None], dye[outside][:, None])
     return [p]
 
 
@@ -298,7 +302,7 @@ def drapes():
             for j in range(5):
                 f.append((i * 5 + j, i * 5 + (j + 1) % 5, ((i + 1) % n) * 5 + (j + 1) % 5, ((i + 1) % n) * 5 + j))
                 k.append(mix(BLACK, SHEEN, (0.55, 0.95, 0.45, 0.10, 0.2)[j]) * tone * (1.0 + 0.16 * (i % 2)))
-        out.append(Piece("drape", v, f, np.array(k)))
+        out.append(Piece("drape", v, f, np.array(k) if layer else np.clip(mix(DEEP, RUBY, 0.55) * (np.array(k) / SHEEN.mean()).clip(0.55, 1.35), 0, 1)))
     for name, (a, e, w) in ARMS.items():
         s = 1 if name == "l" else -1
         def f(u, v, a=a, e=e, w=w, s=s):

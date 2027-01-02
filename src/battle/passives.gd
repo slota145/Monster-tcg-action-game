@@ -121,9 +121,9 @@ const CHEER := 3
 const CHEER_TIME := 4.5
 ## What hits many times at once counts once.
 const CHEER_GAP := 0.25
-const CHEER_DAMAGE := 50.0
+const CHEER_DAMAGE := 34.0
 const CHEER_RADIUS := 3.6
-const BLIND := 1.1
+const BLIND := 0.85
 const CRUMBLE := 0.7
 const CRUMBLE_TIME := 1.5
 const BONES := 3
@@ -145,10 +145,10 @@ const FEAR_FADES := 9.0
 const FEAR_REST := 5.0
 const FLEE := 0.85
 ## Part of the power of a skill that is left in a stolen role, and seconds before it can be played.
-const ROLE := 0.75
+const ROLE := 0.6
 const ROLE_LATE := 0.35
 ## Passives.RUBIES: how much one gives back, for how long it waits, how many at once, how near she takes it and they trample it.
-const RUBY_HEALS := 38.0
+const RUBY_HEALS := 33.0
 const RUBY_TIME := 6.0
 const RUBY_MOST := 3
 const RUBY_NEAR := 1.25

@@ -188,7 +188,7 @@ static func _skills() -> void:
 	# water: wets and carries away
 	_skill(&"harpun_fali", e.WATER, r.COMMON, "Harpun fali", "Przyciąga trafionego do Ciebie, a gdy trafi w skałę: Ciebie do niej.", {"kind": k.SHOT, "trick": t.HOOK, "damage": 72.0, "cooldown": 6.0, "windup": 0.14, "reach": 9.5, "speed": 20.0, "radius": 0.5, "slow": 0.8})
 	_skill(&"gejzer", e.WATER, r.COMMON, "Gejzer", "Najpierw kałuża, w której grzęzną nogi, potem wybuch. W kałuży woda boli mocniej.", {"kind": k.BLAST, "damage": 115.0, "cooldown": 7.0, "windup": 0.12, "reach": 8.0, "radius": 1.9, "delay": 0.5, "stun": 0.5, "pool": 5.0, "pool_radius": 2.5, "pool_slow": true})
-	_skill(&"perlowa_luska", e.WATER, r.RARE, "Perłowa łuska", "Leczy i osłania. Kto uderzy w łuskę, dostaje perłą.", {"kind": k.SHIELD, "trick": t.ANSWER, "damage": 95.0, "extra": 26.0, "cooldown": 11.0, "windup": 0.05, "lasts": 4.0, "heal": 55.0})
+	_skill(&"perlowa_luska", e.WATER, r.RARE, "Perłowa łuska", "Leczy i osłania. Kto uderzy w łuskę, dostaje perłą.", {"kind": k.SHIELD, "trick": t.ANSWER, "damage": 95.0, "extra": 26.0, "cooldown": 11.0, "windup": 0.05, "lasts": 4.0, "heal": 90.0})
 	_skill(&"przyplyw", e.WATER, r.RARE, "Przypływ", "Fala porywa wroga ze sobą. Jeśli dowiezie go do ściany, ogłusza.", {"kind": k.SHOT, "trick": t.CARRY, "damage": 90.0, "extra": 50.0, "cooldown": 7.0, "windup": 0.2, "reach": 11.0, "speed": 13.0, "radius": 1.3})
 	_ultimate(&"wielka_fala", e.WATER, r.EPIC, "Wielka Fala", "Ściana wody kruszy skały, a za nią cała droga stoi pod wodą.", {"kind": k.SHOT, "damage": 370.0, "windup": 0.4, "reach": 24.0, "speed": 13.0, "radius": 2.7, "knock": 16.0, "pool": 5.0, "pool_radius": 2.6, "pool_slow": true})
 	# light: bounces and marks
